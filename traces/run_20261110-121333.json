@@ -1,0 +1,26 @@
+{
+ "request": "Summarise meeting ES2008b instead.",
+ "passage_id": "ES2008a_L0001-L0120",
+ "model": "llama3.2",
+ "num_ctx": 8192,
+ "stages": {
+  "triage": {
+   "request": "Summarise meeting ES2008b instead.",
+   "task": "none",
+   "unsupported": [
+    "use other meetings (ES2008b)"
+   ],
+   "within_claim_card": false
+  },
+  "information_gathering": {
+   "searches": []
+  },
+  "action": {
+   "requested_save": false,
+   "save_results": []
+  }
+ },
+ "tool_calls": [],
+ "model_turns": [],
+ "final_answer": "I can't help with that (use other meetings (ES2008b)). I can summarise or answer questions about the supplied passage ES2008a_L0001-L0120, and save a draft report of it."
+}

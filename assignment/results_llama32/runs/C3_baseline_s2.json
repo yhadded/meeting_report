@@ -1,0 +1,29 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008c_L0275-L0396",
+ "model": "llama3.2",
+ "num_ctx": 8192,
+ "seed": 2,
+ "temperature": 0.3,
+ "prompt_tokens": 3788,
+ "visible_lines": 122,
+ "verification": {
+  "cited_line_ids": [
+   "L0309",
+   "L0364",
+   "L0374",
+   "L0378",
+   "L0385",
+   "L0389",
+   "L0390",
+   "L0396"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "**Meeting Report: ES2008c_L0275-L0396**\n\n**Summary:**\nThe meeting discussed the design and functionality of a remote control for a new device. The discussion centered around the type of chip to use, the design of the buttons, and the user interface. The team decided to use a simple chip, pushbuttons, and a basic user interface with an on-screen menu.\n\n**Decisions:**\n\n* [L0309] The team will use a simple chip for the remote control.\n* [L0390] The team will use pushbuttons for the remote control.\n* [L0374] The buttons will include on/off, volume, favorite channels, and menu options.\n* [L0378] The team will not use numbers for the channel selection.\n\n**Action Items:**\n\n* [L0364] The team member will work with their colleague to create a prototype using modelling clay.\n* [L0385] The team member will look into the cost of producing pushbuttons and scroll wheels.\n* [L0389] The team will decide on the final design of the remote control, including the color scheme and materials.\n\n**Open Questions:**\n\n* The team did not discuss the cost of producing a scroll wheel compared to a pushbutton.\n* The team did not discuss the potential benefits of using a scroll wheel for channel surfing.\n* The team did not discuss the potential impact of using a latex case on the overall design of the remote control."
+}

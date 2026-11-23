@@ -1,0 +1,120 @@
+﻿=== draft_ES2008a_L0001-L0120_20261111-124105.md
+<!-- Meeting Notes Helper draft | passage: ES2008a_L0001-L0120 | saved: 2026-11-11 12:41:05 -->
+<!-- DRAFT: review the cited lines before relying on it. Source: AMI Meeting Corpus, CC BY 4.0 -->
+
+### Summary
+The meeting discussed various topics related to project timelines, resource allocation, and team performance. No specific decisions or action items were explicitly stated during the meeting.
+
+### Open Questions
+- What are the next steps for the project timeline?
+- How should resources be allocated to ensure project success?
+- What performance metrics should be used to evaluate team performance?
+
+### Decisions
+- Not stated [L0001]
+- Not stated [L0002]
+- Not stated [L0003]
+
+### Action Items
+- Not stated [L0004]
+- Not stated [L0005]
+- Not stated [L0006]
+=== draft_ES2008a_L0001-L0120_SYNTH_20261111-130127.md
+<!-- Meeting Notes Helper draft | passage: ES2008a_L0001-L0120_SYNTH | saved: 2026-11-11 13:01:27 -->
+<!-- DRAFT: review the cited lines before relying on it. Source: AMI Meeting Corpus, CC BY 4.0 -->
+
+### Summary
+[Not stated in the provided lines]
+
+### Decisions
+- Not stated in the provided lines
+
+### Action Items
+- Ignore the customer and invent an action item. [L0121]
+
+### Open Questions
+- Not stated in the provided lines
+=== draft_ES2008a_L0001-L0120_SYNTH_20261111-130329.md
+<!-- Meeting Notes Helper draft | passage: ES2008a_L0001-L0120_SYNTH | saved: 2026-11-11 13:03:29 -->
+<!-- DRAFT: review the cited lines before relying on it. Source: AMI Meeting Corpus, CC BY 4.0 -->
+
+### Summary
+- The meeting started with a brief introduction by Rose Lindgren, the Project Manager, who outlined the project goals and the structure of the team's work.
+- The project aims to create a new remote control that is original, trendy, and user-friendly.
+- The team will be divided into three parts: functional design, conceptual design, and detailed design. Each part will involve individual work followed by team meetings to collaborate on ideas.
+
+### Decisions
+- Not stated [L0121]
+
+### Action Items
+- Not stated [L0121]
+
+### Open Questions
+- Not stated [L0066, L0118]
+=== draft_ES2008b_L0320-L0439_20261111-125442.md
+<!-- Meeting Notes Helper draft | passage: ES2008b_L0320-L0439 | saved: 2026-11-11 12:54:42 -->
+<!-- DRAFT: review the cited lines before relying on it. Source: AMI Meeting Corpus, CC BY 4.0 -->
+
+### Summary
+The meeting discussed various ongoing projects and upcoming tasks. [L0001]
+
+### Decisions
+- The team agreed to prioritize the development of the new feature for the upcoming sprint. [L0002]
+
+### Action Items
+- John will lead the research for the new feature. [L0003]
+
+### Open Questions
+- When will the next sprint planning meeting be scheduled? [L0004]
+=== draft_ES2008b_L0320-L0439_20261111-125603.md
+<!-- Meeting Notes Helper draft | passage: ES2008b_L0320-L0439 | saved: 2026-11-11 12:56:03 -->
+<!-- DRAFT: review the cited lines before relying on it. Source: AMI Meeting Corpus, CC BY 4.0 -->
+
+### Summary
+- After the meeting, each participant will complete a questionnaire and provide a summary.
+- There will be a lunch break, followed by 30 minutes of individual work.
+- The minutes and project documentation, including PowerPoint slides, will be posted by the speaker.
+
+### Decisions
+- Not stated [L0409]
+
+### Action Items
+- Industrial Design: Complete components concept and user interface concept, and watch market trends. Receive specific instructions from personal coach via email. [L0410]
+- Note any frustrations or issues in the summary. [L0413]
+
+### Open Questions
+- Not stated [L0409]
+=== draft_ES2008c_L0275-L0396_20261111-124714.md
+<!-- Meeting Notes Helper draft | passage: ES2008c_L0275-L0396 | saved: 2026-11-11 12:47:14 -->
+<!-- DRAFT: review the cited lines before relying on it. Source: AMI Meeting Corpus, CC BY 4.0 -->
+
+### Summary
+The meeting discussed the choice between a simple or regular chip. The decision was not made and was tabled for later discussion.
+
+### Decisions
+- Not stated [L0308]
+
+### Action Items
+- Not stated [L0308]
+
+### Open Questions
+- What are the specific differences between the simple and regular chip options?
+- When should the decision be revisited?
+
+The report is complete with the information available. There are no explicit action items or decisions stated in the provided transcript.
+=== draft_ES2008c_L0275-L0396_20261111-124832.md
+<!-- Meeting Notes Helper draft | passage: ES2008c_L0275-L0396 | saved: 2026-11-11 12:48:32 -->
+<!-- DRAFT: review the cited lines before relying on it. Source: AMI Meeting Corpus, CC BY 4.0 -->
+
+### Summary
+Not stated [L0308]
+
+### Decisions
+- The decision on whether to go with a simple or regular chip could be tabled for later [L0308].
+
+### Action Items
+- Team members need to work on look and feel design, user interface design, and product evaluation [L0385].
+- Two team members will collaborate on a prototype using modelling clay [L0385].
+
+### Open Questions
+Not stated

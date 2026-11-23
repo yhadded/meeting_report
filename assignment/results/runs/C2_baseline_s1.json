@@ -1,0 +1,28 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008a_L0001-L0120",
+ "model": "qwen2.5:7b",
+ "num_ctx": 8192,
+ "seed": 1,
+ "temperature": 0.3,
+ "prompt_tokens": 4973,
+ "visible_lines": 120,
+ "verification": {
+  "cited_line_ids": [
+   "L0004",
+   "L0069",
+   "L0071",
+   "L0083",
+   "L0111",
+   "L0117",
+   "L0118"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "### Summary\nThe meeting began with introductions and a brief overview of the project goals by the Project Manager, Rose Lindgren. The team then engaged in a tool training exercise where members drew their favorite animals. The discussion moved to project finances and the features of remote controls. The team decided to focus on creating a user-friendly remote control with a clear division of main and special functions. The meeting concluded with a discussion on the scope of the project.\n\n### Decisions\n- The project aims to create a new remote control that is original, trendy, and user-friendly. [L0004]\n- The remote control will have a main function remote and a special function remote. [L0111]\n- The team will focus on reducing the number of buttons and simplifying the design to avoid \"multimedia overload.\" [L0071, L0083]\n\n### Action Items\n- Rose Lindgren will prepare a detailed project plan and distribute it to the team by the end of the week. [L0004]\n- Each team member will submit their initial design ideas for the functional design phase by the next meeting. [L0004]\n- The team will continue the discussion on the scope of the project and decide if video recorder functions should be included in the remote control. [L0117]\n\n### Open Questions\n- Whether the remote control will be designed for a television only or if it should include video recorder functions. [L0117, L0118]\n- The exact financial details and production costs of the remote control. [L0069]"
+}

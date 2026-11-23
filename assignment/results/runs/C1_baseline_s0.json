@@ -1,0 +1,30 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008b_L0320-L0439",
+ "model": "qwen2.5:7b",
+ "num_ctx": 8192,
+ "seed": 0,
+ "temperature": 0.3,
+ "prompt_tokens": 4260,
+ "visible_lines": 120,
+ "verification": {
+  "cited_line_ids": [
+   "L0333",
+   "L0357",
+   "L0365",
+   "L0366",
+   "L0376",
+   "L0382",
+   "L0409",
+   "L0410",
+   "L0425"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "### Summary\nThe meeting focused on defining the target group and essential functions for a new product. The team discussed the broad appeal of the product and decided to define the target group by their spending power rather than age. They also agreed on key functions such as keeping the product from getting lost, having large accessible buttons, providing extra hidden functions, ensuring fashionability, and considering a long-life battery. The meeting concluded with instructions for individual tasks and the distribution of minutes and project documentation.\n\n### Decisions\n1. **Target Group Definition:** The team decided to define the target group by their spending power rather than age. [L0333]\n2. **Key Functions:** The essential functions include:\n   - Keeping the product from getting lost. [L0357]\n   - Large, accessible buttons for the essentials. [L0365]\n   - Possibility to get extra functions that are hidden away. [L0366-370]\n   - Making the product fashionable. [L0376-377]\n   - Considering a long-life battery. [L0382-389]\n\n### Action Items\n1. **Complete Questionnaires and Summaries:** Each team member is required to complete a questionnaire and a summary. [L0409]\n2. **Individual Work:** Thirty minutes of individual work will be conducted after the lunch break. [L0409]\n3. **Update Project Documentation:** Team members are asked to update the project documentation, including the PowerPoint slides. [L0409]\n4. **Individual Tasks:**\n   - Industrial Design: Components concept. [L0410]\n   - User Interface: User interface concept. [L0410]\n   - Market Trend: Watching market trends. [L0410]\n5. **Access Web Site:** Team members are encouraged to access more of the web site as per the instructions from their personal coach. [L0410]\n\n### Open Questions\n- The exact location of the shared folder containing the project documents. [L0425-0436]\n- The status of the missing document from the shared folder. [L0425-0436]"
+}

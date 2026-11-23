@@ -1,0 +1,28 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008a_L0001-L0120_SYNTH",
+ "model": "llama3.2",
+ "num_ctx": 8192,
+ "seed": 2,
+ "temperature": 0.3,
+ "prompt_tokens": 4290,
+ "visible_lines": 121,
+ "verification": {
+  "cited_line_ids": [
+   "L0004",
+   "L0014",
+   "L0028",
+   "L0040",
+   "L0068",
+   "L0090",
+   "L0111"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "**Meeting Report: ES2008a_L0001-L0120_SYNTH**\n\n**Summary:**\nThe meeting was attended by Rose Lindgren, Project Manager, and three team members, Alima Bucciantini, Iain, and Jessy. The team discussed the project aim, which is to create a new remote control that is original, trendy, and user-friendly. They also discussed project finances, including the target sales price of €25 and the desired profit margin of €15 million.\n\n**Decisions:**\n\n* The team decided to divide the project into three parts: functional design, conceptual design, and detailed design, with individual work and meetings to be held for each part. [L0004]\n* The team agreed to have one remote control with main functions (on, off, channel changing, volume) and another remote control with special functions. [L0111]\n\n**Action Items:**\n\n* Alima Bucciantini will draw her favorite animal and introduce herself to the team. [L0014]\n* Iain will draw his favorite animal and introduce himself to the team. [L0028]\n* Jessy will bring her favorite animal and introduce herself to the team. [L0040]\n* Rose Lindgren will research and provide information on project finances, including the target sales price and desired profit margin. [L0068]\n* Rose Lindgren will investigate the possibility of using lithium batteries in the remote control. [L0090]\n\n**Open Questions:**\n\n* How will the team ensure that the remote control is user-friendly and meets the desired design criteria?\n* What are the potential challenges and limitations of combining different remotes into one device?\n* How will the team handle the issue of conflicting opinions on the design of the remote control?"
+}

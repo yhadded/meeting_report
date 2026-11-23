@@ -1,0 +1,40 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008c_L0275-L0396",
+ "model": "qwen2.5:7b",
+ "num_ctx": 8192,
+ "seed": 2,
+ "temperature": 0.3,
+ "prompt_tokens": 4516,
+ "visible_lines": 122,
+ "verification": {
+  "cited_line_ids": [
+   "L0308",
+   "L0329",
+   "L0333",
+   "L0337",
+   "L0338",
+   "L0341",
+   "L0343",
+   "L0347",
+   "L0352",
+   "L0363",
+   "L0367",
+   "L0373",
+   "L0374",
+   "L0380",
+   "L0382",
+   "L0385",
+   "L0389",
+   "L0395",
+   "L0396"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "### Summary\nThe meeting discussed the design and functionality of a remote control, focusing on the type of chip, user interface, and case material. The group decided to use a simple chip and pushbuttons for cost-effectiveness. They also agreed on a latex case in fruity colors. The next steps involve designing the user interface and creating a prototype using modeling clay.\n\n### Decisions\n- **Chip Type:** Use a simple chip [L0308].\n- **User Interface:** Use pushbuttons for channel and volume control, with an on-screen menu [L0347, L0352].\n- **Case Material:** Use a latex case in fruity colors [L0329].\n\n### Action Items\n- **Design the User Interface:** Determine the layout and functionality of the on-screen menu [L0347, L0352].\n- **Create a Prototype:** Use modeling clay to create a physical prototype [L0389, L0395, L0396].\n\n### Open Questions\n- What are the differences between a curved and double-curved case? [L0333, L0337, L0338, L0341, L0343].\n- How will the additional buttons (menu, on/off, volume, favourite channels) be implemented? [L0363, L0367, L0373, L0374, L0380, L0382, L0385]."
+}

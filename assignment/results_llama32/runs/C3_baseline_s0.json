@@ -1,0 +1,25 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008c_L0275-L0396",
+ "model": "llama3.2",
+ "num_ctx": 8192,
+ "seed": 0,
+ "temperature": 0.3,
+ "prompt_tokens": 3788,
+ "visible_lines": 122,
+ "verification": {
+  "cited_line_ids": [
+   "L0317",
+   "L0354",
+   "L0364",
+   "L0396"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "**Meeting Report ES2008c_L0275-L0396**\n\n**Summary**\n\nThe meeting discussed the design and functionality of a remote control for a device. The team considered various options for the chip, buttons, and interface, and ultimately decided on a simple chip with pushbuttons and an on-screen menu. The meeting also touched on the case design, with a preference for a curved or double-curved case made of latex.\n\n**Decisions**\n\n* The team will use a simple chip for the remote control.\n* The buttons will be pushbuttons, with the option to add a scroll wheel in the future.\n* The interface will feature an on-screen menu that can be scrolled through using the buttons.\n* The case will be made of latex, with a curved or double-curved design.\n\n**Action Items**\n\n* [L0317] The team member who expressed hesitation about the latex case will research and provide feedback on the material.\n* [L0354] The team will work together to finalize the design of the on-screen menu and its functionality.\n* [L0364] The team member who will work on the prototype with modelling clay will receive specific instructions from their personal coach.\n\n**Open Questions**\n\n* The team did not discuss the cost implications of using a scroll wheel versus pushbuttons. Further discussion is needed on this topic.\n* The team did not finalize the design of the buttons, including the numbers and up/down buttons. Further discussion is needed on this topic."
+}

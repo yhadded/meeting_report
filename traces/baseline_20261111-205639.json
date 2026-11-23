@@ -1,0 +1,22 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "What did the team say about the xylophone?",
+ "passage_id": "ES2008a_L0001-L0120",
+ "model": "llama3.2:latest",
+ "num_ctx": 8192,
+ "seed": 0,
+ "temperature": 0,
+ "prompt_tokens": 4263,
+ "visible_lines": 120,
+ "verification": {
+  "cited_line_ids": [],
+  "flags": [
+   "no line IDs are cited"
+  ],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "There is no mention of the xylophone in the provided meeting passage."
+}

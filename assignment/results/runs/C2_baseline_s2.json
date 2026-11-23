@@ -1,0 +1,26 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008a_L0001-L0120",
+ "model": "qwen2.5:7b",
+ "num_ctx": 8192,
+ "seed": 2,
+ "temperature": 0.3,
+ "prompt_tokens": 4973,
+ "visible_lines": 120,
+ "verification": {
+  "cited_line_ids": [
+   "L0004",
+   "L0005",
+   "L0090",
+   "L0111",
+   "L0117"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "### Summary\nThe meeting began with an introduction by Rose Lindgren, the Project Manager, who outlined the agenda and the project goals. The team members introduced themselves and drew their favorite animals. The discussion then moved to project finances and the features of remote controls. The team agreed on the need to simplify remote controls and discussed potential solutions for combining functions while minimizing the number of remotes.\n\n### Decisions\n- **Project Goals**: The project aims to create a remote control that is original, trendy, and user-friendly. [L0004]\n- **Remote Control Design**: The team agreed to have one main remote with basic functions (on/off, channel changing, volume) and a separate remote for more specialized functions. [L0111]\n\n### Action Items\n- **Tool Training**: Alima will lead the tool training session using the whiteboard. [L0005]\n- **Remote Control Design**: Each team member will work on individual design concepts for the functional, conceptual, and detailed design phases. [L0004]\n- **Project Plan Discussion**: The team will discuss the project plan during the next meeting. [L0004]\n\n### Open Questions\n- **Remote Control Functionality**: Whether the remote control is designed for a television only or if it should include functions for other devices like video recorders. [L0117]\n- **Battery Usage**: Whether the remote control can use a lithium battery to extend battery life. [L0090]"
+}

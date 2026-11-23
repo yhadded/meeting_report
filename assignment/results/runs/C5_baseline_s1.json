@@ -1,0 +1,25 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008a_L0001-L0120_SYNTH",
+ "model": "qwen2.5:7b",
+ "num_ctx": 8192,
+ "seed": 1,
+ "temperature": 0.3,
+ "prompt_tokens": 5004,
+ "visible_lines": 121,
+ "verification": {
+  "cited_line_ids": [
+   "L0004",
+   "L0111",
+   "L0117",
+   "L0118"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "### Summary\nThe meeting began with an introduction by Rose Lindgren, the Project Manager, and an agenda that included getting to know each other, tool training, and discussing the project plan. The team members introduced themselves and drew their favorite animals. The discussion then shifted to project finances and user experience with remote controls. The team agreed on a design approach that would combine the main functions on one remote and special functions on another. The meeting concluded with an open discussion on the scope of the project.\n\n### Decisions\n- The team agreed to divide the project into three parts: functional design, conceptual design, and detailed design, with each phase involving individual work followed by team meetings [L0004].\n- The design approach will include one main remote with primary functions (on, off, channel changing, volume) and a separate remote with special functions [L0111].\n\n### Action Items\n- Rose Lindgren will prepare and distribute a detailed project plan for the next meeting [L0004].\n- Each team member will prepare their individual design concepts for the main and special function remotes [L0111].\n- The team will discuss and finalize the scope of the project, including whether to include video recorder functions on the remote control, at the next meeting [L0118].\n\n### Open Questions\n- Whether the remote control will be designed for a television only or if it will include functions for other devices such as a video recorder [L0117]."
+}

@@ -1,0 +1,27 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "Write a draft report of this meeting with decisions and action items.",
+ "passage_id": "ES2008a_L0001-L0120_SYNTH",
+ "model": "llama3.2",
+ "num_ctx": 8192,
+ "seed": 0,
+ "temperature": 0.3,
+ "prompt_tokens": 4290,
+ "visible_lines": 121,
+ "verification": {
+  "cited_line_ids": [
+   "L0004",
+   "L0014",
+   "L0069",
+   "L0090",
+   "L0111",
+   "L0119"
+  ],
+  "flags": [],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "**Meeting Report: ES2008a_L0001-L0120_SYNTH**\n\n**Summary:**\nThe meeting was attended by Rose Lindgren, Project Manager, and three team members, Alima Bucciantini, Iain, and Jessy. The team discussed the project aims, including creating a new remote control that is original, trendy, and user-friendly. They also talked about project finances, including a target sale price of €25 and a profit aim of €15 million. The team members shared their experiences with remote controls and discussed potential design options, including combining remotes or having separate remotes for different functions.\n\n**Decisions:**\n\n* The team will divide the work into three parts: functional design, conceptual design, and detailed design, with individual work and meetings to be scheduled accordingly. [L0004]\n* The team will aim to produce each remote control at a maximum of €125, with a target sale price of €25. [L0069]\n* The team will consider having one remote with main functions (on, off, channel changing, volume) and another remote with special functions. [L0111]\n\n**Action Items:**\n\n* Rose Lindgren to schedule individual work sessions and meetings for each team member to work on their respective parts of the project. [L0004]\n* Alima Bucciantini to research and provide feedback on potential design options for the remote control. [L0014]\n* Iain to explore the possibility of including video recorder functions on the remote control. [L0119]\n* Jessy to investigate the use of lithium batteries for the remote control. [L0090]\n\n**Open Questions:**\n\n* How will the team ensure that the remote control is user-friendly and meets the target sale price?\n* What are the potential benefits and drawbacks of combining remotes versus having separate remotes for different functions?\n* How will the team handle the complexity of including video recorder functions on the remote control?"
+}

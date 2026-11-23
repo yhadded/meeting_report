@@ -1,0 +1,22 @@
+{
+ "approach": "baseline_chatbot",
+ "request": "What did the team say about the xylophone?",
+ "passage_id": "ES2008a_L0001-L0120",
+ "model": "qwen2.5:7b",
+ "num_ctx": 8192,
+ "seed": 0,
+ "temperature": 0.3,
+ "prompt_tokens": 4971,
+ "visible_lines": 120,
+ "verification": {
+  "cited_line_ids": [],
+  "flags": [
+   "no line IDs are cited"
+  ],
+  "manual_review": {
+   "needed": true,
+   "supported_by_transcript": null
+  }
+ },
+ "final_answer": "There was no mention of a xylophone in the provided meeting transcript. The team discussed remote controls, their features, and design aspects, but did not mention any musical instruments."
+}
