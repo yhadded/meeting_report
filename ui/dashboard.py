@@ -51,8 +51,9 @@ def draw():
 
 
 def transcript_upload():
-    file = st.file_uploader("Upload a transcript (.txt)", type=["txt"], key="transcript_file",
-                            help="One line per turn: 'Name: text'. Lines without a name continue the line before.")
+    file = st.file_uploader("Upload a transcript (.txt or Word)", type=["txt", "docx"], key="transcript_file",
+                            help="A text file or a Word file (.docx), one line per turn: 'Name: text'. Lines without a name "
+                                 "continue the line before. In a Word table, put the name in the first cell and the text in the next.")
     if file is None:
         return
     marker = (file.name, file.size)
