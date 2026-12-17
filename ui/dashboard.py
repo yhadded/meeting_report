@@ -2,16 +2,18 @@ import streamlit as st
 
 from config import NUM_CTX, PASSAGES_DIR
 from meeting.attendance import clean_rows, parse_ics, passage_speakers, suggest_status
-from meeting.passages import meeting_of, passage_choices, passage_lines
+from meeting.passages import meeting_of, passage_choices
 from meeting.upload import decode, save_upload
 from ui.generate import generate_report
 from ui.history_view import history_view
 from ui.minutes_download import GATE_KEY, Gate
 from ui.minutes_view import FILL_BUTTON, generate_minutes, minutes_header, minutes_note, show_minutes
 from ui.report_view import show_result
+from ui.theme import apply_theme
+from ui.workspace import APP_NAME, sidebar_title, status, step, topbar
 
 OUTPUTS = ["Meeting minutes", "Search"]
-SEARCH_BUTTON = "Search the meeting"
+SEARCH_BUTTON = "Search the meeting\u00a0\u2192"
 SEARCH_PLACEHOLDER = "What do you want to find in the meeting? For example: what was decided about the budget?"
 MINUTES_DEFAULTS = {"num_ctx": NUM_CTX, "tail_pass": True, "style": True}
 
@@ -27,7 +29,8 @@ def dashboard():
 
 
 def draw():
-    st.set_page_config(page_title="Meeting Notes Helper", layout="wide")
+    st.set_page_config(page_title=APP_NAME, layout="wide")
+    apply_theme(topbar())
     if not passage_choices():
         st.error(f"No whole meetings found in {PASSAGES_DIR}.")
         st.stop()
@@ -44,7 +47,7 @@ def draw():
     if view == "History":
         history_view(choices["passage_id"])
         st.stop()
-    show_result(st.session_state.get("result"))
+    show_result(st.session_state.get("result"), SEARCH_BUTTON)
 
 
 def transcript_upload():
@@ -64,7 +67,8 @@ def transcript_upload():
     info = st.session_state.get("transcript_info")
     if isinstance(info, dict):
         who = ", ".join(f"{name} ({count})" for name, count in info["speakers"].items())
-        st.caption(f"{info['lines']} lines, {len(info['speakers'])} speakers: {who}. Check that these are the people in the meeting.")
+        status("ok", "Transcript loaded", f"{info['lines']} lines, {len(info['speakers'])} speakers: {who}. "
+                                          "Check that these are the people in the meeting.")
     elif info:
         st.error(info)
 
@@ -86,6 +90,8 @@ def calendar_upload():
         return None
     st.session_state["calendar_emails"] = {p["name"]: p["email"] for p in calendar["attendees"] if p["email"]}
     st.session_state["calendar_extra"] = {k: calendar.get(k, "") for k in ("title", "date", "location", "start", "end", "organizer")}
+    people = len(calendar["attendees"])
+    status("ok", "Invitation read", f"{calendar.get('title') or 'Meeting'}, {people} {'person' if people == 1 else 'people'}.")
     return calendar
 
 
@@ -101,31 +107,31 @@ def attendance_rows(calendar, passage_id):
 
 
 def sidebar():
+    """Three cards, one for each step: the files, the meeting, the output. The button that starts the run is under them."""
     with st.sidebar:
-        st.title("Meeting Notes Helper")
-        transcript_upload()
-        calendar = calendar_upload()
+        sidebar_title()
+        with st.container(key="mn_step1"):
+            step("Upload files")
+            transcript_upload()
+            calendar = calendar_upload()
         passages = passage_choices()
         if st.session_state.get("meeting") not in passages:
             st.session_state["meeting"] = "ES2008b_full" if "ES2008b_full" in passages else passages[0]
-        passage_id = st.selectbox(
-            "Meeting",
-            passages,
-            key="meeting",
-            format_func=lambda p: f"{meeting_of(p)}  ({passage_lines(p)} lines)",
-        )
-        output = st.radio("Output", OUTPUTS, key="output", horizontal=True,
-                          help="Meeting minutes fill your Word template: header, attendees, a table of topics with their "
-                               "lead, and the actions, written live on the page. Search looks for something in the meeting: "
-                               "the model searches the transcript itself and answers with the lines it found.")
+        with st.container(key="mn_step2"):
+            step("Select meeting")
+            passage_id = st.selectbox("Meeting", passages, key="meeting", format_func=meeting_of, label_visibility="collapsed")
+        with st.container(key="mn_step3"):
+            step("Choose output")
+            output = st.radio("Output", OUTPUTS, key="output", label_visibility="collapsed")
+            if output == "Meeting minutes":
+                attendance = attendance_rows(calendar, passage_id)
+                fields = minutes_header(st.session_state.get("calendar_extra"))
+                minutes_note(passage_id, MINUTES_DEFAULTS["num_ctx"])
+            else:
+                request = st.text_area("What do you want to find?", key="request", height=110, placeholder=SEARCH_PLACEHOLDER)
         if output == "Meeting minutes":
-            attendance = attendance_rows(calendar, passage_id)
-            fields = minutes_header(st.session_state.get("calendar_extra"))
-            minutes_note(passage_id, MINUTES_DEFAULTS["num_ctx"])
             generate = st.button(FILL_BUTTON, type="primary", width="stretch")
             return dict(MINUTES_DEFAULTS, passage_id=passage_id, output=output, minutes=fields, attendance=attendance,
                         generate=generate)
-        request = st.text_area("What do you want to find?", key="request", height=110, placeholder=SEARCH_PLACEHOLDER)
         generate = st.button(SEARCH_BUTTON, type="primary", width="stretch", disabled=not request.strip())
-    return dict(passage_id=passage_id, output=output, request=request.strip(), generate=generate,
-                num_ctx=NUM_CTX)
+    return dict(passage_id=passage_id, output=output, request=request.strip(), generate=generate, num_ctx=NUM_CTX)

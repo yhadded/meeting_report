@@ -11,17 +11,14 @@ from report.sections import count_items
 from ui.details_view import checks_tab, scores_tab, trace_tab
 from ui.generate import unpack
 from ui.widgets import card, with_chips
+from ui.workspace import search_empty
 
 
-def show_result(result):
-    st.header("Search the meeting")
+def show_result(result, button="Search the meeting"):
     if result is None:
-        st.write("Type what you want to find in the sidebar, then press **Search the meeting**.")
-        st.caption(
-            "The model searches the transcript itself and answers with the lines it found. "
-            "A 7B model searches less than it should, so read the answer against the meeting."
-        )
+        search_empty(button)
         st.stop()
+    st.header("Search the meeting")
     if "error" in result:
         st.error(f"The agent could not run: {result['error']}")
         st.caption("Check that Ollama is running (`ollama list`) and that the model is installed.")

@@ -29,15 +29,17 @@ def logo_uri():
         return ""
 
 
-def page_args(state):
-    """What the page is drawn from: the user's edits so far, plus the fixed parts of the template."""
+def page_args(state, focus=False):
+    """What the page is drawn from: the user's edits so far, plus the fixed parts of the template. `focus` is True for the one
+    draw that follows a click on Edit: the page then puts the cursor in its first field."""
     return {"page": dict(page_value(state), logo=logo_uri(),
-                         title_default=TITLE, columns=COLUMNS, min_attendees=ATTENDEE_ROWS, min_apologies=APOLOGY_ROWS)}
+                         title_default=TITLE, columns=COLUMNS, min_attendees=ATTENDEE_ROWS, min_apologies=APOLOGY_ROWS),
+            "focus": focus}
 
 
-def word_page(state, key):
+def word_page(state, key, focus=False):
     """Draws the editable page. Returns what the page last sent back (None until the user has changed something)."""
-    return _component(key=key, default=None, **page_args(state))
+    return _component(key=key, default=None, **page_args(state, focus))
 
 
 @lru_cache(maxsize=1)

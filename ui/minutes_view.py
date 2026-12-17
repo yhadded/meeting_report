@@ -12,12 +12,13 @@ from minutes.template import TITLE, parse_day
 from model.ask import needs_parts
 from passes.windows import window_ranges
 from ui.minutes_download import GATE_KEY, Gate, download_button, file_builder
-from ui.minutes_editor import current_state, editable_minutes
+from ui.minutes_editor import FOCUS_KEY, current_state, editable_minutes, icon_button
 from ui.widgets import loading
 from ui.word_page import live_html, page_style
+from ui.workspace import minutes_empty
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-FILL_BUTTON = "Fill the minutes template"
+FILL_BUTTON = "Generate minutes\u00a0\u2192"
 
 
 def minutes_header(calendar):
@@ -70,26 +71,30 @@ def generate_minutes(choices):
     picture.empty()
 
 
+def ask_for_focus():
+    """The Edit button: the next draw of the page puts the cursor in its first field (and takes this request away)."""
+    st.session_state[FOCUS_KEY] = True
+
+
 def show_minutes(res):
     if not res:
-        st.info(f"Pick the meeting, then press “{FILL_BUTTON}”. "
-                "You get a preview here that you can change before you download the Word file.")
+        minutes_empty()
         return
     if res.get("error"):
         st.error(res["error"])
         return
     minutes = res["result"]["minutes"]
     gate = st.session_state.setdefault(GATE_KEY, Gate())
-    top = st.container()
+    st.subheader("Meeting minutes")
     editable_minutes(res)
     state = current_state(res)
     edited = edited_minutes(minutes, state)
-    with top:
-        left, right = st.columns([3, 1])
-        with left:
-            st.subheader("Preview")
-        with right:
-            stem = re.sub(r"[^A-Za-z0-9_-]+", "_", f"minutes_{res['passage']}")
-            builder = file_builder(minutes, state, gate)
-            st.session_state["minutes_file"] = builder
-            download_button("Download the Word file", builder, lambda: minutes_docx_bytes(edited), f"{stem}.docx", DOCX_TYPE)
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", f"minutes_{res['passage']}")
+    builder = file_builder(minutes, state, gate)
+    st.session_state["minutes_file"] = builder
+    left, right = st.columns(2)
+    with left:
+        icon_button("Edit", key="minutes_edit_button", icon=":material/edit:", on_click=ask_for_focus, width="stretch")
+    with right:
+        download_button("Download Word", builder, lambda: minutes_docx_bytes(edited), f"{stem}.docx", DOCX_TYPE,
+                        icon=":material/download:")

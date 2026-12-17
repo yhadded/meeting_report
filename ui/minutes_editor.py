@@ -7,6 +7,7 @@ from ui.word_page import word_page
 
 EDIT_KEY = "minutes_edit"
 RUN_COUNT_KEY = "minutes_edit_runs"
+FOCUS_KEY = "minutes_focus"   # set by the Edit button: the next draw of the page puts the cursor in its first field
 
 
 def current_state(res):
@@ -55,12 +56,23 @@ def _draw(res):
     minutes = res["result"]["minutes"]
     state = current_state(res)
     key = lambda name: f"med{state['id']}_{state['epoch']}_{name}"
-    value = word_page(state, key("page"))
+    value = word_page(state, key("page"), bool(st.session_state.pop(FOCUS_KEY, False)))
     if value is not None:
         apply_page(state, value)
     if not sync_date(state):
         shown = state["header"]["date_iso"] or "no date"
         st.warning(f"I could not read the date. The file keeps {shown}. Write it like 17 December 2026 or 2026-12-17.")
     changed = is_edited(minutes, state)
-    st.button("Undo my edits", key=key("undo"), on_click=_undo, args=(res,), disabled=not changed,
-              help="Go back to the minutes as the program wrote them.")
+    icon_button("Undo my edits", key=key("undo"), icon=":material/undo:", type="tertiary", on_click=_undo, args=(res,),
+                disabled=not changed, help="Go back to the minutes as the program wrote them.")
+
+
+def icon_button(label, **options):
+    """st.button with an icon. A Streamlit that does not know the icon or the quiet button type draws it without."""
+    try:
+        return st.button(label, **options)
+    except TypeError:
+        options.pop("icon", None)
+        if options.get("type") == "tertiary":
+            options["type"] = "secondary"
+        return st.button(label, **options)
