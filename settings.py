@@ -1,2 +1,0 @@
-MODEL = "qwen2.5:7b"
-NUM_CTX = 32768

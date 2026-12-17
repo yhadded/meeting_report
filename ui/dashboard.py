@@ -1,0 +1,131 @@
+import streamlit as st
+
+from config import NUM_CTX, PASSAGES_DIR
+from meeting.attendance import clean_rows, parse_ics, passage_speakers, suggest_status
+from meeting.passages import meeting_of, passage_choices, passage_lines
+from meeting.upload import decode, save_upload
+from ui.generate import generate_report
+from ui.history_view import history_view
+from ui.minutes_download import GATE_KEY, Gate
+from ui.minutes_view import FILL_BUTTON, generate_minutes, minutes_header, minutes_note, show_minutes
+from ui.report_view import show_result
+
+OUTPUTS = ["Meeting minutes", "Search"]
+SEARCH_BUTTON = "Search the meeting"
+SEARCH_PLACEHOLDER = "What do you want to find in the meeting? For example: what was decided about the budget?"
+MINUTES_DEFAULTS = {"num_ctx": NUM_CTX, "tail_pass": True, "style": True}
+
+
+def dashboard():
+    """One draw of the page. The gate tells a Word download that is being made whether this draw is still going on."""
+    gate = st.session_state.setdefault(GATE_KEY, Gate())
+    gate.begin()
+    try:
+        draw()
+    finally:
+        gate.end()
+
+
+def draw():
+    st.set_page_config(page_title="Meeting Notes Helper", layout="wide")
+    if not passage_choices():
+        st.error(f"No whole meetings found in {PASSAGES_DIR}.")
+        st.stop()
+
+    choices = sidebar()
+    minutes = choices["output"] == "Meeting minutes"
+    if choices["generate"]:
+        generate_minutes(choices) if minutes else generate_report(choices)
+
+    if minutes:
+        show_minutes(st.session_state.get("minutes_result"))
+        st.stop()
+    view = st.radio("View", ["Answer", "History"], horizontal=True, key="view", label_visibility="collapsed")
+    if view == "History":
+        history_view(choices["passage_id"])
+        st.stop()
+    show_result(st.session_state.get("result"))
+
+
+def transcript_upload():
+    file = st.file_uploader("Upload a transcript (.txt)", type=["txt"], key="transcript_file",
+                            help="One line per turn: 'Name: text'. Lines without a name continue the line before.")
+    if file is None:
+        return
+    marker = (file.name, file.size)
+    if st.session_state.get("transcript_marker") != marker:
+        st.session_state["transcript_marker"] = marker
+        try:
+            passage_id, info = save_upload(file.name, file.getvalue())
+            st.session_state["meeting"] = passage_id
+            st.session_state["transcript_info"] = info
+        except ValueError as exc:
+            st.session_state["transcript_info"] = str(exc)
+    info = st.session_state.get("transcript_info")
+    if isinstance(info, dict):
+        who = ", ".join(f"{name} ({count})" for name, count in info["speakers"].items())
+        st.caption(f"{info['lines']} lines, {len(info['speakers'])} speakers: {who}. Check that these are the people in the meeting.")
+    elif info:
+        st.error(info)
+
+
+def calendar_upload():
+    """The calendar invitation sits next to the transcript. Returns the parsed invitation, or None."""
+    st.session_state["calendar_emails"] = {}
+    st.session_state["calendar_extra"] = {}
+    file = st.file_uploader("Upload meeting invite (.ics)", type=["ics"], key="calendar_file",
+                            help="Export the meeting invitation from Outlook, Google Calendar or Apple Calendar. It fills "
+                                 "the date, time, place and chair of the minutes, and sorts the people into attendees and apologies. "
+                                 "You can change all of it on the preview afterwards.")
+    if file is None:
+        return None
+    try:
+        calendar = parse_ics(decode(file.getvalue()))
+    except ValueError as exc:
+        st.error(str(exc))
+        return None
+    st.session_state["calendar_emails"] = {p["name"]: p["email"] for p in calendar["attendees"] if p["email"]}
+    st.session_state["calendar_extra"] = {k: calendar.get(k, "") for k in ("title", "date", "location", "start", "end", "organizer")}
+    return calendar
+
+
+def attendance_rows(calendar, passage_id):
+    """Who was present, excused or absent, from the invitation and the transcript: anyone who speaks is present, a declined
+    invite is excused, everyone else is absent. The names are changed afterwards on the preview of the minutes."""
+    if calendar is None:
+        return None
+    rows = clean_rows(suggest_status(calendar["attendees"], passage_speakers(passage_id)))
+    if not rows:
+        return None
+    return {"title": calendar["title"], "date": calendar["date"], "rows": rows}
+
+
+def sidebar():
+    with st.sidebar:
+        st.title("Meeting Notes Helper")
+        transcript_upload()
+        calendar = calendar_upload()
+        passages = passage_choices()
+        if st.session_state.get("meeting") not in passages:
+            st.session_state["meeting"] = "ES2008b_full" if "ES2008b_full" in passages else passages[0]
+        passage_id = st.selectbox(
+            "Meeting",
+            passages,
+            key="meeting",
+            format_func=lambda p: f"{meeting_of(p)}  ({passage_lines(p)} lines)",
+        )
+        output = st.radio("Output", OUTPUTS, key="output", horizontal=True,
+                          help="Meeting minutes fill your Word template: header, attendees, a table of topics with their "
+                               "lead, and the actions, written live on the page. Search looks for something in the meeting: "
+                               "the model searches the transcript itself and answers with the lines it found.")
+        if output == "Meeting minutes":
+            attendance = attendance_rows(calendar, passage_id)
+            fields = minutes_header(st.session_state.get("calendar_extra"))
+            minutes_note(passage_id, MINUTES_DEFAULTS["num_ctx"])
+            generate = st.button(FILL_BUTTON, type="primary", width="stretch")
+            return dict(MINUTES_DEFAULTS, passage_id=passage_id, output=output, minutes=fields, attendance=attendance,
+                        generate=generate)
+        request = st.text_area("What do you want to find?", key="request", height=110, placeholder=SEARCH_PLACEHOLDER)
+        generate = st.button(SEARCH_BUTTON, type="primary", width="stretch", disabled=not request.strip())
+    return dict(passage_id=passage_id, output=output, request=request.strip(), generate=generate,
+                num_ctx=NUM_CTX)

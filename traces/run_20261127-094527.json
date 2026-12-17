@@ -1,0 +1,275 @@
+{
+ "request": "Write a draft report of this meeting.",
+ "passage_id": "upload-design-review_full",
+ "search_only": false,
+ "model": "qwen2.5:7b",
+ "num_ctx": 32768,
+ "seed": 0,
+ "temperature": 0,
+ "started": "2026-11-27T09:44:52",
+ "prompt_id": "546142e2",
+ "attendance": {
+  "title": "Remote control design review",
+  "date": "2026-11-27",
+  "rows": [
+   {
+    "name": "Rose Lindgren",
+    "status": "present"
+   },
+   {
+    "name": "Alima Bucciantini",
+    "status": "present"
+   },
+   {
+    "name": "Iain Wells",
+    "status": "present"
+   },
+   {
+    "name": "Jessy Dupont",
+    "status": "excused"
+   },
+   {
+    "name": "Marco Rossi",
+    "status": "absent"
+   }
+  ]
+ },
+ "settings": {
+  "sections": [
+   "Summary",
+   "Decisions",
+   "Action items",
+   "Open questions",
+   "Uncertain points"
+  ],
+  "cite_lines": false,
+  "action_pass": false,
+  "gap_pass": false,
+  "max_steps": 2,
+  "tidy_decisions": true,
+  "model_saves": false,
+  "names_in_lines": true,
+  "speakers_from": "the uploaded transcript",
+  "force_windows": false
+ },
+ "stages": {
+  "triage": {
+   "request": "Write a draft report of this meeting.",
+   "task": "draft_report",
+   "unsupported": [],
+   "within_claim_card": true,
+   "skill": null,
+   "sections": [
+    "Summary",
+    "Decisions",
+    "Action items",
+    "Open questions",
+    "Uncertain points"
+   ]
+  },
+  "information_gathering": {
+   "mode": "one_call",
+   "num_ctx": 32768,
+   "prompt_tokens_check": 1032,
+   "token_source": "estimate, fits with a wide margin",
+   "reserve": 1500,
+   "cite_lines": false,
+   "speakers": {
+    "from": "the uploaded transcript",
+    "names_in_lines": true,
+    "list": {
+     "A": "Rose Lindgren",
+     "B": "Alima Bucciantini",
+     "C": "Iain Wells"
+    }
+   },
+   "searches": []
+  },
+  "action": {
+   "requested_save": true,
+   "save_results": [
+    {
+     "ok": true,
+     "path": "outputs\\draft_upload-design-review_full_20261127-094521.md",
+     "chars": 783,
+     "format": "md"
+    }
+   ],
+   "saved_by": "code (the model does not call tools in this mode)",
+   "steps": {
+    "ran": true,
+    "limit": 2,
+    "chosen": [
+     {
+      "step": "tasks",
+      "why": "The last 12 lines of the meeting have 2 line(s) with a phrase like 'I'll', 'you will' or 'please'.",
+      "part": null,
+      "result": "0 action item(s) added",
+      "fallback": false,
+      "seconds": 14.4
+     }
+    ],
+    "ended": "no step was left to choose",
+    "tasks": {
+     "ran": true,
+     "scope": "tail",
+     "shown_lines": 12,
+     "range": "L0001-L0012",
+     "returned": 2,
+     "added": 0,
+     "already_in_report": 2,
+     "dropped": 0,
+     "line_ids_removed": 0,
+     "left_out_no_commitment": 0,
+     "prompt_tokens": 667,
+     "output_tokens": 83
+    },
+    "parts": [],
+    "check": {
+     "ran": false,
+     "reason": "the program's automatic checks flagged nothing"
+    },
+    "hedged": []
+   },
+   "action_items_pass": {
+    "ran": true,
+    "scope": "tail",
+    "shown_lines": 12,
+    "range": "L0001-L0012",
+    "returned": 2,
+    "added": 0,
+    "already_in_report": 2,
+    "dropped": 0,
+    "line_ids_removed": 0,
+    "left_out_no_commitment": 0,
+    "prompt_tokens": 667,
+    "output_tokens": 83
+   },
+   "coverage_pass": {
+    "ran": false,
+    "reason": "the model did not choose the read_part step"
+   },
+   "decisions_by_topic": {
+    "ran": true,
+    "decisions": 3,
+    "topics": 3,
+    "not_returned": 0,
+    "groups": [],
+    "prompt_tokens": 140
+   }
+  },
+  "verification": {
+   "saved": true,
+   "saved_paths": [
+    "C:\\Users\\hadde\\OneDrive\\Documents\\meeting_agent\\outputs\\draft_upload-design-review_full_20261127-094521.md"
+   ],
+   "file_exists": true,
+   "cited_line_ids": [],
+   "retrieved_line_ids": [
+    "L0001",
+    "L0002",
+    "L0003",
+    "L0004",
+    "L0005",
+    "L0006",
+    "L0007",
+    "L0008",
+    "L0009",
+    "L0010",
+    "L0011",
+    "L0012"
+   ],
+   "flags": [
+    "mode: one call, the whole passage in the prompt (1032 tokens, estimate, fits with a wide margin; limit 31268); the code saved the draft",
+    "info: model steps: tasks; no step was left to choose",
+    "info: tail pass: last 12 lines (L0001-L0012), 2 item(s) returned, 0 added, 2 already in the report, 0 left out because no cited line has a phrase like 'I'll' or 'you will'",
+    "info: decisions grouped by topic: 3 decisions in 3 topics; no two decisions share a topic, so the list is shown as written",
+    "info: speaker names from the uploaded transcript: A = Rose Lindgren, B = Alima Bucciantini, C = Iain Wells"
+   ],
+   "manual_review": {
+    "needed": true,
+    "note": "The program cannot tell whether cited lines support the claims. A successful save is not proof that the report is accurate.",
+    "supported_by_transcript": null
+   }
+  },
+  "model_replies": {
+   "empty_retries": 0
+  },
+  "timing_seconds": {
+   "triage": 1.2,
+   "token_check": 0.0,
+   "model_steps": 14.4,
+   "tidy_decisions": 5.8,
+   "model_and_tools": 13.4,
+   "total": 34.8
+  }
+ },
+ "tool_calls": [
+  {
+   "call_number": 1,
+   "tool": "save_draft_report",
+   "by": "code",
+   "arguments": {
+    "report": "**Meeting:** Remote control design review, 2026-11-27\n\n### Attendance\n- Present (3): Rose Lindgren, Alima Bucciantini, Iain Wells\n- Excused (1): Jessy Dupont\n- Absent (1): Marco Rossi\n\nSummary: The team reviewed the remote control design and decided on the main features. They agreed to use a standard battery, large buttons, and to remove teletext. The color for the buttons remains an open question.\n\nDecisions:\n- Standard battery will be used.\n- Large buttons will be included.\n- Teletext will be removed.\n\nAction items:\n- Alima Bucciantini will finish the prototype drawings by Friday.\n- Iain Wells will check the production cost and send it to Rose.\n\nOpen questions:\n- What color should the buttons be?\n\nUncertain points:\n- Whether the color for the buttons needs to be decided.",
+    "format": "md"
+   },
+   "result": {
+    "ok": true,
+    "path": "outputs\\draft_upload-design-review_full_20261127-094521.md",
+    "chars": 783,
+    "format": "md"
+   }
+  }
+ ],
+ "model_turns": [
+  {
+   "prompt_tokens": 768,
+   "text": "Summary: The team reviewed the remote control design and decided on the main features. They agreed to use a standard battery, large buttons, and to remove teletext. The color for the buttons remains an open question.\n\nDecisions:\n- Standard battery will be used.\n- Large buttons will be included.\n- Teletext will be removed.\n\nAction items:\n- Alima Bucciantini will finish the prototype drawings by Friday.\n- Iain Wells will check the production cost and send it to Rose.\n\nOpen questions:\n- What color should the buttons be?\n\nUncertain points:\n- Whether the color for the buttons needs to be decided.",
+   "output_tokens": 129,
+   "seconds": {
+    "total": 13.4,
+    "load": 0.0,
+    "prompt": 0.7,
+    "generate": 12.7
+   },
+   "step": "main report"
+  },
+  {
+   "prompt_tokens": 282,
+   "text": "{ \"why\": \"The last 12 lines of the meeting have 2 line(s) with a phrase like 'I'll', 'you will' or 'please'.\",\"step\": \"tasks\" }",
+   "output_tokens": 45,
+   "seconds": {
+    "total": 5.0,
+    "load": 0.0,
+    "prompt": 0.1,
+    "generate": 4.9
+   },
+   "step": "next step"
+  },
+  {
+   "prompt_tokens": 667,
+   "text": "{\n  \"items\": [\n    {\n      \"task\": \"finish the prototype drawings by Friday\",\n      \"owner\": \"B\",\n      \"line_ids\": [\"L0008\"]\n    },\n    {\n      \"task\": \"check the production cost and send it to Rose\",\n      \"owner\": \"C\",\n      \"line_ids\": [\"L0009\"]\n    }\n  ]\n}",
+   "output_tokens": 83,
+   "seconds": {
+    "total": 9.4,
+    "load": 0.0,
+    "prompt": 0.1,
+    "generate": 9.2
+   },
+   "step": "action items"
+  },
+  {
+   "prompt_tokens": 140,
+   "text": "{\n  \"groups\": [\n    {\"topic\": \"Battery\", \"numbers\": [1]},\n    {\"topic\": \"Buttons\", \"numbers\": [2]},\n    {\"topic\": \"Teletext\", \"numbers\": [3]}\n  ]\n}",
+   "output_tokens": 52,
+   "seconds": {
+    "total": 5.8,
+    "load": 0.0,
+    "prompt": 0.1,
+    "generate": 5.6
+   },
+   "step": "decision grouping"
+  }
+ ],
+ "final_answer": "Summary: The team reviewed the remote control design and decided on the main features. They agreed to use a standard battery, large buttons, and to remove teletext. The color for the buttons remains an open question.\n\nDecisions:\n- Standard battery will be used.\n- Large buttons will be included.\n- Teletext will be removed.\n\nAction items:\n- Alima Bucciantini will finish the prototype drawings by Friday.\n- Iain Wells will check the production cost and send it to Rose.\n\nOpen questions:\n- What color should the buttons be?\n\nUncertain points:\n- Whether the color for the buttons needs to be decided.\n\n### Save status\nDraft saved: outputs\\draft_upload-design-review_full_20261127-094521.md"
+}

@@ -1,0 +1,229 @@
+{
+ "kind": "minutes",
+ "passage_id": "ES2008b_full",
+ "model": "qwen2.5:7b",
+ "num_ctx": 32768,
+ "created": "2026-12-16T20:03:22",
+ "settings": {
+  "tail_pass": true,
+  "style": true
+ },
+ "minutes": {
+  "header": {
+   "title": "Computer Science Department Meeting",
+   "chair": "",
+   "chair_role": "Chair Computer Science",
+   "recorded_by": "",
+   "date_iso": "",
+   "time": "",
+   "location": ""
+  },
+  "attendees": [
+   "Rose Lindgren",
+   "Alima Bucciantini",
+   "Iain",
+   "Jessy"
+  ],
+  "apologies": [],
+  "rows": [
+   {
+    "title": "Opening and Welcome",
+    "lead": "",
+    "bullets": [
+     "The meeting was called to order by Rose, Project Manager."
+    ],
+    "lines": [
+     "L0001",
+     "L0002"
+    ]
+   },
+   {
+    "title": "Functional Design Objectives",
+    "lead": "Rose Lindgren",
+    "bullets": [
+     "The group discussed the user requirement specification, functions design, and working design."
+    ],
+    "lines": [
+     "L0012"
+    ]
+   },
+   {
+    "title": "Presentations",
+    "lead": "",
+    "bullets": [
+     "Jessy, Marketing Expert, presented the functional requirements based on market research.",
+     "Iain, User Interface Designer, presented the technical functions design of the remote control.",
+     "Alima, Industrial Designer, presented the working design."
+    ],
+    "lines": [
+     "L0048",
+     "L0049",
+     "L0050",
+     "L0051",
+     "L0074",
+     "L0075",
+     "L0080",
+     "L0081",
+     "L0109",
+     "L0110",
+     "L0120",
+     "L0121"
+    ]
+   },
+   {
+    "title": "New Project Requirements",
+    "lead": "Rose Lindgren",
+    "bullets": [
+     "The group discussed new project requirements, including not using teletext and focusing on television.",
+     "Rose, Project Manager, mentioned the need to keep the corporate image in mind, emphasizing yellow and black colors."
+    ],
+    "lines": [
+     "L0167",
+     "L0168",
+     "L0169",
+     "L0170",
+     "L0194",
+     "L0195",
+     "L0196",
+     "L0197"
+    ]
+   },
+   {
+    "title": "Target Group and Functions",
+    "lead": "Rose Lindgren",
+    "bullets": [
+     "The group discussed the target group, considering age, income, and technology preferences.",
+     "The group decided on functions, including keeping the remote from getting lost, large buttons for essential functions, and the possibility to get extra functions."
+    ],
+    "lines": [
+     "L0208",
+     "L0210",
+     "L0211",
+     "L0212",
+     "L0357",
+     "L0358",
+     "L0360",
+     "L0362"
+    ]
+   },
+   {
+    "title": "Actions and Next Steps",
+    "lead": "Rose Lindgren",
+    "bullets": [
+     "Rose, Project Manager, assigned tasks to each team member, including completing questionnaires and summaries, accessing the web site, and individual work."
+    ],
+    "lines": [
+     "L0409",
+     "L0410",
+     "L0411",
+     "L0412"
+    ]
+   },
+   {
+    "title": "Actions and Follow-up",
+    "lead": "",
+    "bullets": [
+     "Rose, Project Manager, to make sure to put up the minutes and the project documentation, including the PowerPoint slides.",
+     "Each team member to complete a questionnaire and a summary.",
+     "Each team member to access more of the web site as per the instructions from their personal coach.",
+     "Complete the components concept (Alima Bucciantini)",
+     "Complete the user interface concept (Alima Bucciantini)",
+     "Watch market trends (Alima Bucciantini)",
+     "Get specific instructions from personal coach via email",
+     "Access more of the website if possible"
+    ],
+    "lines": [
+     "L0410",
+     "L0411",
+     "L0412",
+     "L0413",
+     "L0414",
+     "L0415"
+    ]
+   },
+   {
+    "title": "Closing",
+    "lead": "",
+    "bullets": [
+     "The meeting concluded with Rose, Project Manager, thanking the team and setting the next steps."
+    ],
+    "lines": [
+     "L0425",
+     "L0426",
+     "L0427",
+     "L0428"
+    ]
+   }
+  ]
+ },
+ "flags": [
+  "info: the whole meeting was read in one call",
+  "info: tail pass: last 60 lines (L0380-L0439), 9 item(s) returned, 7 added, 0 already in the report, 2 left out because no cited line has a phrase like 'I'll' or 'you will'",
+  "info: bullets left out: 0 without a valid cited line, 1 sharing no word with the lines they cite, 0 actions where no cited line has a phrase like 'I'll' or 'you will'",
+  "info: tail pass: 2 item(s) left out because an action already in the minutes says the same task: Complete a SKS questionnaire and a summary; Ensure the minutes and project documentation, including PowerPoint slides, are posted",
+  "info: 2 action owner(s) not written after the task because they are not a speaker",
+  "names in the minutes that the meeting never says: Section, Steps",
+  "info: left empty because the meeting does not give them: Chair, Minutes recorded by, Date, Time, Location"
+ ],
+ "info": {
+  "windows": [
+   {
+    "part": 1,
+    "first": "L0001",
+    "last": "L0439",
+    "empty_retries": 0,
+    "prompt_tokens": 17861
+   }
+  ],
+  "mode": "one_call",
+  "tail_pass": {
+   "ran": true,
+   "scope": "tail",
+   "shown_lines": 60,
+   "range": "L0380-L0439",
+   "returned": 9,
+   "added": 7,
+   "already_in_report": 0,
+   "dropped": 0,
+   "line_ids_removed": 0,
+   "left_out_no_commitment": 2,
+   "prompt_tokens": 1733,
+   "output_tokens": 356
+  },
+  "people_from": "the speakers in the transcript",
+  "speakers_from": "data/speakers.json or the upload"
+ },
+ "turns": [
+  {
+   "prompt_tokens": 17861,
+   "text": "{\n  \"opening\": [\n    {\n      \"text\": \"The meeting was called to order by Rose, Project Manager.\",\n      \"line_ids\": [\"L0001\", \"L0002\"]\n    }\n  ],\n  \"topics\": [\n    {\n      \"title\": \"Functional Design Objectives\",\n      \"lead\": \"Rose, Project Manager\",\n      \"bullets\": [\n        {\n          \"text\": \"The group discussed the user requirement specification, functions design, and working design.\",\n          \"line_ids\": [\"L0012\"]\n        }\n      ]\n    },\n    {\n      \"title\": \"Presentations\",\n      \"lead\": \"\",\n      \"bullets\": [\n        {\n          \"text\": \"Jessy, Marketing Expert, presented the functional requirements based on market research.\",\n          \"line_ids\": [\"L0048\", \"L0049\", \"L0050\", \"L0051\"]\n        },\n        {\n          \"text\": \"Iain, User Interface Designer, presented the technical functions design of the remote control.\",\n          \"line_ids\": [\"L0074\", \"L0075\", \"L0080\", \"L0081\"]\n        },\n        {\n          \"text\": \"Alima, Industrial Designer, presented the working design.\",\n          \"line_ids\": [\"L0109\", \"L0110\", \"L0120\", \"L0121\"]\n        }\n      ]\n    },\n    {\n      \"title\": \"New Project Requirements\",\n      \"lead\": \"Rose, Project Manager\",\n      \"bullets\": [\n        {\n          \"text\": \"The group discussed new project requirements, including not using teletext and focusing on television.\",\n          \"line_ids\": [\"L0167\", \"L0168\", \"L0169\", \"L0170\"]\n        },\n        {\n          \"text\": \"Rose, Project Manager, mentioned the need to keep the corporate image in mind, emphasizing yellow and black colors.\",\n          \"line_ids\": [\"L0194\", \"L0195\", \"L0196\", \"L0197\"]\n        }\n      ]\n    },\n    {\n      \"title\": \"Target Group and Functions\",\n      \"lead\": \"Rose, Project Manager\",\n      \"bullets\": [\n        {\n          \"text\": \"The group discussed the target group, considering age, income, and technology preferences.\",\n          \"line_ids\": [\"L0208\", \"L0210\", \"L0211\", \"L0212\"]\n        },\n        {\n          \"text\": \"The group decided on functions, including keeping the remote from getting lost, large buttons for essential functions, and the possibility to get extra functions.\",\n          \"line_ids\": [\"L0357\", \"L0358\", \"L0360\", \"L0362\"]\n        }\n      ]\n    },\n    {\n      \"title\": \"Actions and Next Steps\",\n      \"lead\": \"Rose, Project Manager\",\n      \"bullets\": [\n        {\n          \"text\": \"Rose, Project Manager, assigned tasks to each team member, including completing questionnaires and summaries, accessing the web site, and individual work.\",\n          \"line_ids\": [\"L0409\", \"L0410\", \"L0411\", \"L0412\"]\n        }\n      ]\n    }\n  ],\n  \"actions\": [\n    {\n      \"text\": \"Rose, Project Manager, to make sure to put up the minutes and the project documentation, including the PowerPoint slides.\",\n      \"line_ids\": [\"L0410\", \"L0413\", \"L0414\", \"L0415\"],\n      \"owner\": \"Rose, Project Manager\"\n    },\n    {\n      \"text\": \"Each team member to complete a questionnaire and a summary.\",\n      \"line_ids\": [\"L0410\", \"L0411\", \"L0412\", \"L0413\"],\n      \"owner\": \"Rose, Project Manager\"\n    },\n    {\n      \"text\": \"Each team member to access more of the web site as per the instructions from their personal coach.\",\n      \"line_ids\": [\"L0410\", \"L0411\", \"L0412\"],\n      \"owner\": \"Rose, Project Manager\"\n    },\n    {\n      \"text\": \"Each team member to note any frustrations or issues in their summary.\",\n      \"line_ids\": [\"L0416\", \"L0417\", \"L0418\", \"L0419\"],\n      \"owner\": \"Rose, Project Manager\"\n    }\n  ],\n  \"closing\": [\n    {\n      \"text\": \"The meeting concluded with Rose, Project Manager, thanking the team and setting the next steps.\",\n      \"line_ids\": [\"L0425\", \"L0426\", \"L0427\", \"L0428\"]\n    }\n  ]\n}",
+   "output_tokens": 1078,
+   "seconds": {
+    "total": 267.1,
+    "load": 15.4,
+    "prompt": 53.5,
+    "generate": 198.0
+   },
+   "step": "minutes"
+  },
+  {
+   "prompt_tokens": 1733,
+   "text": "{\n  \"items\": [\n    {\n      \"task\": \"Complete a SKS questionnaire and a summary.\",\n      \"owner\": \"everyone\",\n      \"line_ids\": [\"L0408\", \"L0409\"]\n    },\n    {\n      \"task\": \"Complete the components concept.\",\n      \"owner\": \"B\",\n      \"line_ids\": [\"L0410\"]\n    },\n    {\n      \"task\": \"Complete the user interface concept.\",\n      \"owner\": \"B\",\n      \"line_ids\": [\"L0410\"]\n    },\n    {\n      \"task\": \"Watch market trends.\",\n      \"owner\": \"B\",\n      \"line_ids\": [\"L0410\"]\n    },\n    {\n      \"task\": \"Get specific instructions from personal coach via email.\",\n      \"owner\": \"everyone\",\n      \"line_ids\": [\"L0410\"]\n    },\n    {\n      \"task\": \"Access more of the website if possible.\",\n      \"owner\": \"everyone\",\n      \"line_ids\": [\"L0410\"]\n    },\n    {\n      \"task\": \"Note any frustrations or issues in the summary.\",\n      \"owner\": \"everyone\",\n      \"line_ids\": [\"L0413\"]\n    },\n    {\n      \"task\": \"Ensure the minutes and project documentation, including PowerPoint slides, are posted.\",\n      \"owner\": \"A\",\n      \"line_ids\": [\"L0409\"]\n    },\n    {\n      \"task\": \"Place any missing documents in the group folder.\",\n      \"owner\": \"A\",\n      \"line_ids\": [\"L0420\", \"L0421\", \"L0425\"]\n    }\n  ]\n}",
+   "output_tokens": 356,
+   "seconds": {
+    "total": 51.2,
+    "load": 0.0,
+    "prompt": 3.0,
+    "generate": 47.3
+   },
+   "step": "tail pass"
+  }
+ ],
+ "seconds": {
+  "minutes": 267.2,
+  "tail_pass": 51.2,
+  "total": 318.4
+ },
+ "reserve": 1500,
+ "docx": "C:\\Users\\hadde\\OneDrive\\Documents\\meeting_agent\\outputs\\minutes_ES2008b_full_20261216-200322.docx"
+}

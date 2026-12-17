@@ -1,0 +1,353 @@
+{
+ "request": "Write a draft report of this meeting.",
+ "passage_id": "upload-sync_full",
+ "search_only": false,
+ "model": "qwen2.5:7b",
+ "num_ctx": 32768,
+ "seed": 0,
+ "temperature": 0,
+ "started": "2026-12-01T11:34:11",
+ "prompt_id": "8925ec52",
+ "attendance": null,
+ "settings": {
+  "sections": [
+   "Action items"
+  ],
+  "cite_lines": false,
+  "max_steps": 2,
+  "tidy_decisions": true,
+  "names_in_lines": true,
+  "speakers_from": "the uploaded transcript",
+  "force_windows": false
+ },
+ "stages": {
+  "triage": {
+   "request": "Write a draft report of this meeting.",
+   "task": "draft_report",
+   "unsupported": [],
+   "within_claim_card": true,
+   "skill": null,
+   "sections": [
+    "Action items"
+   ]
+  },
+  "information_gathering": {
+   "mode": "one_call",
+   "num_ctx": 32768,
+   "prompt_tokens_check": 996,
+   "token_source": "estimate, fits with a wide margin",
+   "reserve": 1500,
+   "cite_lines": false,
+   "speakers": {
+    "from": "the uploaded transcript",
+    "names_in_lines": true,
+    "list": {
+     "A": "Rose",
+     "B": "Alima",
+     "C": "Iain",
+     "D": "Jessy"
+    }
+   },
+   "searches": []
+  },
+  "action": {
+   "requested_save": true,
+   "save_results": [
+    {
+     "ok": true,
+     "path": "outputs\\draft_upload-sync_full_20261201-113511.md",
+     "chars": 536,
+     "format": "md"
+    }
+   ],
+   "steps": {
+    "ran": true,
+    "limit": 2,
+    "chosen": [
+     {
+      "step": "tasks",
+      "why": "The last 11 lines of the meeting have 5 line(s) with a phrase like 'I'll', 'you will' or 'please'.",
+      "part": null,
+      "result": "4 action item(s) added",
+      "fallback": false,
+      "seconds": 29.2
+     },
+     {
+      "step": "read_part",
+      "why": "The report seems to say nothing about the first part of the meeting, which contains relevant information.",
+      "part": 1,
+      "result": "lines 1-11: 0 item(s) added",
+      "fallback": false,
+      "seconds": 5.9
+     }
+    ],
+    "ended": "step limit reached",
+    "tasks": {
+     "ran": true,
+     "scope": "tail",
+     "shown_lines": 11,
+     "range": "L0001-L0011",
+     "returned": 5,
+     "added": 4,
+     "already_in_report": 0,
+     "dropped": 0,
+     "line_ids_removed": 0,
+     "left_out_no_commitment": 1,
+     "prompt_tokens": 602,
+     "output_tokens": 191
+    },
+    "parts": [
+     {
+      "ran": true,
+      "missed_parts": [
+       "L0001-L0011"
+      ],
+      "covered_before": 0,
+      "tested": 1,
+      "parts": [
+       {
+        "first": "L0001",
+        "last": "L0011",
+        "added": 0
+       }
+      ],
+      "added": 0,
+      "failed": 0,
+      "covered_after": 0,
+      "prompt_tokens": 619
+     }
+    ],
+    "check": {
+     "ran": false,
+     "reason": "the program's automatic checks flagged nothing"
+    },
+    "hedged": []
+   },
+   "action_items_pass": {
+    "ran": true,
+    "scope": "tail",
+    "shown_lines": 11,
+    "range": "L0001-L0011",
+    "returned": 5,
+    "added": 4,
+    "already_in_report": 0,
+    "dropped": 0,
+    "line_ids_removed": 0,
+    "left_out_no_commitment": 1,
+    "prompt_tokens": 602,
+    "output_tokens": 191
+   },
+   "coverage_pass": {
+    "ran": true,
+    "runs": [
+     {
+      "ran": true,
+      "missed_parts": [
+       "L0001-L0011"
+      ],
+      "covered_before": 0,
+      "tested": 1,
+      "parts": [
+       {
+        "first": "L0001",
+        "last": "L0011",
+        "added": 0
+       }
+      ],
+      "added": 0,
+      "failed": 0,
+      "covered_after": 0,
+      "prompt_tokens": 619
+     }
+    ]
+   },
+   "decisions_by_topic": {
+    "ran": false,
+    "decisions": 0,
+    "reason": "fewer than 3 decisions"
+   },
+   "followups": {
+    "ran": true,
+    "date": "2026-12-02",
+    "title": "upload-sync",
+    "items": [
+     {
+      "owner": "Rose",
+      "task": "Put up the minutes and the slides tomorrow",
+      "due_text": "tomorrow",
+      "due": "2026-12-03",
+      "line_id": "L0008",
+      "email": ""
+     },
+     {
+      "owner": "Alima",
+      "task": "Work on the components concept by Friday",
+      "due_text": "Friday",
+      "due": "2026-12-04",
+      "line_id": "L0005",
+      "email": ""
+     },
+     {
+      "owner": "Iain",
+      "task": "Check the cost of the buttons",
+      "due_text": "",
+      "due": "",
+      "line_id": "",
+      "email": ""
+     },
+     {
+      "owner": "Iain",
+      "task": "Fill in the questionnaire by 12 December",
+      "due_text": "12 December",
+      "due": "2026-12-12",
+      "line_id": "L0009",
+      "email": ""
+     }
+    ],
+    "dated": 3,
+    "said_only": 0,
+    "rejected": 0,
+    "emails": {},
+    "prompt_tokens": 355
+   }
+  },
+  "verification": {
+   "saved": true,
+   "saved_paths": [
+    "C:\\Users\\hadde\\OneDrive\\Documents\\meeting_agent\\outputs\\draft_upload-sync_full_20261201-113511.md"
+   ],
+   "file_exists": true,
+   "cited_line_ids": [],
+   "retrieved_line_ids": [
+    "L0001",
+    "L0002",
+    "L0003",
+    "L0004",
+    "L0005",
+    "L0006",
+    "L0007",
+    "L0008",
+    "L0009",
+    "L0010",
+    "L0011"
+   ],
+   "flags": [
+    "mode: one call, the whole passage in the prompt (996 tokens, estimate, fits with a wide margin; limit 31268); the code saved the draft",
+    "info: model steps: tasks → read_part; step limit reached",
+    "info: tail pass: last 11 lines (L0001-L0011), 5 item(s) returned, 4 added, 0 already in the report, 1 left out because no cited line has a phrase like 'I'll' or 'you will'",
+    "info: coverage pass: 1 part(s) the report left out (L0001-L0011), 0 item(s) added, parts covered 0/1 before and 0/1 after",
+    "info: follow-ups: 4 action item(s), 3 with a date",
+    "info: speaker names from the uploaded transcript: A = Rose, B = Alima, C = Iain, D = Jessy"
+   ],
+   "manual_review": {
+    "needed": true,
+    "note": "The program cannot tell whether cited lines support the claims. A successful save is not proof that the report is accurate.",
+    "supported_by_transcript": null
+   }
+  },
+  "model_replies": {
+   "empty_retries": 0
+  },
+  "timing_seconds": {
+   "triage": 16.1,
+   "token_check": 0.0,
+   "model_steps": 35.1,
+   "tidy_decisions": 0.0,
+   "followups": 14.9,
+   "model_and_tools": 8.1,
+   "total": 74.2
+  }
+ },
+ "tool_calls": [
+  {
+   "call_number": 1,
+   "tool": "save_draft_report",
+   "by": "code",
+   "arguments": {
+    "report": "- Iain will send the cost estimate for the buttons by Monday.\n- Alima will work on the components concept by Friday.\n- Rose will put up the minutes and the slides tomorrow.\n- Iain will fill in the questionnaire by 12 December.\n- The group will revisit the battery type decision in the next meeting.\n\n### Action items\n- check the cost of the buttons (owner: Iain)\n- work on the components concept by Friday (owner: Alima)\n- put up the minutes and the slides tomorrow (owner: Rose)\n- fill in the questionnaire by 12 December (owner: Iain)",
+    "format": "md"
+   },
+   "result": {
+    "ok": true,
+    "path": "outputs\\draft_upload-sync_full_20261201-113511.md",
+    "chars": 536,
+    "format": "md"
+   }
+  }
+ ],
+ "model_turns": [
+  {
+   "prompt_tokens": 604,
+   "text": "- Iain will send the cost estimate for the buttons by Monday.\n- Alima will work on the components concept by Friday.\n- Rose will put up the minutes and the slides tomorrow.\n- Iain will fill in the questionnaire by 12 December.\n- The group will revisit the battery type decision in the next meeting.",
+   "output_tokens": 67,
+   "seconds": {
+    "total": 8.1,
+    "load": 0.0,
+    "prompt": 1.0,
+    "generate": 7.1
+   },
+   "step": "main report"
+  },
+  {
+   "prompt_tokens": 265,
+   "text": "{ \"why\": \"The last 11 lines of the meeting have 5 line(s) with a phrase like 'I'll', 'you will' or 'please'.\",\"step\": \"tasks\" }",
+   "output_tokens": 45,
+   "seconds": {
+    "total": 5.2,
+    "load": 0.0,
+    "prompt": 0.6,
+    "generate": 4.5
+   },
+   "step": "next step"
+  },
+  {
+   "prompt_tokens": 602,
+   "text": "{\n  \"items\": [\n    {\"task\": \"check the cost of the buttons\", \"owner\": \"C\", \"line_ids\": [ \"L0003\", \"L0004\" ] },\n    {\"task\": \"work on the components concept by Friday\", \"owner\": \"B\", \"line_ids\": [ \"L0005\" ] },\n    {\"task\": \"put up the minutes and the slides tomorrow\", \"owner\": \"A\", \"line_ids\": [ \"L0008\" ] },\n    {\"task\": \"fill in the questionnaire by 12 December\", \"owner\": \"C\", \"line_ids\": [ \"L0009\" ] },\n    {\"task\": \"decide on the battery type\", \"owner\": \"not stated\", \"line_ids\": [ \"L0010\", \"L0011\" ] }\n  ]\n}",
+   "output_tokens": 191,
+   "seconds": {
+    "total": 24.0,
+    "load": 0.0,
+    "prompt": 1.2,
+    "generate": 22.8
+   },
+   "step": "action items"
+  },
+  {
+   "prompt_tokens": 265,
+   "text": "{ \"why\": \"The report seems to say nothing about the first part of the meeting, which contains relevant information.\",\n  \"step\": \"read_part_1\" }",
+   "output_tokens": 37,
+   "seconds": {
+    "total": 4.2,
+    "load": 0.0,
+    "prompt": 0.5,
+    "generate": 3.6
+   },
+   "step": "next step"
+  },
+  {
+   "prompt_tokens": 619,
+   "text": "- Not stated in these lines",
+   "output_tokens": 7,
+   "seconds": {
+    "total": 1.7,
+    "load": 0.0,
+    "prompt": 1.1,
+    "generate": 0.6
+   },
+   "step": "left-out parts"
+  },
+  {
+   "prompt_tokens": 355,
+   "text": "{\n  \"items\": [\n    {\n      \"n\": 1,\n      \"due\": \"tomorrow\",\n      \"line_id\": \"L0008\"\n    },\n    {\n      \"n\": 2,\n      \"due\": \"Friday\",\n      \"line_id\": \"L0005\"\n    },\n    {\n      \"n\": 3,\n      \"due\": \"\",\n      \"line_id\": \"\"\n    },\n    {\n      \"n\": 4,\n      \"due\": \"12 December\",\n      \"line_id\": \"L0009\"\n    }\n  ]\n}",
+   "output_tokens": 125,
+   "seconds": {
+    "total": 14.9,
+    "load": 0.0,
+    "prompt": 0.6,
+    "generate": 14.2
+   },
+   "step": "follow-ups"
+  }
+ ],
+ "final_answer": "- Iain will send the cost estimate for the buttons by Monday.\n- Alima will work on the components concept by Friday.\n- Rose will put up the minutes and the slides tomorrow.\n- Iain will fill in the questionnaire by 12 December.\n- The group will revisit the battery type decision in the next meeting.\n\n### Action items\n- check the cost of the buttons (owner: Iain)\n- work on the components concept by Friday (owner: Alima)\n- put up the minutes and the slides tomorrow (owner: Rose)\n- fill in the questionnaire by 12 December (owner: Iain)\n\n### Save status\nDraft saved: outputs\\draft_upload-sync_full_20261201-113511.md"
+}
