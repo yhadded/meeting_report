@@ -5,7 +5,6 @@ from meeting.attendance import clean_rows, parse_ics, passage_speakers, suggest_
 from meeting.passages import meeting_of, passage_choices
 from meeting.upload import decode, save_upload
 from ui.generate import generate_report
-from ui.history_view import history_view
 from ui.minutes_download import GATE_KEY, Gate
 from ui.minutes_view import FILL_BUTTON, generate_minutes, minutes_header, minutes_note, show_minutes
 from ui.report_view import show_result
@@ -42,10 +41,6 @@ def draw():
 
     if minutes:
         show_minutes(st.session_state.get("minutes_result"))
-        st.stop()
-    view = st.radio("View", ["Answer", "History"], horizontal=True, key="view", label_visibility="collapsed")
-    if view == "History":
-        history_view(choices["passage_id"])
         st.stop()
     show_result(st.session_state.get("result"), SEARCH_BUTTON)
 

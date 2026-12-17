@@ -9,8 +9,6 @@ KEEP_ALIVE = "30m"
 BASE = Path(__file__).resolve().parent
 PASSAGES_DIR = BASE / "data" / "passages"
 OUTPUT_DIR = BASE / "outputs"
-TRACE_DIR = BASE / "traces"
-CHECKLIST_DIR = BASE / "checklists"
 
 MAX_CALLS = 5
 MAX_RESULTS = 5

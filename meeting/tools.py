@@ -6,7 +6,6 @@ from pathlib import Path
 from config import BASE, MAX_CALLS, MAX_QUERY_CHARS, MAX_REPORT_CHARS, MAX_RESULTS, OUTPUT_DIR
 from meeting.passages import load_passage, source_note
 from meeting.word_export import build_docx
-from model.observe import annotate, span
 
 
 STOPWORDS = {
@@ -94,14 +93,6 @@ class MeetingTools:
             "save_draft_report": self.save_draft_report,
         }
         self.specs = {spec["function"]["name"]: spec["function"] for spec in TOOL_SPECS}
-
-    def register(self, name, description, properties, function, required=()):
-        self.functions[name] = function
-        self.specs[name] = {
-            "name": name,
-            "description": description,
-            "parameters": {"type": "object", "properties": properties, "required": list(required)},
-        }
 
     def search_transcript(self, query):
         if not isinstance(query, str) or not query.strip():
@@ -197,10 +188,7 @@ class MeetingTools:
 
     def call(self, name, arguments, by="code"):
         self.calls_made += 1
-        with span(f"tool: {name}", kind="TOOL", **{"tool.name": name, "input.value": arguments, "by": by,
-                                                  "call_number": self.calls_made}) as current:
-            result = self._check_and_run(name, arguments)
-            annotate(current, **{"output.value": result, "ok": bool(result.get("ok"))})
+        result = self._check_and_run(name, arguments)
         self.trace.append({
             "call_number": self.calls_made,
             "tool": name,

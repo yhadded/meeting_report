@@ -66,11 +66,6 @@ def item_texts(body):
     return bullets if bullets else [line.strip() for line in lines]
 
 
-def missing_sections(text, sections):
-    present = {block["name"] for block in split_sections(text)}
-    return [name for name in sections if name not in present]
-
-
 def add_to_section(report, name, new_items, replace=False):
     lines = (report or "").splitlines()
     start, end = None, len(lines)
@@ -112,11 +107,3 @@ def report_text(record):
             if any(b["name"] for b in split_sections(text)):
                 return text, "saved draft"
     return final, "answer"
-
-
-def section_counts(report):
-    counts = {}
-    for block in split_sections(report):
-        if block["name"] and block["name"] not in counts and block["name"] != "Summary":
-            counts[block["name"]] = count_items(block["body"])
-    return counts

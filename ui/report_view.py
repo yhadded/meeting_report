@@ -8,7 +8,6 @@ from meeting.word_export import docx_bytes
 from prompts.report import SECTION_CHOICES
 from report.owners import NO_OWNER, OWNER_PART, split_entry
 from report.sections import count_items
-from ui.details_view import checks_tab, scores_tab, trace_tab
 from ui.generate import unpack
 from ui.widgets import card, with_chips
 from ui.workspace import search_empty
@@ -25,10 +24,7 @@ def show_result(result, button="Search the meeting"):
         st.stop()
 
     r = unpack(result)
-    st.caption(
-        f"{result['passage']}  |  {MODEL}  |  mode: {r.stages['information_gathering']['mode'].replace('_', ' ')}  |  "
-        f"{result['seconds']:.0f} s"
-    )
+    st.caption(f"{result['passage']}  |  {MODEL}  |  {result['seconds']:.0f} s")
     if r.task == "none":
         st.warning(r.final or "The request was refused.")
         st.stop()
@@ -37,18 +33,6 @@ def show_result(result, button="Search the meeting"):
     pages += [(title, functools.partial(member_tab, key=key)) for title, key in member_tab_titles(r)]
     for tab, (_, draw) in zip(st.tabs([title for title, _ in pages]), pages):
         with tab:
-            draw(r)
-    details(r)
-
-
-def details(r):
-    parts = []
-    if r.auto or r.checklist:
-        parts.append(("Scores", scores_tab))
-    parts += [("Checks", checks_tab), ("Trace", trace_tab)]
-    if st.toggle("Show scores, checks and trace", key="show_details"):
-        for title, draw in parts:
-            st.subheader(title)
             draw(r)
 
 

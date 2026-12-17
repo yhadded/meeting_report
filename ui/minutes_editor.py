@@ -7,13 +7,12 @@ from ui.word_page import word_page
 
 EDIT_KEY = "minutes_edit"
 RUN_COUNT_KEY = "minutes_edit_runs"
-FOCUS_KEY = "minutes_focus"   # set by the Edit button: the next draw of the page puts the cursor in its first field
 
 
 def current_state(res):
     """The edits for this run. They live in the session, not in the page, so they survive a change of view or a rerun.
     A new run starts again from what the program wrote."""
-    stamp = res["trace"]
+    stamp = res["run"]
     state = st.session_state.get(EDIT_KEY)
     if not state or state["stamp"] != stamp:
         ident = st.session_state.get(RUN_COUNT_KEY, 0) + 1
@@ -56,7 +55,7 @@ def _draw(res):
     minutes = res["result"]["minutes"]
     state = current_state(res)
     key = lambda name: f"med{state['id']}_{state['epoch']}_{name}"
-    value = word_page(state, key("page"), bool(st.session_state.pop(FOCUS_KEY, False)))
+    value = word_page(state, key("page"))
     if value is not None:
         apply_page(state, value)
     if not sync_date(state):

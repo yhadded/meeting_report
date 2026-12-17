@@ -1,11 +1,6 @@
 import re
-from collections import Counter
 
 from meeting.passages import LINE_ID
-from report.sections import split_sections
-
-
-WORD = re.compile(r"[a-z]+")
 
 
 def _words(text):
@@ -32,18 +27,3 @@ def _stem(word):
             word = word[:-len(suffix)]
             break
     return word.rstrip("e")
-
-
-def word_counts(text, minimum):
-    counts, shown = Counter(), {}
-    for word in WORD.findall(text.lower()):
-        if len(word) >= minimum:
-            stem = _stem(word)
-            counts[stem] += 1
-            shown.setdefault(stem, word)
-    return counts, shown
-
-
-def report_body(report):
-    blocks = [b["body"] for b in split_sections(report) if b["name"]]
-    return LINE_ID.sub(" ", "\n".join(blocks) if blocks else (report or ""))

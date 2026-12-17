@@ -50,20 +50,14 @@ def file_builder(minutes, state, gate, settle=None, patience=None):
 def download_button(label, builder, fallback, file_name, mime, icon=None):
     """A download button whose file is made when it is clicked. If this Streamlit cannot do that, the file made while the
     page was drawn (`fallback()`) is used, as before."""
-    options = dict(file_name=file_name, mime=mime, type="primary", width="stretch")
+    options = dict(file_name=file_name, mime=mime, type="primary")
     if icon:
         options["icon"] = icon
-    try:
-        return st.download_button(label, data=builder, **options)
-    except TypeError:
-        options.pop("icon", None)
-        return _download_without_icon(label, builder, fallback, options)
-    except Exception:
-        return st.download_button(label, data=fallback(), **options)
-
-
-def _download_without_icon(label, builder, fallback, options):
-    try:
-        return st.download_button(label, data=builder, **options)
-    except Exception:
-        return st.download_button(label, data=fallback(), **options)
+    for attempt in range(2):
+        try:
+            return st.download_button(label, data=builder, **options)
+        except TypeError:       # this Streamlit does not know the icon
+            options.pop("icon", None)
+        except Exception:       # or cannot make the file at the click
+            break
+    return st.download_button(label, data=fallback(), **options)

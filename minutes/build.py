@@ -6,28 +6,21 @@ led each topic, fills the header and the attendee grid, and hands the rows to th
 """
 import json
 import re
-import time
-from collections import Counter
-from datetime import datetime
 
-from config import MODEL, OUTPUT_DIR, TRACE_DIR
 from meeting.attendance import speaker_name
 from meeting.passages import LINE_ID, line_text
 from meeting.speakers import speaker_entries, speaker_labels, speaker_legend
 from meeting.tools import MeetingTools
-from minutes.template import (
-    ACTIONS_TITLE, CLOSING_TITLE, OPENING_TITLE, blank_header, clean_text,
-)
-from minutes.dates import day_first, weekday_date_mismatches
+from minutes.template import ACTIONS_TITLE, CLOSING_TITLE, OPENING_TITLE, blank_header, clean_text
+from minutes.dates import day_first
 from minutes.live import Live
-from model.ask import RESERVE, ask_model, ask_model_stream, needs_parts, tag
+from model.ask import ask_model, ask_model_stream, needs_parts
 from passes.action_items import ACTION_COMMIT, _task_words, add_action_items, task_is_covered
 from passes.uncertain import _common, _stems
 from passes.windows import window_ranges
 from report.merge import is_duplicate
 from report.owners import clean_owner
 from report.sections import section_items
-from scoring.new_words import new_words
 
 
 MAX_TOPICS = 12     # topics one call may return
@@ -142,19 +135,15 @@ class Cleaner:
         self.words = [_stems(u["text"]) for u in utterances]
         self.common = _common(self.words, utterances)
         self.speakers, self.labels = speakers or {}, labels or {}
-        self.counts = Counter()
 
     def bullet(self, item, shown, need_commit=False, reach=REACH["topic"]):
         if not isinstance(item, dict):
-            self.counts["dropped"] += 1
             return None
         text = day_first(clean_text(item.get("text")))
         raw = item.get("line_ids") or []
         ids = list(dict.fromkeys(LINE_ID.findall(" ".join(map(str, raw)) if isinstance(raw, list) else str(raw))))
         good = [i for i in ids if i in shown]
-        self.counts["ids_removed"] += len(ids) - len(good)
         if not text or not good:
-            self.counts["dropped"] += 1
             return None
         near = set()
         for i in good:
@@ -163,10 +152,8 @@ class Cleaner:
                 near |= self.words[j]
         mine = _stems(text) - self.common
         if mine and not mine & near:
-            self.counts["no_shared_word"] += 1
             return None
         if need_commit and not any(ACTION_COMMIT.search(self.by_id[i]) for i in good):
-            self.counts["no_commitment"] += 1
             return None
         return {"text": text, "ids": good}
 
@@ -194,12 +181,10 @@ class Cleaner:
             return ""
         letter = self.letter_of(name)
         if letter is None:
-            self.counts["lead_unknown"] += 1
             return ""
         near = [j for i in ids for j in range(max(0, self.index[i] - LEAD_NEAR),
                                               min(len(self.utterances), self.index[i] + LEAD_NEAR + 1))]
         if not any(self.utterances[j]["speaker"] == letter for j in near):
-            self.counts["lead_not_speaking"] += 1
             return ""
         return self.display(letter)
 
@@ -209,11 +194,9 @@ class Cleaner:
         if raw == "not stated":
             return text
         if GROUP_SUBJECT.match(text.strip()):
-            self.counts["group_task"] += 1
             return text
         letter = self.letter_of(raw) or self.letter_of(clean_text(owner))
         if letter is None:
-            self.counts["owner_unknown"] += 1
             return text
         shown = self.display(letter)
         mentioned = re.findall(r"[A-Za-z]{3,}", shown.lower())
@@ -230,17 +213,14 @@ class Cleaner:
                 edges[key] = [b for b in (self.bullet(i, shown, reach=REACH["edge"]) for i in given) if b]
             else:
                 edges[key] = []
-                self.counts["edge_outside"] += len(given)
         topics = []
         for topic in data["topics"][:MAX_TOPICS]:
             listed = topic.get("bullets") if isinstance(topic, dict) else None
             if not isinstance(listed, list):
-                self.counts["dropped"] += 1
                 continue
             bullets = [b for b in (self.bullet(i, shown) for i in listed[:MAX_BULLETS]) if b]
             title = clean_text(topic.get("title")).strip(" .:")[:80]
             if not title or not bullets:
-                self.counts["dropped"] += 1
                 continue
             ids = [i for b in bullets for i in b["ids"]]
             topics.append({"title": title, "lead": self.lead(topic.get("lead"), ids), "bullets": bullets})
@@ -284,12 +264,10 @@ def merge_parts(parts):
 def read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress=None, style=True, live=None):
     """One model call when the meeting fits the prompt, else one call per part."""
     utterances = tools.utterances
-    parts, turns, info = [], [], {"windows": []}
+    parts = []
     if not needs_parts(len(utterances), num_ctx):
-        info["mode"] = "one_call"
         ranges = [(0, len(utterances), "\n".join(line_text(u, labels) for u in utterances))]
     else:
-        info["mode"] = "windows"
         ranges = [(a, b, "\n".join(line_text(u, labels) for u in utterances[a:b]))
                   for a, b in window_ranges(len(utterances), WINDOW_SIZE, WINDOW_OVERLAP)]
     for number, (start, end, body) in enumerate(ranges, 1):
@@ -305,8 +283,7 @@ def read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress=Non
         ]
         if live:
             live.part(number, len(ranges))
-        answer, answer_turns, retries = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None)
-        turns += tag(answer_turns, "minutes" if len(ranges) == 1 else f"minutes part {number}")
+        answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None)
         try:
             data = parse_answer(answer)
         except (ValueError, TypeError) as exc:
@@ -315,15 +292,13 @@ def read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress=Non
             live.finish(data)
         shown = {u["line_id"] for u in utterances[start:end]}
         parts.append({"data": data, "shown": shown, "first": number == 1, "last": number == len(ranges)})
-        info["windows"].append({"part": number, "first": first, "last": last, "empty_retries": retries,
-                                "prompt_tokens": answer_turns[-1].get("prompt_tokens")})
-    return parts, turns, info
+    return parts
 
 
 def tail_actions(tools, actions, speakers, labels, num_ctx, temperature, seed):
     """The existing tail pass: the last lines of the meeting are read again for tasks that were handed out there."""
     lines = "\n".join(f"- {a['text']} [{', '.join(a['ids'])}]" for a in actions) or "- Not stated"
-    report, info, turns, flags = add_action_items(
+    report = add_action_items(
         tools, "### Action items\n" + lines, "Write the minutes of this meeting.", num_ctx, temperature, seed,
         show_ids=True, speakers=speakers, labels=labels)
     added = []
@@ -333,7 +308,7 @@ def tail_actions(tools, actions, speakers, labels, num_ctx, temperature, seed):
             continue
         ids = LINE_ID.findall(found.group("ids") or "")
         added.append({"text": clean_text(found.group("task")), "ids": ids, "owner": found.group("owner")})
-    return added, info, tag(turns, "tail pass"), flags
+    return added
 
 
 def repeats_action(text, actions):
@@ -351,141 +326,54 @@ def people(attendance, speakers, utterances):
         for row in attendance["rows"]:
             if row.get("status") in names:
                 names[row["status"]].append(row["name"])
-        return names["present"], names["excused"], "the calendar file"
+        return names["present"], names["excused"]
     letters = sorted({u["speaker"] for u in utterances})
-    return [speaker_name(speakers[x]) if x in speakers else f"Speaker {x}" for x in letters], [], "the speakers in the transcript"
+    return [speaker_name(speakers[x]) if x in speakers else f"Speaker {x}" for x in letters], []
 
 
 def minutes_frame(fields, attendance, speakers, utterances):
     """Everything in the minutes that does not come from the model: header, attendees, apologies."""
-    attendees, apologies, people_from = people(attendance, speakers, utterances)
+    attendees, apologies = people(attendance, speakers, utterances)
     iso = clean_text(fields.get("date_iso")) or clean_text((attendance or {}).get("date"))
     header = blank_header(title=fields.get("title") or "", chair=fields.get("chair"), recorded_by=fields.get("recorded_by"),
                           date_iso=iso, time=fields.get("time"), location=fields.get("location"))
     if not header["title"]:
         header["title"] = blank_header()["title"]
-    frame = {"header": header, "attendees": attendees, "apologies": apologies}
-    return frame, people_from
-
-
-def minutes_text(minutes):
-    """The words the model wrote, for the new-names-and-numbers check: the fixed row titles are the template's own."""
-    fixed = {OPENING_TITLE, ACTIONS_TITLE, CLOSING_TITLE}
-    return "\n".join((f"### {row['title']}\n" if row["title"] not in fixed else "### Section\n")
-                      + "\n".join(f"- {b}" for b in row["bullets"]) for row in minutes["rows"])
+    return {"header": header, "attendees": attendees, "apologies": apologies}
 
 
 def build_minutes(passage_id, fields=None, attendance=None, num_ctx=32768, temperature=0, seed=0, tail_pass=True,
                   progress=None, style=True, live=None):
-    """Return {'minutes': ..., 'flags': [...], 'info': {...}, 'turns': [...], 'seconds': {...}}.
+    """Return {'passage_id': ..., 'minutes': ...}.
     live(preview) is called while the model writes, with the minutes as far as they are written (the model's raw text)."""
-    clock, seconds = time.perf_counter(), {}
     fields = fields or {}
     tools = MeetingTools(passage_id)
     utterances = tools.utterances
     speakers = speaker_entries(passage_id)
     labels = speaker_labels(speakers) if speakers else {}
     legend = speaker_legend(speakers, labels)
-    flags, info, turns = [], {}, []
-    frame, people_from = minutes_frame(fields, attendance, speakers, utterances)
+    frame = minutes_frame(fields, attendance, speakers, utterances)
 
-    started = time.perf_counter()
-    parts, read_turns, read_info = read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress, style,
-                                                Live(live, frame, LIVE_INTERVAL) if live else None)
-    turns += read_turns
-    info.update(read_info)
-    seconds["minutes"] = round(time.perf_counter() - started, 1)
-    flags.append("info: " + ("the whole meeting was read in one call" if read_info["mode"] == "one_call"
-                             else f"the meeting was read in {len(parts)} parts of up to {WINDOW_SIZE} lines"))
-
+    parts = read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress, style,
+                         Live(live, frame, LIVE_INTERVAL) if live else None)
     cleaner = Cleaner(utterances, speakers, labels)
-    repeats = []
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
 
     if tail_pass:
-        started = time.perf_counter()
         if progress:
             progress(0, 1, "Reading the last lines again for tasks")
-        added, tail_info, tail_turns, tail_flags = tail_actions(tools, merged["actions"], speakers, labels, num_ctx, temperature, seed)
-        for action in added:
+        for action in tail_actions(tools, merged["actions"], speakers, labels, num_ctx, temperature, seed):
             if repeats_action(action["text"], merged["actions"]):
-                cleaner.counts["tail_repeat"] += 1
-                repeats.append(action["text"])
                 continue
             kept = cleaner.bullet({"text": action["text"], "line_ids": action["ids"]}, set(cleaner.index), need_commit=False, reach=REACH["action"])
             if kept:
                 kept["text"] = cleaner.owner_note(action["owner"], kept["text"])
                 merged["actions"].append(kept)
-        turns += tail_turns
-        flags += tail_flags
-        info["tail_pass"] = tail_info
-        seconds["tail_pass"] = round(time.perf_counter() - started, 1)
 
     rows = [{"title": OPENING_TITLE, "lead": "", "bullets": merged["opening"]}]
     rows += [{"title": t["title"], "lead": t["lead"], "bullets": t["bullets"]} for t in merged["topics"]]
-    action_bullets = merged["actions"]
-
-    rows += [{"title": ACTIONS_TITLE, "lead": "", "bullets": action_bullets or [{"text": NO_ACTIONS, "ids": []}]},
+    rows += [{"title": ACTIONS_TITLE, "lead": "", "bullets": merged["actions"] or [{"text": NO_ACTIONS, "ids": []}]},
              {"title": CLOSING_TITLE, "lead": "", "bullets": merged["closing"]}]
-    mixed = weekday_date_mismatches([(b["text"], [cleaner.by_id[i] for i in b["ids"] if i in cleaner.by_id])
-                                     for row in rows for b in row["bullets"]])
     for row in rows:
-        row["lines"] = sorted({i for b in row["bullets"] for i in b["ids"]})
         row["bullets"] = [b["text"] for b in row["bullets"]]
-
-    header = frame["header"]
-    minutes = dict(frame, rows=rows)
-
-    c = cleaner.counts
-    if c["dropped"] or c["no_shared_word"] or c["no_commitment"]:
-        flags.append(f"info: bullets left out: {c['dropped']} without a valid cited line, {c['no_shared_word']} sharing no word "
-                     f"with the lines they cite, {c['no_commitment']} actions where no cited line has a phrase like 'I'll' or 'you will'")
-    if c["tail_repeat"]:
-        flags.append(f"info: tail pass: {c['tail_repeat']} item(s) left out because an action already in the minutes says the "
-                     f"same task: " + "; ".join(repeats))
-    if c["owner_unknown"]:
-        flags.append(f"info: {c['owner_unknown']} action owner(s) not written after the task because they are not a speaker")
-    if c["lead_unknown"] or c["lead_not_speaking"]:
-        flags.append(f"info: {c['lead_unknown'] + c['lead_not_speaking']} lead(s) left empty: {c['lead_unknown']} not a speaker, "
-                     f"{c['lead_not_speaking']} not speaking near the topic's lines")
-    if c["edge_outside"]:
-        flags.append(f"info: {c['edge_outside']} opening or closing bullet(s) ignored because their part is not the start or the end")
-    unseen = new_words(minutes_text(minutes), utterances, speakers)
-    if unseen["names"]:
-        flags.append("names in the minutes that the meeting never says: " + ", ".join(unseen["names"]))
-    if unseen["numbers"]:
-        flags.append("numbers in the minutes that the meeting never says: " + ", ".join(unseen["numbers"]))
-    if mixed:
-        flags.append("a weekday and a date put together that no single cited line says together: " + "; ".join(mixed))
-    empty_header = [k for k, v in (("Chair", header["chair"]), ("Minutes recorded by", header["recorded_by"]),
-                                   ("Date", header["date_iso"]), ("Time", header["time"]), ("Location", header["location"])) if not v]
-    if empty_header:
-        flags.append("info: left empty because the meeting does not give them: " + ", ".join(empty_header))
-    info["people_from"] = people_from
-    info["speakers_from"] = "data/speakers.json or the upload" if speakers else "none (speaker letters)"
-    seconds["total"] = round(time.perf_counter() - clock, 1)
-    return {"kind": "minutes", "passage_id": passage_id, "model": MODEL, "num_ctx": num_ctx, "created": datetime.now().isoformat(timespec="seconds"),
-            "settings": {"tail_pass": bool(tail_pass), "style": bool(style)},
-            "minutes": minutes, "flags": flags, "info": info, "turns": turns, "seconds": seconds,
-            "reserve": RESERVE}
-
-
-def _free_path(directory, stem, suffix):
-    directory.mkdir(exist_ok=True)
-    for attempt in range(100):
-        path = directory / f"{stem}{'' if attempt == 0 else f'-{attempt}'}{suffix}"
-        if not path.exists():
-            return path
-    raise OSError(f"no free file name for {stem} in {directory}")
-
-
-def save_minutes(result):
-    """Write the Word file to outputs/ and the run record to traces/. Returns both paths."""
-    from minutes.docx_export import build_minutes_docx
-    stamp = f"{datetime.now():%Y%m%d-%H%M%S}"
-    docx_path = _free_path(OUTPUT_DIR, f"minutes_{result['passage_id']}_{stamp}", ".docx")
-    build_minutes_docx(result["minutes"], docx_path)
-    trace_path = _free_path(TRACE_DIR, f"minutes_{stamp}", ".json")
-    with open(trace_path, "w", encoding="utf-8") as f:
-        json.dump(dict(result, docx=str(docx_path)), f, ensure_ascii=False, indent=1)
-    return docx_path, trace_path
+    return {"passage_id": passage_id, "minutes": dict(frame, rows=rows)}

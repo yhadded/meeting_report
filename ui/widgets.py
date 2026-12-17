@@ -6,8 +6,6 @@ import streamlit as st
 
 CHIP = re.compile(r"\[?\b(L\d{4}(?:-L?\d{3,4})?)\b\]?")
 
-MARKS = {"pass": "✓", "fail": "✗", "skipped": "–", "covered": "✓", "missed": "✗", "untested": "–"}
-
 def with_chips(body):
     return CHIP.sub(lambda m: f"`{m.group(1)}`", body)
 

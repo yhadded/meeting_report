@@ -74,6 +74,10 @@ body:has($SIDEBAR[data-collapsed="true"]) .mn-topbar { padding-left: 56px; }
 [data-testid="stMain"] [data-testid="stBaseButton-tertiary"] { color: $muted !important; font-size: 13px; }
 [data-testid="stMain"] [data-testid="stBaseButton-tertiary"]:hover { color: $primary !important; }
 
+/* the one button under the minutes: small, at the right */
+[class*="st-key-mn_download"] { align-items: flex-end; }
+[class*="st-key-mn_download"] button { min-height: 36px !important; padding: 0 16px !important; font-size: 14px; }
+
 /* ---------- the sidebar ---------- */
 $SIDEBAR { background: $side !important; border-right: 1px solid $border; }
 $SIDEBAR, $SIDEBAR [data-testid="stSidebarContent"] { color: $text !important; }

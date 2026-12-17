@@ -458,21 +458,6 @@
     }
   }
 
-  var focused = false;   // this copy of the page has already taken the cursor once
-
-  /* The Edit button of the app: bring the page into view and put the cursor in its first field. */
-  function focusFirst(tries) {
-    var first = allEditable()[0];
-    if (!first) return;
-    focusAt(first, textOf(first).length);
-    /* A page that has only just been put on screen cannot take the cursor yet: try again for a moment. */
-    if (document.activeElement !== first && (tries || 0) < 100) { setTimeout(function () { focusFirst((tries || 0) + 1); }, 100); return; }
-    try {
-      var frame = window.frameElement;
-      if (frame) { frame.style.scrollMarginTop = "72px"; frame.scrollIntoView({block: "start", behavior: "smooth"}); }
-    } catch (e) { /* not allowed here: the cursor is enough */ }
-  }
-
   function render(args) {
     var page = args && args.page;
     if (!page) return;
@@ -484,7 +469,6 @@
       sheet.addEventListener("focusout", onFocusOut);
       sheet.addEventListener("click", onClick);
     }
-    if (args && args.focus && !focused) { focused = true; focusFirst(); }   // only the draw after a click on Edit carries this
   }
 
   window.addEventListener("message", function (event) {
