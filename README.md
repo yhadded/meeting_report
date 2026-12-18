@@ -27,7 +27,7 @@ Put transcripts in `data\passages\` (AMI Meeting Corpus files named `*_full.json
 | `ui/minutes_page.py` | The minutes page: the editable Word page, the live view, the download. |
 | `ui/theme.py` | Look of the app: stylesheet, icons, top bar, cards. |
 | `ui/page_assets/` | The editable Word page (`index.html`, `page.css`, `page.js`). |
-| `faculty.json` | The people of the college. Rebuilt by `python scripts/scrape_faculty.py` (run `--show` first). |
+| `faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. `scripts/scrape_faculty.py` reads only the department pages and replaces this file, so check its `--show` output before using it. |
 
 ## Adding a department, lab or committee
 

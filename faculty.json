@@ -1,5 +1,5 @@
 {
- "about": "People of the College of Computing and Mathematical Sciences, for the 'Minutes recorded by' list. Made by scripts/scrape_faculty.py; the first version was read by hand from the department People pages on 2026-12-18 and is not complete (the Mathematics page showed only three names, and the college page could not be read).",
+ "about": "People of the College of Computing and Mathematical Sciences, for the 'Minutes recorded by' list. Read on 2026-12-18 from the KU faculty directory (https://www.ku.ac.ae/faculty-directory, through a stored copy, not the live page) and from the department People pages, and not yet checked against the live page. The directory calls the third department 'computer communication engineering'; it is listed here as Computer and Information Engineering, the name the college gives. scripts/scrape_faculty.py reads only the department pages, so running it replaces this file with a shorter list.",
  "people": [
   {
    "name": "Prof. Hadi Otrok",
@@ -167,6 +167,91 @@
    "department": "Computer Science"
   },
   {
+   "name": "Dr. Abdulhadi Shoufan",
+   "role": "Associate Professor",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Arafat Aldweik",
+   "role": "Professor | Associate Chair, Graduate Studies",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Baker Mohammad",
+   "role": "Professor | Chair, Computer And Information Engineering",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Dr. Hamad Yahya",
+   "role": "Assistant Professor",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Dr. Hani Saleh",
+   "role": "Associate Professor",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Ibrahim Elfadel",
+   "role": "Professor",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Jorge Dias",
+   "role": "Professor | Center Director, Center for Robotics and Autonomous Systems",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Dr. Julian Barreiro-Gomez",
+   "role": "Assistant Professor",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Khaled Salah",
+   "role": "Professor | Group Lead",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Dr. Lilas Alrahis",
+   "role": "Assistant Professor",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Mahmoud Al Qutayri",
+   "role": "Professor | Associate Provost For Academic Operations",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Mahmoud Meribout",
+   "role": "Professor",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Merouane Debbah",
+   "role": "Professor | Senior Director, Digital Future Institute",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Dr. Nawaf Al Moosa",
+   "role": "Assistant Professor | Director, EBTIC",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Paschalis Sofotasios",
+   "role": "Professor",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Prof. Sami Muhaidat",
+   "role": "Professor | Associate Dean For Research",
+   "department": "Computer and Information Engineering"
+  },
+  {
+   "name": "Dr. Shihab Jimaa",
+   "role": "Associate Professor | Associate Dean Of Undergraduate Studies",
+   "department": "Computer and Information Engineering"
+  },
+  {
    "name": "Dr. Mohamed Jouini",
    "role": "Associate Professor | Acting Associate Chair, Graduate Studies",
    "department": "Mathematics"
@@ -179,6 +264,186 @@
   {
    "name": "Dr. Denys Dutykh",
    "role": "Associate Professor | Associate Dean Of Graduate Studies",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Prof. Abdullahi Umar",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Adriana Gabor",
+   "role": "Associate Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Aymen Laadhari",
+   "role": "Assistant Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Alrazi Abdeljabbar",
+   "role": "Associate Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Mr. Ahmed Ameur",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Mrs. Asma Mughrabi",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Berihu Teklu Gebrehiwot",
+   "role": "Assistant Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Ms. Daria Vyachkileva",
+   "role": "Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Davide Batic",
+   "role": "Associate Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Khaled Ahmad Dib",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Elias Zikkos",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Eman Yousef Farhan Al-Sarairah",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Prof. Emilio Porcu",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Erkko Tapio Lehtonen",
+   "role": "Assistant Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Fawaz Hjouj",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Giorgio Consigli",
+   "role": "Associate Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Prof. Hadi Susanto",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Mr. Hani El Assadi",
+   "role": "Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Haralampos Hatzikirou",
+   "role": "Associate Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Mr. Imad Elayna",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Idika Eke Okorie",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Prof. Ioannis Kourakis",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Prof. Jorge Passamani Zubelli",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Mr. Mahmoud Yassin",
+   "role": "Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Ms. Mariam Moreeno",
+   "role": "Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Ms. Meryem Rhadbane",
+   "role": "Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Prof. Mohamed Amine Khamsi",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Mohamed Kamel Riahi",
+   "role": "Associate Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Prof. Mohd Shariff",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Prof. Mokhtar Kirane",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Mo'Tassem Al Arydah",
+   "role": "Assistant Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Mrs. Nadia Nwayhed",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Ms. Nesma Khalil",
+   "role": "Senior Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Partha Guha",
+   "role": "Professor",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Samira Stitou",
+   "role": "Lecturer",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Yerkin Kitapbayev",
+   "role": "Assistant Professor",
    "department": "Mathematics"
   }
  ]
