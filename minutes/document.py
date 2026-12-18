@@ -12,7 +12,7 @@ from config import PASSAGES_DIR, UNITS
 # The fixed layout of the meeting-minutes template: its text, its sizes and the small helpers that fill it.
 # ----------------------------------------------------------------------------------------------------------------------
 
-# What is used when no department, lab or committee was chosen. The real ones are in minutes/units.json.
+# What is used when no department, lab or committee was chosen. The real ones are UNITS in config.py.
 TITLE = "Meeting"
 CHAIR_ROLE = "Chair"
 OPENING_TITLE = "Opening and Welcome"

@@ -21,12 +21,8 @@ from ui.minutes_page import (
     minutes_note,
     show_minutes,
 )
-from ui.search_page import generate_report, show_result
 from ui.theme import APP_NAME, apply_theme, sidebar_title, status, step, topbar
 
-OUTPUTS = ["Meeting minutes", "Search"]
-SEARCH_BUTTON = "Search the meeting\u00a0\u2192"
-SEARCH_PLACEHOLDER = "What do you want to find in the meeting? For example: what was decided about the budget?"
 MINUTES_DEFAULTS = {"num_ctx": NUM_CTX, "tail_pass": True, "style": True}
 
 
@@ -48,14 +44,9 @@ def draw():
         st.stop()
 
     choices = sidebar()
-    minutes = choices["output"] == "Meeting minutes"
     if choices["generate"]:
-        generate_minutes(choices) if minutes else generate_report(choices)
-
-    if minutes:
-        show_minutes(st.session_state.get("minutes_result"))
-        st.stop()
-    show_result(st.session_state.get("result"), SEARCH_BUTTON)
+        generate_minutes(choices)
+    show_minutes(st.session_state.get("minutes_result"))
 
 
 def transcript_upload():
@@ -127,7 +118,7 @@ def unit_choice():
 
 
 def sidebar():
-    """Three cards, one for each step: the files, the meeting, the output. The button that starts the run is under them."""
+    """Three cards, one for each step: the files, the meeting, the minutes. The button that starts the run is under them."""
     with st.sidebar:
         sidebar_title()
         with st.container(key="mn_step1"):
@@ -141,17 +132,9 @@ def sidebar():
             step("Select meeting")
             passage_id = st.selectbox("Meeting", passages, key="meeting", format_func=meeting_of, label_visibility="collapsed")
         with st.container(key="mn_step3"):
-            step("Choose output")
-            output = st.radio("Output", OUTPUTS, key="output", label_visibility="collapsed")
-            if output == "Meeting minutes":
-                attendance = attendance_rows(calendar, passage_id)
-                fields = minutes_header(st.session_state.get("calendar_extra"), unit_choice())
-                minutes_note(passage_id, MINUTES_DEFAULTS["num_ctx"])
-            else:
-                request = st.text_area("What do you want to find?", key="request", height=110, placeholder=SEARCH_PLACEHOLDER)
-        if output == "Meeting minutes":
-            generate = st.button(FILL_BUTTON, type="primary", width="stretch")
-            return dict(MINUTES_DEFAULTS, passage_id=passage_id, output=output, minutes=fields, attendance=attendance,
-                        generate=generate)
-        generate = st.button(SEARCH_BUTTON, type="primary", width="stretch", disabled=not request.strip())
-    return dict(passage_id=passage_id, output=output, request=request.strip(), generate=generate, num_ctx=NUM_CTX)
+            step("Minutes details")
+            attendance = attendance_rows(calendar, passage_id)
+            fields = minutes_header(st.session_state.get("calendar_extra"), unit_choice())
+            minutes_note(passage_id, MINUTES_DEFAULTS["num_ctx"])
+        generate = st.button(FILL_BUTTON, type="primary", width="stretch")
+    return dict(MINUTES_DEFAULTS, passage_id=passage_id, minutes=fields, attendance=attendance, generate=generate)

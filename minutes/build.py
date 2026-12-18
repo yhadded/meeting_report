@@ -5,6 +5,7 @@ import re
 from meeting import (
     LINE_ID,
     line_text,
+    load_passage,
     parse_speakers,
     speaker_entries,
     speaker_labels,
@@ -31,10 +32,9 @@ from model import (
     section_items,
     split_sections,
 )
-from search import MeetingTools
 
 # ----------------------------------------------------------------------------------------------------------------------
-# minutes.windows
+# A long meeting is read in parts: where each part starts and ends.
 # ----------------------------------------------------------------------------------------------------------------------
 
 WINDOW_LINES = 60
@@ -128,7 +128,7 @@ def day_first(text):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# minutes.action_items
+# The pass that reads the last lines of the meeting again for tasks.
 # ----------------------------------------------------------------------------------------------------------------------
 
 ACTION_SCHEMA = {
@@ -240,9 +240,9 @@ def valid_items(items, utterances, shown):
     return kept
 
 
-def add_action_items(tools, report, request, num_ctx, temperature, seed, show_ids=True, speakers=None, labels=None):
+def add_action_items(passage, report, request, num_ctx, temperature, seed, show_ids=True, speakers=None, labels=None):
     """The report with the tasks found in the last lines of the meeting added to its Action items."""
-    utterances = tools.utterances
+    utterances = passage["utterances"]
     shown = tail_lines(utterances, num_ctx)
     if not shown:
         return report
@@ -253,7 +253,7 @@ def add_action_items(tools, report, request, num_ctx, temperature, seed, show_id
     messages = [
         {"role": "system", "content": ACTION_SYSTEM + ACTION_TAIL_NOTE},
         {"role": "user", "content": (
-            f"Meeting lines of {tools.passage_id}:\n\n{action_lines(utterances, shown, labels)}\n\n"
+            f"Meeting lines of {passage['passage_id']}:\n\n{action_lines(utterances, shown, labels)}\n\n"
             f"Customer request (use it only for the speaker list): {request}{listed}"
         )},
     ]
@@ -521,9 +521,9 @@ def merge_parts(parts):
     return merged
 
 
-def read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress=None, style=True, live=None):
+def read_meeting(passage, labels, legend, num_ctx, temperature, seed, progress=None, style=True, live=None):
     """One model call when the meeting fits the prompt, else one call per part."""
-    utterances = tools.utterances
+    utterances = passage["utterances"]
     parts = []
     if not needs_parts(len(utterances), num_ctx):
         ranges = [(0, len(utterances), "\n".join(line_text(u, labels) for u in utterances))]
@@ -537,7 +537,7 @@ def read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress=Non
                      f"Reading part {number} of {len(ranges)} (lines {int(first[1:])}-{int(last[1:])})")
         messages = [
             {"role": "system", "content": SYSTEM + (STYLE if style else "") + window_note(number, len(ranges)) + legend},
-            {"role": "user", "content": f"Meeting lines {first} to {last} of {tools.passage_id}:\n\n{body}\n\n"
+            {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n"
                                         "Customer request: write the minutes of this meeting."
                                         + (f"\n{STYLE_REMINDER}" if style else "")},
         ]
@@ -555,11 +555,11 @@ def read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress=Non
     return parts
 
 
-def tail_actions(tools, actions, speakers, labels, num_ctx, temperature, seed):
+def tail_actions(passage, actions, speakers, labels, num_ctx, temperature, seed):
     """The existing tail pass: the last lines of the meeting are read again for tasks that were handed out there."""
     lines = "\n".join(f"- {a['text']} [{', '.join(a['ids'])}]" for a in actions) or "- Not stated"
     report = add_action_items(
-        tools, "### Action items\n" + lines, "Write the minutes of this meeting.", num_ctx, temperature, seed,
+        passage, "### Action items\n" + lines, "Write the minutes of this meeting.", num_ctx, temperature, seed,
         show_ids=True, speakers=speakers, labels=labels)
     added = []
     for item in section_items(report, "Action items"):
@@ -605,14 +605,15 @@ def build_minutes(passage_id, fields=None, attendance=None, num_ctx=32768, tempe
     """Return {'passage_id': ..., 'minutes': ...}.
     live(preview) is called while the model writes, with the minutes as far as they are written (the model's raw text)."""
     fields = fields or {}
-    tools = MeetingTools(passage_id)
-    utterances = tools.utterances
+    passage = load_passage(passage_id)
+    passage.setdefault("passage_id", passage_id)
+    utterances = passage["utterances"]
     speakers = speaker_entries(passage_id)
     labels = speaker_labels(speakers) if speakers else {}
     legend = speaker_legend(speakers, labels)
     frame = minutes_frame(fields, attendance, speakers, utterances)
 
-    parts = read_meeting(tools, labels, legend, num_ctx, temperature, seed, progress, style,
+    parts = read_meeting(passage, labels, legend, num_ctx, temperature, seed, progress, style,
                          Live(live, frame, LIVE_INTERVAL) if live else None)
     cleaner = Cleaner(utterances, speakers, labels)
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
@@ -620,7 +621,7 @@ def build_minutes(passage_id, fields=None, attendance=None, num_ctx=32768, tempe
     if tail_pass:
         if progress:
             progress(0, 1, "Reading the last lines again for tasks")
-        for action in tail_actions(tools, merged["actions"], speakers, labels, num_ctx, temperature, seed):
+        for action in tail_actions(passage, merged["actions"], speakers, labels, num_ctx, temperature, seed):
             if repeats_action(action["text"], merged["actions"]):
                 continue
             kept = cleaner.bullet({"text": action["text"], "line_ids": action["ids"]}, set(cleaner.index), need_commit=False, reach=REACH["action"])

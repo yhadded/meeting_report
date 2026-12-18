@@ -30,7 +30,6 @@ def logo_uri():
 
 PATHS = {
     "doc": "<path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5M9 13h6M9 17h6'/>",
-    "search": "<circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/>",
     "upload": "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m17 8-5-5-5 5M12 3v12'/>",
     "calendar": "<path d='M8 2v4M16 2v4'/><rect width='18' height='18' x='3' y='4' rx='2'/><path d='M3 10h18M12 13v5M9.5 15.5h5'/>",
     "sparkles": "<path d='M9.9 15.5A2 2 0 0 0 8.5 14.1l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6A2 2 0 0 0 9.9 8.5l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z'/>",
@@ -77,8 +76,6 @@ TOKENS = {
     "radius": "12px",
     "radius_small": "10px",
     "font": '"Inter", "Segoe UI", Roboto, -apple-system, "Helvetica Neue", Arial, sans-serif',
-    "icon_doc": mask_url("doc"),
-    "icon_search": mask_url("search"),
     "icon_upload": mask_url("upload"),
     "icon_calendar": mask_url("calendar"),
 }
@@ -201,30 +198,6 @@ $OPEN [data-testid="stSelectboxVirtualDropdown"] [role="option"] > div { backgro
 $OPEN [data-testid="stSelectboxVirtualDropdown"] [role="option"] > div:hover,
 $OPEN [data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"] > div { background: $primary_soft !important; }
 
-/* output: one row for each choice, with an icon */
-$SIDEBAR [data-testid="stRadio"], $SIDEBAR [data-testid="stRadioGroup"] { width: 100% !important; }
-$SIDEBAR [data-testid="stRadioGroup"] { display: flex; flex-direction: column; align-items: stretch !important; gap: 4px; }
-$SIDEBAR [data-testid="stRadioGroup"] > div { padding: 0; margin: 0; background: transparent; border: 0; }
-$SIDEBAR [data-testid="stRadioOption"] { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; margin: 0; border-radius: $radius_small; cursor: pointer; }
-$SIDEBAR [data-testid="stRadioOption"]:hover { background: #F8FAFC; }
-$SIDEBAR [data-testid="stRadioOption"] > div > div:first-child { display: none; }
-$SIDEBAR [data-testid="stRadioOption"] p { font-size: 14px; font-weight: 500; }
-$SIDEBAR [data-testid="stRadioOption"]::before { content: ""; flex: none; width: 18px; height: 18px; background: $muted;
-    -webkit-mask: $icon_doc center / contain no-repeat; mask: $icon_doc center / contain no-repeat; }
-$SIDEBAR [data-testid="stRadioGroup"] > div:nth-child(2) [data-testid="stRadioOption"]::before { -webkit-mask-image: $icon_search; mask-image: $icon_search; }
-$SIDEBAR [data-testid="stRadioGroup"] > div:has(input:checked) [data-testid="stRadioOption"] { background: $primary_soft; }
-$SIDEBAR [data-testid="stRadioGroup"] > div:has(input:checked) [data-testid="stRadioOption"] p { color: $primary_text !important; font-weight: 600; }
-$SIDEBAR [data-testid="stRadioGroup"] > div:has(input:checked) [data-testid="stRadioOption"]::before { background: $primary; }
-
-/* the search question */
-$SIDEBAR [data-testid="stTextArea"] label { display: none; }
-$SIDEBAR [data-baseweb="textarea"], $SIDEBAR [data-baseweb="base-input"], $SIDEBAR textarea {
-    background: $surface !important; color: $text !important; -webkit-text-fill-color: $text !important; }
-$SIDEBAR [data-baseweb="textarea"], $SIDEBAR [data-testid="stTextAreaRootElement"] { background: $surface !important; border: 1px solid $border_strong !important; border-radius: 8px !important; }
-$SIDEBAR [data-baseweb="textarea"]:focus-within, $SIDEBAR [data-testid="stTextAreaRootElement"]:focus-within { border-color: $primary !important; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
-$SIDEBAR textarea::placeholder { color: $muted !important; -webkit-text-fill-color: $muted !important; opacity: 1; }
-[data-testid="stMain"] [data-testid="stRadioOption"]:has(input:checked) > div > div:first-child { background: $primary !important; border-color: $primary !important; }
-
 /* ---------- the workspace before there is a result ---------- */
 .mn-hero { max-width: 640px; margin: 8vh auto 24px; text-align: center; }
 .mn-hero-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; background: $primary_soft; color: $primary;
@@ -236,9 +209,7 @@ $SIDEBAR textarea::placeholder { color: $muted !important; -webkit-text-fill-col
 .mn-box-head b { font-size: 16px; color: $text; }
 .mn-box p { font-size: 14px; color: $muted; margin: 12px 0 0; }
 
-/* the answer tabs of Search, and the progress bar */
-[data-testid="stTab"][aria-selected="true"], [data-testid="stTab"][aria-selected="true"] *, [data-baseweb="tab"][aria-selected="true"], [data-baseweb="tab"][aria-selected="true"] * { color: $primary !important; }
-[data-testid="stTab"][aria-selected="true"] > div:not([data-testid]), [data-baseweb="tab-highlight"] { background: $primary !important; }
+/* the progress bar */
 [data-testid="stProgressBarTrack"] { background: $border !important; border-radius: 999px; overflow: hidden; }
 [data-testid="stProgressBarTrack"] > div { background: $primary !important; border-radius: 999px; }
 
@@ -265,23 +236,6 @@ def apply_theme(topbar=""):
 # ----------------------------------------------------------------------------------------------------------------------
 # ui.widgets
 # ----------------------------------------------------------------------------------------------------------------------
-
-CHIP = re.compile(r"\[?\b(L\d{4}(?:-L?\d{3,4})?)\b\]?")
-
-def with_chips(body):
-    return CHIP.sub(lambda m: f"`{m.group(1)}`", body)
-
-
-def card(title, body, count=None, empty_note=None):
-    with st.container(border=True):
-        head = st.columns([4, 1])
-        head[0].markdown(f"**{title}**")
-        if count is not None:
-            head[1].markdown(f"<div style='text-align:right;font-weight:600'>{count}</div>", unsafe_allow_html=True)
-        if empty_note:
-            st.caption(empty_note)
-        if body:
-            st.markdown(with_chips(body))
 
 
 LOADING_STYLE = (
@@ -332,7 +286,7 @@ def sidebar_title():
 
 
 def step(title):
-    """The title at the top of each card of the sidebar: Upload files, Select meeting, Choose output."""
+    """The title at the top of each card of the sidebar: Upload files, Select meeting, Minutes details."""
     show(f"<div class='mn-step'><span class='mn-step-title'>{esc(title)}</span></div>")
 
 
@@ -354,8 +308,3 @@ def minutes_empty():
           "AI-generated meeting minutes", "Your generated content will appear here.")
 
 
-def search_empty(button):
-    empty("search", "Search the meeting", f"Type what you want to find in the sidebar, then press \u201c{button}\u201d.",
-          "Your answer will appear here",
-          "The model searches the transcript itself and answers with the lines it found. "
-          "A 7B model searches less than it should, so read the answer against the meeting.")

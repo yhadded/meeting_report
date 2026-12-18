@@ -8,15 +8,11 @@ from collections import Counter
 from config import FACULTY_FILE, PASSAGES_DIR
 
 # ----------------------------------------------------------------------------------------------------------------------
-# meeting.passages
+# Transcripts: loading a meeting and its lines.
 # ----------------------------------------------------------------------------------------------------------------------
 
 LINE_ID = re.compile(r"\bL\d{4}\b")
 UPLOAD_PREFIX = "upload-"
-
-
-def source_note(passage_id):
-    return "Source: uploaded transcript" if passage_id.startswith(UPLOAD_PREFIX) else "Source: AMI Meeting Corpus, CC BY 4.0"
 
 
 def load_passage(passage_id):
@@ -50,7 +46,7 @@ def passage_choices():
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# meeting.speakers
+# Who spoke: the names and roles of the speakers.
 # ----------------------------------------------------------------------------------------------------------------------
 
 def file_entries(passage_id):
@@ -132,7 +128,7 @@ def speaker_legend(speakers, labels):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# meeting.upload
+# Uploaded transcripts (.txt and .docx).
 # ----------------------------------------------------------------------------------------------------------------------
 
 TIME_STAMP = re.compile(r"^\[?\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\]?\s*[-\u2013]?\s*")
@@ -227,7 +223,7 @@ def save_upload(filename, data):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# meeting.attendance
+# The calendar invite and who attended.
 # ----------------------------------------------------------------------------------------------------------------------
 
 STATUSES = ("present", "excused", "absent")
