@@ -86,6 +86,85 @@
     td.appendChild(box);
     return td;
   }
+  /* ---- the list under "Minutes recorded by": the meeting's attendees first, then the people of the college ---- */
+  var menu = null, menuBox = null, menuIndex = -1;
+  function peopleOptions() {
+    var seen = {}, out = [];
+    function add(name, note) {
+      var key = clean(name).toLowerCase();
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      out.push({name: clean(name), note: note || ""});
+    }
+    gridValues("attendees").forEach(function (n) { add(n, "Attendee"); });
+    (P.people || []).forEach(function (p) { add(p.name, p.group); });
+    return out;
+  }
+  function peopleField(td, field, placeholder, text) {
+    cellField(td, field, placeholder, text);
+    td.className += " wp-has-menu";
+    var caret = make("button", "wp-caret");
+    caret.type = "button";
+    caret.tabIndex = -1;
+    caret.setAttribute("data-act", "people");
+    caret.setAttribute("aria-label", "Choose a name from the list");
+    caret.textContent = "\u25BE";
+    td.appendChild(caret);
+    return td;
+  }
+  function closeMenu() {
+    if (menu && menu.parentNode) menu.parentNode.removeChild(menu);
+    menu = null; menuBox = null; menuIndex = -1;
+  }
+  function pickName(name) {
+    var box = menuBox;
+    closeMenu();
+    if (!box) return;
+    box.textContent = name;
+    focusAt(box, name.length);
+    flush();
+  }
+  function highlight(i) {
+    if (!menu) return;
+    var items = menu.querySelectorAll(".wp-opt");
+    if (!items.length) return;
+    menuIndex = (i + items.length) % items.length;
+    Array.prototype.forEach.call(items, function (n, k) { n.classList.toggle("on", k === menuIndex); });
+    items[menuIndex].scrollIntoView({block: "nearest"});
+  }
+  function openMenu(box, showAll) {
+    var words = showAll ? [] : clean(box.textContent).toLowerCase().split(" ").filter(Boolean);
+    var options = peopleOptions().filter(function (o) {
+      var hay = o.name.toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    });
+    closeMenu();
+    menu = make("div", "wp-menu");
+    menuBox = box;
+    menu.setAttribute("role", "listbox");
+    if (!options.length) {
+      var none = make("div", "wp-none");
+      none.textContent = "No match: the name you type is used as it is.";
+      menu.appendChild(none);
+    }
+    options.forEach(function (o) {
+      var row = make("div", "wp-opt"), name = make("span"), note = make("small");
+      name.textContent = o.name;
+      note.textContent = o.note;
+      row.appendChild(name);
+      row.appendChild(note);
+      row.setAttribute("role", "option");
+      row.addEventListener("mousedown", function (e) { e.preventDefault(); pickName(o.name); });
+      menu.appendChild(row);
+    });
+    sheet.appendChild(menu);
+    var s = sheet.getBoundingClientRect(), b = box.parentNode.getBoundingClientRect();
+    menu.style.left = Math.round(b.left - s.left) + "px";
+    menu.style.top = Math.round(b.bottom - s.top + 2) + "px";
+    menu.style.minWidth = Math.max(220, Math.round(b.width)) + "px";
+    menuIndex = -1;
+  }
+
   function labelCell(text, colspan) {
     var td = make("td", "lab");
     if (colspan) td.colSpan = colspan;
@@ -110,7 +189,7 @@
     role.colSpan = 2;
     rows[0].appendChild(role);
     rows[1].appendChild(labelCell("Minutes recorded by"));
-    rows[1].appendChild(cellField(make("td"), "recorded_by", "Name", h.recorded_by));
+    rows[1].appendChild(peopleField(make("td"), "recorded_by", "Name", h.recorded_by));
     rows[1].appendChild(labelCell("Time"));
     rows[1].appendChild(cellField(make("td"), "time", "10:00 AM – 11:00 AM", h.time));
     rows[2].appendChild(labelCell("Date of Meeting"));
@@ -375,6 +454,19 @@
   function onKey(e) {
     var t = e.target;
     if (!t.classList || !t.classList.contains("wp-ed") || e.isComposing) return;
+    if (menu && menuBox === t) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        highlight(menuIndex + (e.key === "ArrowDown" ? 1 : -1));
+        return;
+      }
+      if (e.key === "Escape") { e.preventDefault(); closeMenu(); return; }
+      if (e.key === "Enter" && menuIndex >= 0) {
+        e.preventDefault();
+        pickName(menu.querySelectorAll(".wp-opt")[menuIndex].firstChild.textContent);
+        return;
+      }
+    }
     var bullet = t.classList.contains("wp-bt");
     if (e.key === "Enter") {
       e.preventDefault();
@@ -403,6 +495,7 @@
   function onInput(e) {
     var t = e.target;
     if (t.classList && t.classList.contains("wp-ed") && t.innerHTML === "<br>") t.innerHTML = "";
+    if (t.getAttribute && t.getAttribute("data-f") === "recorded_by") openMenu(t, false);
     schedule();
   }
   function normalizeDate(box) {
@@ -428,10 +521,24 @@
   function onFocusOut(e) {
     var t = e.target;
     if (rebuilding || !t.classList || !t.classList.contains("wp-ed")) return;
+    if (t === menuBox) closeMenu();
     if (t.getAttribute("data-f") === "date_text") normalizeDate(t);
     var into = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest(".wp-names") : null;
     if (t.hasAttribute("data-grid") && !into) repack();
     flush();
+  }
+  function onFocusIn(e) {
+    var t = e.target;
+    if (t.getAttribute && t.getAttribute("data-f") === "recorded_by" && t !== menuBox && !rebuilding) openMenu(t, !clean(t.textContent));
+  }
+  function onCaretDown(e) {
+    var button = e.target.closest && e.target.closest(".wp-caret");
+    if (!button) return;
+    e.preventDefault();
+    var box = button.parentNode.querySelector("[data-f]");
+    if (menu && menuBox === box) { closeMenu(); return; }
+    box.focus();
+    openMenu(box, true);
   }
   function addRow(before) {
     var tr = makeRow({uid: "n" + (++seed), title: "", lead: "", bullets: []});
@@ -467,6 +574,8 @@
       sheet.addEventListener("keydown", onKey);
       sheet.addEventListener("paste", onPaste);
       sheet.addEventListener("focusout", onFocusOut);
+      sheet.addEventListener("focusin", onFocusIn);
+      sheet.addEventListener("mousedown", onCaretDown);
       sheet.addEventListener("click", onClick);
     }
   }

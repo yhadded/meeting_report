@@ -12,6 +12,7 @@ from pathlib import Path
 
 import streamlit.components.v1 as components
 
+from meeting.faculty import faculty_people
 from minutes.edit import page_value
 from minutes.template import (
     APOLOGY_ROWS, ATTENDEE_ROWS, COLUMNS, LOGO, TITLE, footer_title, long_date, second_title, short_date,
@@ -32,7 +33,8 @@ def logo_uri():
 def page_args(state):
     """What the page is drawn from: the user's edits so far, plus the fixed parts of the template."""
     return {"page": dict(page_value(state), logo=logo_uri(),
-                         title_default=TITLE, columns=COLUMNS, min_attendees=ATTENDEE_ROWS, min_apologies=APOLOGY_ROWS)}
+                         title_default=TITLE, columns=COLUMNS, min_attendees=ATTENDEE_ROWS, min_apologies=APOLOGY_ROWS,
+                         people=faculty_people())}
 
 
 def word_page(state, key):

@@ -52,3 +52,17 @@
 .wp-edit .wp-ctl button:hover, .wp-edit .wp-add:hover { background: #eef3ff; border-color: #2563eb; color: #1d4ed8; }
 .wp-edit .wp-ctl button.wp-del:hover { background: #fdecee; border-color: #c53948; color: #9b1c2b; }
 .wp-edit .wp-add { display: block; margin: 0.8em 0 0; padding: 0.6em 1em; border-style: dashed; }
+
+/* the list under "Minutes recorded by" */
+.wp-edit td.wp-has-menu { position: relative; }
+.wp-edit td.wp-has-menu .wp-cell { padding-right: 1.9em; }
+.wp-edit .wp-caret { position: absolute; right: 0.2em; top: 50%; transform: translateY(-50%); min-width: 16px; min-height: 16px; width: 1.5em;
+  height: 1.5em; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #64748b; cursor: pointer; font: 700 0.85em/1 system-ui, sans-serif; }
+.wp-edit .wp-caret:hover { background: #eef3ff; color: #1d4ed8; }
+.wp-menu { position: absolute; z-index: 30; max-height: 264px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); padding: 4px; font: 400 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #0f172a;
+  text-align: left; }
+.wp-menu .wp-opt { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.wp-menu .wp-opt.on, .wp-menu .wp-opt:hover { background: #eef2ff; }
+.wp-menu .wp-opt small { color: #64748b; font-size: 12px; white-space: nowrap; }
+.wp-menu .wp-none { padding: 6px 10px; color: #64748b; font-size: 13px; }

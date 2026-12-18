@@ -1,0 +1,185 @@
+{
+ "about": "People of the College of Computing and Mathematical Sciences, for the 'Minutes recorded by' list. Made by tools/scrape_faculty.py; the first version was read by hand from the department People pages on 2026-12-18 and is not complete (the Mathematics page showed only three names, and the college page could not be read).",
+ "people": [
+  {
+   "name": "Prof. Hadi Otrok",
+   "role": "Professor | Chair, Computer Science",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Rabeb Mizouni",
+   "role": "Professor | Associate Chair, Undergraduate Studies",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Davor Svetinovic",
+   "role": "Associate Professor | Associate Chair, Graduate Studies",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Prof. Hassan Barada",
+   "role": "Professor | Associate Provost For Faculty Affairs",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Hu Wang",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Prof. Azzam Mourad",
+   "role": "Professor | AI Advisor | Vice President, AI & Digital Transformation",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Prof. Khaled ElBassioni",
+   "role": "Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Prof. Naoufel Werghi",
+   "role": "Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Prof. Panagiotis Liatsis",
+   "role": "Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Prof. Jamal Bentahar",
+   "role": "Professor | Acting Center Director, Center for Secure CyberPhysical Systems",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Andreas Henschel",
+   "role": "Associate Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Prof. Dwarikanath Mahapatra",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Kamal Taha",
+   "role": "Associate Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Chan Yeob Yeun",
+   "role": "Associate Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Mohamed Zemerly",
+   "role": "Associate Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Hasan Al Marzouqi",
+   "role": "Associate Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Zeyar Aung",
+   "role": "Associate Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Emadeldeen Eldele",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Majid Khonji",
+   "role": "Associate Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Sajid Javed",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Omar Alhussein",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Yousuf Al Salami",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Mohammad Alsharid",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Muhammad Muzammal Naseer",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Shakti Singh",
+   "role": "Senior Lecturer",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Mrs. Fatma Mohamed",
+   "role": "Lecturer",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Ms. Menatalla Abououf",
+   "role": "Lecturer",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Maha Kadadha",
+   "role": "Assistant Professor",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Martin Andreoni",
+   "role": "Visiting and Adjunct Faculty",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Omkalthoum ElBashir Ali Hamed",
+   "role": "Senior Lab Engineer",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Ms. Rima Masri",
+   "role": "Lab Engineer",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dina Atia",
+   "role": "Lab Engineer",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Khloud Ibrahim AlZaabi",
+   "role": "Administrative Assistant",
+   "department": "Computer Science"
+  },
+  {
+   "name": "Dr. Mohamed Jouini",
+   "role": "Associate Professor | Acting Associate Chair, Graduate Studies",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Mohammad Al Khaleel",
+   "role": "Associate Professor | Acting Associate Chair, Undergraduate Studies",
+   "department": "Mathematics"
+  },
+  {
+   "name": "Dr. Denys Dutykh",
+   "role": "Associate Professor | Associate Dean Of Graduate Studies",
+   "department": "Mathematics"
+  }
+ ]
+}
