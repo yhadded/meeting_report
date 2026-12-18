@@ -6,7 +6,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from config import PASSAGES_DIR, UNITS
+from config import LOGO, UNITS
 
 # ----------------------------------------------------------------------------------------------------------------------
 # The fixed layout of the meeting-minutes template: its text, its sizes and the small helpers that fill it.
@@ -22,7 +22,6 @@ CLOSING_TITLE = "Closing"
 COLUMNS = 3          # names per row in the Attendees and Apologies grids
 ATTENDEE_ROWS = 9    # rows the template has; more are added when the list is longer
 APOLOGY_ROWS = 2
-LOGO = Path(PASSAGES_DIR).parent / "minutes_logo.png"
 
 MONTHS = ("January February March April May June July August September October November December").split()
 

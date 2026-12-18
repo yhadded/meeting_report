@@ -1,11 +1,10 @@
 """The meeting itself: transcripts, who spoke, uploaded files, the calendar invite, and the people of the college."""
-import functools
 import io
 import json
 import re
 from collections import Counter
 
-from config import FACULTY_FILE, PASSAGES_DIR
+from config import FACULTY_FILE
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Transcripts: loading a meeting and its lines.
@@ -15,20 +14,6 @@ LINE_ID = re.compile(r"\bL\d{4}\b")
 UPLOAD_PREFIX = "upload-"
 
 
-def load_passage(passage_id):
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", passage_id):
-        raise ValueError(f"Invalid passage id: {passage_id!r}")
-    path = (PASSAGES_DIR / f"{passage_id}.json").resolve()
-    if not path.is_relative_to(PASSAGES_DIR.resolve()):
-        raise ValueError("Passage path is outside the passages folder")
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
-
-
-def meeting_of(passage_id):
-    return passage_id.split("_")[0]
-
-
 def line_text(u, labels=None):
     start, end = u.get("start"), u.get("end")
     stamp = f" {start:.1f}-{end:.1f}" if isinstance(start, (int, float)) and isinstance(end, (int, float)) else ""
@@ -36,54 +21,18 @@ def line_text(u, labels=None):
     return f"{u['line_id']} [{who}{stamp}] {u['text']}"
 
 
-@functools.lru_cache(maxsize=None)
-def passage_lines(passage_id):
-    return len(load_passage(passage_id)["utterances"])
-
-
-def passage_choices():
-    return sorted(p.stem for p in PASSAGES_DIR.glob("*_full.json"))
-
-
 # ----------------------------------------------------------------------------------------------------------------------
 # Who spoke: the names and roles of the speakers.
 # ----------------------------------------------------------------------------------------------------------------------
 
-def file_entries(passage_id):
+def speaker_entries(passage):
+    """{letter: 'Name'} of an uploaded transcript."""
     try:
-        data = json.loads((PASSAGES_DIR.parent / "speakers.json").read_text(encoding="utf-8"))
-        rows = data["meetings"][meeting_of(passage_id)]
-        people = data.get("participants") or {}
-        entries = {}
-        for letter, row in rows.items():
-            if isinstance(row, dict):
-                person = people.get(row.get("participant")) or {}
-                name = str(row.get("name") or (person.get("name") if isinstance(person, dict) else "") or "")
-                role = str(row.get("role") or "")
-                text = f"{name.strip()} ({role.strip()})" if name.strip() and role.strip() else name.strip() or role.strip()
-            elif isinstance(row, str):
-                text = row
-            else:
-                continue
-            text = re.sub(r"\s+", " ", re.sub(r"[,;]", " ", text)).strip()
-            if text and re.fullmatch(r"[A-Z]", str(letter)):
-                entries[letter] = text
-        return dict(sorted(entries.items()))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return {}
-
-
-def passage_entries(passage_id):
-    try:
-        rows = load_passage(passage_id).get("speakers") or {}
+        rows = passage.get("speakers") or {}
         return {letter: re.sub(r"\s+", " ", str(name)).strip() for letter, name in sorted(rows.items())
                 if re.fullmatch(r"[A-Z]", str(letter)) and str(name).strip()}
-    except (OSError, ValueError, TypeError, AttributeError):
+    except (TypeError, AttributeError):
         return {}
-
-
-def speaker_entries(passage_id):
-    return file_entries(passage_id) or passage_entries(passage_id)
 
 
 def parse_speakers(request):
@@ -209,17 +158,13 @@ def passage_id_for(filename):
     return f"{UPLOAD_PREFIX}{slug}_full"
 
 
-def save_upload(filename, data):
+def read_upload(filename, data):
+    """The transcript as the minutes read it, and a short summary of it for the page. Nothing is saved."""
     utterances, speakers = parse_transcript(read_transcript(filename, data))
-    passage_id = passage_id_for(filename)
-    PASSAGES_DIR.mkdir(parents=True, exist_ok=True)
-    passage = {"passage_id": passage_id, "source": f"uploaded file {filename}", "speakers": speakers,
-               "utterances": utterances}
-    (PASSAGES_DIR / f"{passage_id}.json").write_text(json.dumps(passage, ensure_ascii=False, indent=1), encoding="utf-8")
-    (PASSAGES_DIR / f"{passage_id}.txt").write_text("\n".join(line_text(u) for u in utterances) + "\n", encoding="utf-8")
-    passage_lines.cache_clear()
+    transcript = {"passage_id": passage_id_for(filename), "source": f"uploaded file {filename}", "speakers": speakers,
+                  "utterances": utterances}
     counts = {letter: sum(1 for u in utterances if u["speaker"] == letter) for letter in speakers}
-    return passage_id, {"lines": len(utterances), "speakers": {speakers[k]: counts[k] for k in speakers}}
+    return transcript, {"lines": len(utterances), "speakers": {speakers[k]: counts[k] for k in speakers}}
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -346,8 +291,8 @@ def spoken_names(speakers, utterances):
     return [speaker_name(speakers[letter]) for letter in sorted(letters) if letter in speakers]
 
 
-def passage_speakers(passage_id):
-    return spoken_names(speaker_entries(passage_id), load_passage(passage_id)["utterances"])
+def passage_speakers(passage):
+    return spoken_names(speaker_entries(passage), passage["utterances"])
 
 
 def suggest_status(attendees, spoken):

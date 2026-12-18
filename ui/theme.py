@@ -286,7 +286,7 @@ def sidebar_title():
 
 
 def step(title):
-    """The title at the top of each card of the sidebar: Upload files, Select meeting, Minutes details."""
+    """The title at the top of each card of the sidebar: Upload files, Minutes details."""
     show(f"<div class='mn-step'><span class='mn-step-title'>{esc(title)}</span></div>")
 
 
@@ -304,7 +304,7 @@ def empty(icon, title, text, box_title, box_text):
 
 
 def minutes_empty():
-    empty("doc", "Your meeting workspace", "Upload your transcript and select a meeting to generate structured meeting minutes.",
+    empty("doc", "Your meeting workspace", "Upload your transcript to generate structured meeting minutes.",
           "AI-generated meeting minutes", "Your generated content will appear here.")
 
 

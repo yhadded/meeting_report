@@ -6,7 +6,7 @@ KEEP_ALIVE = "30m"
 
 
 BASE = Path(__file__).resolve().parent
-PASSAGES_DIR = BASE / "data" / "passages"
+LOGO = BASE / "data" / "minutes_logo.png"   # the college logo, in the page and in the Word file
 
 
 FACULTY_FILE = BASE / "faculty.json"   # made by scripts/scrape_faculty.py

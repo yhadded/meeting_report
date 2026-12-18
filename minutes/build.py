@@ -5,7 +5,6 @@ import re
 from meeting import (
     LINE_ID,
     line_text,
-    load_passage,
     parse_speakers,
     speaker_entries,
     speaker_labels,
@@ -600,15 +599,13 @@ def minutes_frame(fields, attendance, speakers, utterances):
     return {"header": header, "attendees": attendees, "apologies": apologies}
 
 
-def build_minutes(passage_id, fields=None, attendance=None, num_ctx=32768, temperature=0, seed=0, tail_pass=True,
+def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperature=0, seed=0, tail_pass=True,
                   progress=None, style=True, live=None):
     """Return {'passage_id': ..., 'minutes': ...}.
     live(preview) is called while the model writes, with the minutes as far as they are written (the model's raw text)."""
     fields = fields or {}
-    passage = load_passage(passage_id)
-    passage.setdefault("passage_id", passage_id)
     utterances = passage["utterances"]
-    speakers = speaker_entries(passage_id)
+    speakers = speaker_entries(passage)
     labels = speaker_labels(speakers) if speakers else {}
     legend = speaker_legend(speakers, labels)
     frame = minutes_frame(fields, attendance, speakers, utterances)
@@ -635,4 +632,4 @@ def build_minutes(passage_id, fields=None, attendance=None, num_ctx=32768, tempe
              {"title": CLOSING_TITLE, "lead": "", "bullets": merged["closing"]}]
     for row in rows:
         row["bullets"] = [b["text"] for b in row["bullets"]]
-    return {"passage_id": passage_id, "minutes": dict(frame, rows=rows)}
+    return {"passage_id": passage["passage_id"], "minutes": dict(frame, rows=rows)}

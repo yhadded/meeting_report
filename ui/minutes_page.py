@@ -10,7 +10,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from meeting import faculty_people, passage_lines
+from meeting import faculty_people
 from minutes.build import WINDOW_OVERLAP, WINDOW_SIZE, build_minutes, window_ranges
 from minutes.document import (
     APOLOGY_ROWS,
@@ -281,8 +281,10 @@ def minutes_header(calendar, unit=None):
             "location": calendar.get("location", "")}
 
 
-def minutes_note(passage_id, num_ctx):
-    n_lines = passage_lines(passage_id)
+def minutes_note(transcript, num_ctx):
+    if transcript is None:
+        return
+    n_lines = len(transcript["utterances"])
     if needs_parts(n_lines, num_ctx):
         st.caption(f"Too long for one prompt at {num_ctx} tokens: the minutes are written from "
                    f"{len(window_ranges(n_lines, WINDOW_SIZE, WINDOW_OVERLAP))} parts, one model call each.")
@@ -303,10 +305,10 @@ def generate_minutes(choices):
     fields = choices["minutes"]
     try:
         result = build_minutes(
-            choices["passage_id"], fields=fields, attendance=choices["attendance"], num_ctx=choices["num_ctx"],
+            choices["transcript"], fields=fields, attendance=choices["attendance"], num_ctx=choices["num_ctx"],
             tail_pass=choices["tail_pass"], progress=on_progress,
             style=choices.get("style", True), live=on_live)
-        st.session_state["minutes_result"] = {"result": result, "run": time.time_ns(), "passage": choices["passage_id"]}
+        st.session_state["minutes_result"] = {"result": result, "run": time.time_ns(), "passage": choices["transcript"]["passage_id"]}
     except Exception as exc:
         st.session_state["minutes_result"] = {"error": f"{type(exc).__name__}: {exc}"}
     style.empty()

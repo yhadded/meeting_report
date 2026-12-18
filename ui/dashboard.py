@@ -1,14 +1,12 @@
 import streamlit as st
 
-from config import NUM_CTX, PASSAGES_DIR, UNITS
+from config import NUM_CTX, UNITS
 from meeting import (
     clean_rows,
     decode,
-    meeting_of,
     parse_ics,
-    passage_choices,
     passage_speakers,
-    save_upload,
+    read_upload,
     suggest_status,
 )
 from minutes.document import OTHER, unit_fields
@@ -39,10 +37,6 @@ def dashboard():
 def draw():
     st.set_page_config(page_title=APP_NAME, layout="wide")
     apply_theme(topbar())
-    if not passage_choices():
-        st.error(f"No whole meetings found in {PASSAGES_DIR}.")
-        st.stop()
-
     choices = sidebar()
     if choices["generate"]:
         generate_minutes(choices)
@@ -50,27 +44,21 @@ def draw():
 
 
 def transcript_upload():
+    """The transcript is the meeting. Returns it as the minutes read it, or None when there is none or it cannot be read."""
     file = st.file_uploader("Upload a transcript (.txt or Word)", type=["txt", "docx"], key="transcript_file",
                             help="A text file or a Word file (.docx), one line per turn: 'Name: text'. Lines without a name "
                                  "continue the line before. In a Word table, put the name in the first cell and the text in the next.")
     if file is None:
-        return
-    marker = (file.name, file.size)
-    if st.session_state.get("transcript_marker") != marker:
-        st.session_state["transcript_marker"] = marker
-        try:
-            passage_id, info = save_upload(file.name, file.getvalue())
-            st.session_state["meeting"] = passage_id
-            st.session_state["transcript_info"] = info
-        except ValueError as exc:
-            st.session_state["transcript_info"] = str(exc)
-    info = st.session_state.get("transcript_info")
-    if isinstance(info, dict):
-        who = ", ".join(f"{name} ({count})" for name, count in info["speakers"].items())
-        status("ok", "Transcript loaded", f"{info['lines']} lines, {len(info['speakers'])} speakers: {who}. "
-                                          "Check that these are the people in the meeting.")
-    elif info:
-        st.error(info)
+        return None
+    try:
+        transcript, info = read_upload(file.name, file.getvalue())
+    except ValueError as exc:
+        st.error(str(exc))
+        return None
+    who = ", ".join(f"{name} ({count})" for name, count in info["speakers"].items())
+    status("ok", "Transcript loaded", f"{info['lines']} lines, {len(info['speakers'])} speakers: {who}. "
+                                      "Check that these are the people in the meeting.")
+    return transcript
 
 
 def calendar_upload():
@@ -95,12 +83,12 @@ def calendar_upload():
     return calendar
 
 
-def attendance_rows(calendar, passage_id):
+def attendance_rows(calendar, transcript):
     """Who was present, excused or absent, from the invitation and the transcript: anyone who speaks is present, a declined
     invite is excused, everyone else is absent. The names are changed afterwards on the preview of the minutes."""
-    if calendar is None:
+    if calendar is None or transcript is None:
         return None
-    rows = clean_rows(suggest_status(calendar["attendees"], passage_speakers(passage_id)))
+    rows = clean_rows(suggest_status(calendar["attendees"], passage_speakers(transcript)))
     if not rows:
         return None
     return {"title": calendar["title"], "date": calendar["date"], "rows": rows}
@@ -118,23 +106,17 @@ def unit_choice():
 
 
 def sidebar():
-    """Three cards, one for each step: the files, the meeting, the minutes. The button that starts the run is under them."""
+    """Two cards: the files, and the details of the minutes. The button that starts the run is under them."""
     with st.sidebar:
         sidebar_title()
         with st.container(key="mn_step1"):
             step("Upload files")
-            transcript_upload()
+            transcript = transcript_upload()
             calendar = calendar_upload()
-        passages = passage_choices()
-        if st.session_state.get("meeting") not in passages:
-            st.session_state["meeting"] = "ES2008b_full" if "ES2008b_full" in passages else passages[0]
         with st.container(key="mn_step2"):
-            step("Select meeting")
-            passage_id = st.selectbox("Meeting", passages, key="meeting", format_func=meeting_of, label_visibility="collapsed")
-        with st.container(key="mn_step3"):
             step("Minutes details")
-            attendance = attendance_rows(calendar, passage_id)
+            attendance = attendance_rows(calendar, transcript)
             fields = minutes_header(st.session_state.get("calendar_extra"), unit_choice())
-            minutes_note(passage_id, MINUTES_DEFAULTS["num_ctx"])
-        generate = st.button(FILL_BUTTON, type="primary", width="stretch")
-    return dict(MINUTES_DEFAULTS, passage_id=passage_id, minutes=fields, attendance=attendance, generate=generate)
+            minutes_note(transcript, MINUTES_DEFAULTS["num_ctx"])
+        generate = st.button(FILL_BUTTON, type="primary", width="stretch", disabled=transcript is None)
+    return dict(MINUTES_DEFAULTS, transcript=transcript, minutes=fields, attendance=attendance, generate=generate)
