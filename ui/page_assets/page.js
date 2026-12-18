@@ -311,7 +311,8 @@
   }
   function updateDerived() {
     second.textContent = D.secondTitle(goodIso);
-    footTitle.textContent = D.footerTitle(P.title_default, goodIso);
+    var title = sheet.querySelector('[data-f="title"]');
+    footTitle.textContent = D.footerTitle((title && clean(title.textContent)) || P.title_default, goodIso);
     footDate.textContent = D.shortDate(goodIso);
   }
 
@@ -496,6 +497,7 @@
     var t = e.target;
     if (t.classList && t.classList.contains("wp-ed") && t.innerHTML === "<br>") t.innerHTML = "";
     if (t.getAttribute && t.getAttribute("data-f") === "recorded_by") openMenu(t, false);
+    if (t.getAttribute && t.getAttribute("data-f") === "title" && footTitle) updateDerived();
     schedule();
   }
   function normalizeDate(box) {

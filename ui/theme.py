@@ -79,6 +79,7 @@ body:has($SIDEBAR[data-collapsed="true"]) .mn-topbar { padding-left: 56px; }
 [class*="st-key-mn_download"] button { min-height: 36px !important; padding: 0 16px !important; font-size: 14px; }
 
 /* ---------- the sidebar ---------- */
+section[data-testid="stSidebar"] input::placeholder, section[data-testid="stSidebar"] textarea::placeholder { color: #94a3b8 !important; opacity: 1 !important; }
 $SIDEBAR { background: $side !important; border-right: 1px solid $border; }
 $SIDEBAR, $SIDEBAR [data-testid="stSidebarContent"] { color: $text !important; }
 $SIDEBAR :is(p, span, label, small, li, h1, h2, h3):not(button *) { color: $text !important; }

@@ -4,6 +4,7 @@ from config import NUM_CTX, PASSAGES_DIR
 from meeting.attendance import clean_rows, parse_ics, passage_speakers, suggest_status
 from meeting.passages import meeting_of, passage_choices
 from meeting.upload import decode, save_upload
+from minutes.units import OTHER, load_units, unit_fields
 from ui.generate import generate_report
 from ui.minutes_download import GATE_KEY, Gate
 from ui.minutes_view import FILL_BUTTON, generate_minutes, minutes_header, minutes_note, show_minutes
@@ -102,6 +103,17 @@ def attendance_rows(calendar, passage_id):
     return {"title": calendar["title"], "date": calendar["date"], "rows": rows}
 
 
+def unit_choice():
+    """Which department, lab or committee the minutes are for: its title and the chair's role. Every field can still be
+    changed on the preview afterwards."""
+    names = [u["name"] for u in load_units()]
+    choice = st.selectbox("Department, lab or committee", names + [OTHER], key="unit")
+    typed = ""
+    if choice == OTHER:
+        typed = st.text_input("Title of the meeting", key="unit_title", placeholder="e.g. AI Lab Meeting")
+    return unit_fields(choice, typed)
+
+
 def sidebar():
     """Three cards, one for each step: the files, the meeting, the output. The button that starts the run is under them."""
     with st.sidebar:
@@ -121,7 +133,7 @@ def sidebar():
             output = st.radio("Output", OUTPUTS, key="output", label_visibility="collapsed")
             if output == "Meeting minutes":
                 attendance = attendance_rows(calendar, passage_id)
-                fields = minutes_header(st.session_state.get("calendar_extra"))
+                fields = minutes_header(st.session_state.get("calendar_extra"), unit_choice())
                 minutes_note(passage_id, MINUTES_DEFAULTS["num_ctx"])
             else:
                 request = st.text_area("What do you want to find?", key="request", height=110, placeholder=SEARCH_PLACEHOLDER)

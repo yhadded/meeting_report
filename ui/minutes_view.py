@@ -8,7 +8,7 @@ from meeting.passages import passage_lines
 from minutes.build import WINDOW_OVERLAP, WINDOW_SIZE, build_minutes
 from minutes.docx_export import minutes_docx_bytes
 from minutes.edit import edited_minutes
-from minutes.template import TITLE, parse_day
+from minutes.template import parse_day
 from model.ask import needs_parts
 from passes.windows import window_ranges
 from ui.minutes_download import GATE_KEY, Gate, download_button, file_builder
@@ -21,13 +21,13 @@ DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.docu
 FILL_BUTTON = "Generate minutes\u00a0\u2192"
 
 
-def minutes_header(calendar):
+def minutes_header(calendar, unit=None):
     """The header of the template, from the calendar invitation when there is one. Nothing is asked for before the run:
     every field is changed on the preview afterwards."""
     calendar = calendar or {}
     time_hint = f"{calendar['start']} \u2013 {calendar['end']}" if calendar.get("start") and calendar.get("end") else ""
     date = (calendar.get("date") or "").strip()
-    return {"title": TITLE, "chair": calendar.get("organizer", ""), "recorded_by": "",
+    return {**(unit or {}), "chair": calendar.get("organizer", ""), "recorded_by": "",
             "date_iso": date if date and parse_day(date) else "", "time": time_hint,
             "location": calendar.get("location", "")}
 

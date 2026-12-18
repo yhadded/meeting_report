@@ -1,0 +1,15 @@
+{
+ "about": "The departments, labs and committees the minutes can be made for. 'name' is what the list shows (keep it short), 'title' is the title of the meeting and 'chair_role' is the role written next to the chair. To add one, copy an entry and change its words; the first entry is the one chosen when the app starts.",
+ "units": [
+  {
+   "name": "Computer Science",
+   "title": "Computer Science Department Meeting",
+   "chair_role": "Chair Computer Science"
+  },
+  {
+   "name": "Mathematics",
+   "title": "Mathematics Department Meeting",
+   "chair_role": "Chair Mathematics"
+  }
+ ]
+}

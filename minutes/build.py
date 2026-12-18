@@ -335,10 +335,8 @@ def minutes_frame(fields, attendance, speakers, utterances):
     """Everything in the minutes that does not come from the model: header, attendees, apologies."""
     attendees, apologies = people(attendance, speakers, utterances)
     iso = clean_text(fields.get("date_iso")) or clean_text((attendance or {}).get("date"))
-    header = blank_header(title=fields.get("title") or "", chair=fields.get("chair"), recorded_by=fields.get("recorded_by"),
-                          date_iso=iso, time=fields.get("time"), location=fields.get("location"))
-    if not header["title"]:
-        header["title"] = blank_header()["title"]
+    header = blank_header(title=fields.get("title"), chair_role=fields.get("chair_role"), chair=fields.get("chair"),
+                          recorded_by=fields.get("recorded_by"), date_iso=iso, time=fields.get("time"), location=fields.get("location"))
     return {"header": header, "attendees": attendees, "apologies": apologies}
 
 

@@ -243,7 +243,7 @@ def _page_setup(doc, minutes, m, logo):
     iso = minutes["header"].get("date_iso")
     foot = section.footer.paragraphs[0]
     _spacing(foot, m)
-    _write(foot, footer_title(iso), m, size=SMALL_SIZE, name=HEAD_FONT)
+    _write(foot, footer_title(iso, minutes["header"].get("title")), m, size=SMALL_SIZE, name=HEAD_FONT)
     if short_date(iso):
         line = section.footer.add_paragraph()
         _spacing(line, m)
