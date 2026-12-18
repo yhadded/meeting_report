@@ -7,21 +7,30 @@ led each topic, fills the header and the attendee grid, and hands the rows to th
 import json
 import re
 
+from core.llm import ask_model, ask_model_stream, needs_parts
+from core.owners import clean_owner
+from core.sections import section_items
 from meeting.attendance import speaker_name
 from meeting.passages import LINE_ID, line_text
 from meeting.speakers import speaker_entries, speaker_labels, speaker_legend
-from meeting.tools import MeetingTools
-from minutes.template import ACTIONS_TITLE, CLOSING_TITLE, OPENING_TITLE, blank_header, clean_text
+from minutes.action_items import (
+    ACTION_COMMIT,
+    add_action_items,
+    task_is_covered,
+    task_words,
+)
 from minutes.dates import day_first
 from minutes.live import Live
-from model.ask import ask_model, ask_model_stream, needs_parts
-from passes.action_items import ACTION_COMMIT, _task_words, add_action_items, task_is_covered
-from passes.uncertain import _common, _stems
-from passes.windows import window_ranges
-from report.merge import is_duplicate
-from report.owners import clean_owner
-from report.sections import section_items
-
+from minutes.similarity import common_words, is_duplicate, stems
+from minutes.template import (
+    ACTIONS_TITLE,
+    CLOSING_TITLE,
+    OPENING_TITLE,
+    blank_header,
+    clean_text,
+)
+from minutes.windows import window_ranges
+from search.tools import MeetingTools
 
 MAX_TOPICS = 12     # topics one call may return
 MAX_BULLETS = 4     # bullets under one topic
@@ -132,8 +141,8 @@ class Cleaner:
         self.utterances = utterances
         self.by_id = {u["line_id"]: u["text"] for u in utterances}
         self.index = {u["line_id"]: i for i, u in enumerate(utterances)}
-        self.words = [_stems(u["text"]) for u in utterances]
-        self.common = _common(self.words, utterances)
+        self.words = [stems(u["text"]) for u in utterances]
+        self.common = common_words(self.words, utterances)
         self.speakers, self.labels = speakers or {}, labels or {}
 
     def bullet(self, item, shown, need_commit=False, reach=REACH["topic"]):
@@ -150,7 +159,7 @@ class Cleaner:
             at = self.index[i]
             for j in range(max(0, at - reach), min(len(self.words), at + reach + 1)):
                 near |= self.words[j]
-        mine = _stems(text) - self.common
+        mine = stems(text) - self.common
         if mine and not mine & near:
             return None
         if need_commit and not any(ACTION_COMMIT.search(self.by_id[i]) for i in good):
@@ -234,7 +243,7 @@ class Cleaner:
 
 
 def same_topic(first, second):
-    a, b = _stems(first), _stems(second)
+    a, b = stems(first), stems(second)
     return bool(a and b) and len(a & b) / len(a | b) >= SAME_TOPIC
 
 
@@ -313,10 +322,10 @@ def tail_actions(tools, actions, speakers, labels, num_ctx, temperature, seed):
 
 def repeats_action(text, actions):
     """True when one existing action already says the same task: most of the new words are in it."""
-    words = _task_words(text)
+    words = task_words(text)
     if not words:
         return False
-    return any(is_duplicate(text, [a["text"]], loose=True) or len(words & _task_words(a["text"])) / len(words) >= SAME_TASK
+    return any(is_duplicate(text, [a["text"]], loose=True) or len(words & task_words(a["text"])) / len(words) >= SAME_TASK
                for a in actions)
 
 

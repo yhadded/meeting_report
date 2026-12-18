@@ -2,8 +2,7 @@ import json
 import re
 
 from config import MODEL, NUM_CTX
-from model.ask import chat
-
+from core.llm import chat
 
 SCOPE = (
     "You are the triage step of Meeting Notes Helper. Decide what the customer wants.\n"

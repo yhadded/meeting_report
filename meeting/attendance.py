@@ -3,7 +3,6 @@ import re
 from meeting.passages import load_passage
 from meeting.speakers import speaker_entries
 
-
 STATUSES = ("present", "excused", "absent")
 NAME_STOP = {"de", "van", "der", "von", "da", "di", "le", "la", "el", "al", "bin", "ben", "mr", "mrs", "ms", "dr"}
 

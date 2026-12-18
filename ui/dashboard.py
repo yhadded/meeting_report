@@ -5,10 +5,15 @@ from meeting.attendance import clean_rows, parse_ics, passage_speakers, suggest_
 from meeting.passages import meeting_of, passage_choices
 from meeting.upload import decode, save_upload
 from minutes.units import OTHER, load_units, unit_fields
-from ui.generate import generate_report
 from ui.minutes_download import GATE_KEY, Gate
-from ui.minutes_view import FILL_BUTTON, generate_minutes, minutes_header, minutes_note, show_minutes
-from ui.report_view import show_result
+from ui.minutes_view import (
+    FILL_BUTTON,
+    generate_minutes,
+    minutes_header,
+    minutes_note,
+    show_minutes,
+)
+from ui.search_view import generate_report, show_result
 from ui.theme import apply_theme
 from ui.workspace import APP_NAME, sidebar_title, status, step, topbar
 

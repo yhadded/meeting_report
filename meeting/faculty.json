@@ -1,5 +1,5 @@
 {
- "about": "People of the College of Computing and Mathematical Sciences, for the 'Minutes recorded by' list. Made by tools/scrape_faculty.py; the first version was read by hand from the department People pages on 2026-12-18 and is not complete (the Mathematics page showed only three names, and the college page could not be read).",
+ "about": "People of the College of Computing and Mathematical Sciences, for the 'Minutes recorded by' list. Made by scripts/scrape_faculty.py; the first version was read by hand from the department People pages on 2026-12-18 and is not complete (the Mathematics page showed only three names, and the college page could not be read).",
  "people": [
   {
    "name": "Prof. Hadi Otrok",

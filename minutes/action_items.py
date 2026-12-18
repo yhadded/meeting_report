@@ -1,13 +1,12 @@
 import json
 import re
 
+from core.llm import RESERVE, ask_model
+from core.owners import clean_owner
+from core.sections import add_to_section, is_not_stated, item_texts, split_sections
 from meeting.passages import LINE_ID
 from meeting.speakers import parse_speakers
-from model.ask import RESERVE, ask_model
-from report.merge import _stem, _words
-from report.owners import clean_owner
-from report.sections import add_to_section, is_not_stated, item_texts, split_sections
-
+from minutes.similarity import _words, stem
 
 ACTION_SCHEMA = {
     "type": "object",
@@ -73,19 +72,19 @@ def action_lines(utterances, shown, labels=None):
         f"{utterances[i]['text']}" for i in shown)
 
 
-def _task_words(text):
-    return {_stem(w) for w in _words(text) if len(w) > 1 and w not in ACTION_STOP}
+def task_words(text):
+    return {stem(w) for w in _words(text) if len(w) > 1 and w not in ACTION_STOP}
 
 
 def task_is_covered(task, ids, kept):
-    words = _task_words(task)
+    words = task_words(task)
     if not words:
         return False
     nearby = []
     for other in kept:
         other_ids = set(LINE_ID.findall(other))
         if not other_ids or ids & other_ids:
-            nearby.append(_task_words(other))
+            nearby.append(task_words(other))
     if any(len(words & other) / len(words) >= 0.6 for other in nearby):
         return True
     return len(words) >= 4 and len(words & set().union(*nearby)) / len(words) >= 0.75

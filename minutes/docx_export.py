@@ -3,10 +3,17 @@ import io
 from pathlib import Path
 
 from minutes.template import (
-    APOLOGY_ROWS, ATTENDEE_ROWS, COLUMNS, LOGO, TITLE,
-    footer_title, long_date, numbered, second_title, short_date,
+    APOLOGY_ROWS,
+    ATTENDEE_ROWS,
+    COLUMNS,
+    LOGO,
+    TITLE,
+    footer_title,
+    long_date,
+    numbered,
+    second_title,
+    short_date,
 )
-
 
 BODY_FONT, HEAD_FONT = "Times New Roman", "Cambria"
 BODY_SIZE, SMALL_SIZE, TITLE_SIZE = 11.5, 10.5, 13

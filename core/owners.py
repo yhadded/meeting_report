@@ -1,10 +1,9 @@
 import re
 from collections import Counter
 
+from core.sections import is_not_stated, item_texts, split_sections
 from meeting.passages import LINE_ID
 from meeting.speakers import with_role
-from report.sections import is_not_stated, item_texts, split_sections
-
 
 OWNER_PART = re.compile(
     r"[(\[]?\s*\bowners?\b\s*[:\u2013\u2014-]?\s*(.*?)\s*[)\]]?\s*(?:\[\s*L\d{4}[^\]]*\])?\s*\.?\s*$", re.IGNORECASE)

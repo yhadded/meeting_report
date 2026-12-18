@@ -1,6 +1,5 @@
 import re
 
-
 HEADING = re.compile(r"^\s{0,3}(#{1,6})\s*\**\s*(.+?)\s*\**\s*:?\s*$")
 PLAIN_HEADING = re.compile(r"^\s{0,3}\**\s*([A-Za-z ]{3,30}?)\s*:?\s*\**\s*:?\s*$")
 SUMMARY_LINE = re.compile(r"^\s{0,3}(?:#{1,6}\s*)?[*_]*\s*(Summary)\s*[*_]*\s*:\s*[*_]*\s*(\S.*)$", re.IGNORECASE)

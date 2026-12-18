@@ -15,7 +15,15 @@ import streamlit.components.v1 as components
 from meeting.faculty import faculty_people
 from minutes.edit import page_value
 from minutes.template import (
-    APOLOGY_ROWS, ATTENDEE_ROWS, COLUMNS, LOGO, TITLE, footer_title, long_date, second_title, short_date,
+    APOLOGY_ROWS,
+    ATTENDEE_ROWS,
+    COLUMNS,
+    LOGO,
+    TITLE,
+    footer_title,
+    long_date,
+    second_title,
+    short_date,
 )
 
 ASSETS = Path(__file__).parent / "page_assets"

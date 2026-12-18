@@ -3,10 +3,16 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from config import BASE, MAX_CALLS, MAX_QUERY_CHARS, MAX_REPORT_CHARS, MAX_RESULTS, OUTPUT_DIR
+from config import (
+    BASE,
+    MAX_CALLS,
+    MAX_QUERY_CHARS,
+    MAX_REPORT_CHARS,
+    MAX_RESULTS,
+    OUTPUT_DIR,
+)
 from meeting.passages import load_passage, source_note
-from meeting.word_export import build_docx
-
+from search.word_export import build_docx
 
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "he", "i", "in", "is",

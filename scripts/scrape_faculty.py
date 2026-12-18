@@ -2,8 +2,8 @@
 
 Run it by hand, from the repository folder, when the lists change (the app itself never goes on the web):
     pip install requests beautifulsoup4
-    python tools/scrape_faculty.py          # writes meeting/faculty.json
-    python tools/scrape_faculty.py --show   # only prints what it found
+    python scripts/scrape_faculty.py          # writes meeting/faculty.json
+    python scripts/scrape_faculty.py --show   # only prints what it found
 
 On the department pages each person is a link to /college-people/<name>, and its text is the name with the title,
 then the role line. Check the result before you commit it: the pages are not always consistent (a link text that
@@ -56,7 +56,7 @@ def main():
             print(" ", p["name"], "|", p["role"], "|", p["department"])
         return
     OUT.write_text(json.dumps({"about": "People of the College of Computing and Mathematical Sciences, made by "
-                               "tools/scrape_faculty.py.", "people": people}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+                               "scripts/scrape_faculty.py.", "people": people}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print("written", OUT)
 
 

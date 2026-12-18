@@ -4,7 +4,6 @@ from datetime import datetime
 
 from meeting.passages import source_note
 
-
 WORD_REPORT_INSTRUCTIONS = """# Word report skill
 
 When to use: only when the customer asks for a Word document (.docx). Otherwise save the draft as usual.

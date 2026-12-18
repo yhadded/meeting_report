@@ -5,7 +5,6 @@ from pathlib import Path
 
 from config import PASSAGES_DIR
 
-
 # What is used when no department, lab or committee was chosen. The real ones are in minutes/units.json.
 TITLE = "Meeting"
 CHAIR_ROLE = "Chair"

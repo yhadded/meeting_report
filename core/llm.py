@@ -2,7 +2,6 @@ import ollama
 
 from config import KEEP_ALIVE, MODEL
 
-
 EMPTY_NUDGE = "Your last reply was empty. Write your answer for the customer now."
 
 RESERVE = 1500

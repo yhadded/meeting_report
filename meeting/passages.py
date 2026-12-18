@@ -4,7 +4,6 @@ import re
 
 from config import PASSAGES_DIR
 
-
 LINE_ID = re.compile(r"\bL\d{4}\b")
 UPLOAD_PREFIX = "upload-"
 

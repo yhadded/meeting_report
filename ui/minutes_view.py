@@ -4,13 +4,13 @@ import time
 
 import streamlit as st
 
+from core.llm import needs_parts
 from meeting.passages import passage_lines
 from minutes.build import WINDOW_OVERLAP, WINDOW_SIZE, build_minutes
 from minutes.docx_export import minutes_docx_bytes
 from minutes.edit import edited_minutes
 from minutes.template import parse_day
-from model.ask import needs_parts
-from passes.windows import window_ranges
+from minutes.windows import window_ranges
 from ui.minutes_download import GATE_KEY, Gate, download_button, file_builder
 from ui.minutes_editor import current_state, editable_minutes
 from ui.widgets import loading

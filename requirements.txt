@@ -1,0 +1,8 @@
+# Tested with streamlit 1.68, ollama 0.6, python-docx 1.2
+streamlit
+ollama
+python-docx
+
+# Only for scripts/scrape_faculty.py
+requests
+beautifulsoup4
