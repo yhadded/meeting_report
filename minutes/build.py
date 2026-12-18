@@ -1,36 +1,288 @@
-"""Write the minutes of a meeting for the fixed template.
-
-One model call reads the meeting and returns the opening, the topics with who led each one, the actions and the
-closing, every bullet with the lines it comes from. Code then checks each bullet against those lines, checks who
-led each topic, fills the header and the attendee grid, and hands the rows to the Word builder.
-"""
+"""Write the minutes of a meeting for the fixed template: the model call, the checks on what it wrote, and the action-item pass."""
 import json
 import re
 
-from core.llm import ask_model, ask_model_stream, needs_parts
-from core.owners import clean_owner
-from core.sections import section_items
-from meeting.attendance import speaker_name
-from meeting.passages import LINE_ID, line_text
-from meeting.speakers import speaker_entries, speaker_labels, speaker_legend
-from minutes.action_items import (
-    ACTION_COMMIT,
-    add_action_items,
-    task_is_covered,
-    task_words,
+from meeting import (
+    LINE_ID,
+    line_text,
+    parse_speakers,
+    speaker_entries,
+    speaker_labels,
+    speaker_legend,
+    speaker_name,
 )
-from minutes.dates import day_first
-from minutes.live import Live
-from minutes.similarity import common_words, is_duplicate, stems
-from minutes.template import (
+from minutes.document import (
     ACTIONS_TITLE,
     CLOSING_TITLE,
     OPENING_TITLE,
+    Live,
     blank_header,
     clean_text,
 )
-from minutes.windows import window_ranges
-from search.tools import MeetingTools
+from model import (
+    RESERVE,
+    add_to_section,
+    ask_model,
+    ask_model_stream,
+    clean_owner,
+    is_not_stated,
+    item_texts,
+    needs_parts,
+    section_items,
+    split_sections,
+)
+from search import MeetingTools
+
+# ----------------------------------------------------------------------------------------------------------------------
+# minutes.windows
+# ----------------------------------------------------------------------------------------------------------------------
+
+WINDOW_LINES = 60
+WINDOW_OVERLAP = 10
+WINDOW_FOLD = 20
+
+
+def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDOW_FOLD):
+    if n_lines <= size:
+        return [(0, n_lines)]
+    ranges, start = [], 0
+    while True:
+        end = min(start + size, n_lines)
+        ranges.append((start, end))
+        if end == n_lines:
+            break
+        start += size - overlap
+    if len(ranges) > 1 and ranges[-1][1] - ranges[-2][1] < fold:
+        ranges.pop()
+        ranges[-1] = (ranges[-1][0], n_lines)
+    return ranges
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Word-level comparisons the minutes rely on: whether two bullets say the same thing, and whether a bullet's words
+# can be found near the lines it cites.
+# ----------------------------------------------------------------------------------------------------------------------
+
+STOP = {
+    "the", "an", "will", "be", "to", "of", "and", "or", "for", "in", "on", "that", "this", "it", "is", "are", "with",
+    "as", "at", "by", "if", "their", "its", "should", "how", "what", "include", "about", "into", "from", "can", "may",
+    "use", "exact", "whether", "there", "have", "has", "was", "were", "not", "more", "some",
+}
+
+
+def stem(word):
+    for suffix in ("ing", "ed", "s"):
+        if len(word) >= len(suffix) + 4 and word.endswith(suffix) and not word.endswith("ss"):
+            word = word[:-len(suffix)]
+            break
+    return word.rstrip("e")
+
+
+def stems(text):
+    return {stem(w) for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 2 and w not in STOP}
+
+
+def common_words(words, utterances):
+    """Words that are in more than 5% of the lines are the topic of the whole meeting, not of one point."""
+    counts = {}
+    for line_words in words:
+        for w in line_words:
+            counts[w] = counts.get(w, 0) + 1
+    limit = max(10, int(0.05 * len(utterances)))
+    return {w for w, n in counts.items() if n > limit}
+
+
+def _words(text):
+    return set(re.sub(r"[^a-z0-9 ]", " ", LINE_ID.sub("", text).lower()).split())
+
+
+def is_duplicate(item, kept, loose=False):
+    words, ids = _words(item), set(LINE_ID.findall(item))
+    for other in kept:
+        other_words = _words(other)
+        if words == other_words:
+            return True
+        if loose and words and other_words and len(words & other_words) / len(words | other_words) >= 0.6:
+            return True
+        if ids and ids == set(LINE_ID.findall(other)) and words and other_words:
+            if len(words & other_words) / len(words | other_words) >= 0.5:
+                return True
+    return False
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Dates in the minutes: one style (15 January).
+# ----------------------------------------------------------------------------------------------------------------------
+
+MONTHS = "January February March April May June July August September October November December".split()
+MONTH = "(?:" + "|".join(MONTHS) + ")"
+DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
+MONTH_FIRST = re.compile(rf"\b({MONTH})\s+{DAY}\b(?!:)")                       # January 15th
+DAY_FIRST_ORDINAL = re.compile(rf"\b(?:the\s+)?{DAY}\s+(?:of\s+)?({MONTH})\b")   # 15th January, the 15th of January
+
+
+def day_first(text):
+    """'January 15th' and '15th of January' become '15 January', the style of the rest of the minutes."""
+    text = MONTH_FIRST.sub(lambda m: f"{int(m.group(2))} {m.group(1)}", text)
+    return DAY_FIRST_ORDINAL.sub(lambda m: f"{int(m.group(1))} {m.group(2)}", text)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# minutes.action_items
+# ----------------------------------------------------------------------------------------------------------------------
+
+ACTION_SCHEMA = {
+    "type": "object",
+    "properties": {"items": {"type": "array", "items": {
+        "type": "object",
+        "properties": {
+            "task": {"type": "string"},
+            "owner": {"type": "string"},
+            "line_ids": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["task", "owner", "line_ids"],
+    }}},
+    "required": ["items"],
+}
+ACTION_SYSTEM = (
+    "You are Meeting Notes Helper. You know the meeting only from the lines in the customer's "
+    "message. They are the lines of a meeting that may contain tasks, with '...' where other lines "
+    "were left out. Task: list the action items. An action item is a task that a speaker says they "
+    "will do, or that a speaker asks or tells someone to do. A plan for what everyone does is one "
+    "action item with the owner 'everyone'. A suggestion or an idea that nobody takes on ('maybe', "
+    "'could', 'should', 'we need to look at') is not an action item. What the meeting itself will cover, an agenda point, a topic to discuss and a fact the speaker tells are not action items. One item per task. Never invent "
+    "names, owners or deadlines. The owner is the person the lines show: the speaker when they say "
+    "'I will', or the person or role they ask. Use the names and roles from the speaker list in the "
+    "customer's request when there is one. Otherwise write the speaker letter, like 'A', or 'not "
+    "stated'. In line_ids give the IDs of the lines the item comes from. If there are no action "
+    "items, return an empty list."
+)
+ACTION_TAIL_NOTE = (
+    " These are the last lines of the meeting, where tasks are usually handed out. Look for what each "
+    "person does next, including the work each role is given and anything everyone has to do. Write each "
+    "person's own task as its own item with that person as the owner. Do not write one item that lists the "
+    "tasks of several people."
+)
+
+
+TAIL_LINES = 60
+ACTION_COMMIT = re.compile(
+    r"\b(?:i'?ll|i will|i'?m (?:gonna|going to)|i am going to|i can(?!'?t|not)|let me|you'?ll|you will|"
+    r"you each|each of you|you (?:need|have) to|can you|could you|would you|please|"
+    r"if (?:everyone|you) could|make sure)\b",
+    re.IGNORECASE,
+)
+ACTION_STOP = {
+    "the", "an", "to", "of", "and", "or", "will", "is", "be", "for", "in", "on", "by", "that",
+    "this", "it", "with", "as", "at", "owner", "not", "stated", "all", "from", "speaker",
+}
+
+
+def tail_lines(utterances, num_ctx, count=TAIL_LINES):
+    budget = max(3000, num_ctx - RESERVE - 1500) * 3
+    shown, used = [], 0
+    for i in range(len(utterances) - 1, max(-1, len(utterances) - count - 1), -1):
+        used += len(utterances[i]["text"]) + 12
+        if shown and used > budget:
+            break
+        shown.append(i)
+    return sorted(shown)
+
+
+def action_lines(utterances, shown, labels=None):
+    return "\n".join(
+        f"{utterances[i]['line_id']} [{(labels or {}).get(utterances[i]['speaker'], utterances[i]['speaker'])}] "
+        f"{utterances[i]['text']}" for i in shown)
+
+
+def task_words(text):
+    return {stem(w) for w in _words(text) if len(w) > 1 and w not in ACTION_STOP}
+
+
+def task_is_covered(task, ids, kept):
+    words = task_words(task)
+    if not words:
+        return False
+    nearby = []
+    for other in kept:
+        other_ids = set(LINE_ID.findall(other))
+        if not other_ids or ids & other_ids:
+            nearby.append(task_words(other))
+    if any(len(words & other) / len(words) >= 0.6 for other in nearby):
+        return True
+    return len(words) >= 4 and len(words & set().union(*nearby)) / len(words) >= 0.75
+
+
+def parse_items(answer):
+    data = json.loads(answer)
+    items = data.get("items") if isinstance(data, dict) else data
+    if not isinstance(items, list):
+        raise ValueError("the answer has no list of items")
+    return items
+
+
+def valid_items(items, utterances, shown):
+    shown_ids = {utterances[i]["line_id"] for i in shown}
+    text_by_id = {u["line_id"]: u["text"] for u in utterances}
+    kept = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        task = " ".join(str(item.get("task") or "").split()).rstrip(".")
+        raw = item.get("line_ids") or []
+        ids = list(dict.fromkeys(LINE_ID.findall(" ".join(map(str, raw)) if isinstance(raw, list) else str(raw))))
+        good = [i for i in ids if i in shown_ids]
+        if not task or not good:
+            continue
+        if not any(ACTION_COMMIT.search(text_by_id[i]) for i in good):
+            continue
+        kept.append((task, good, item.get("owner")))
+    return kept
+
+
+def add_action_items(tools, report, request, num_ctx, temperature, seed, show_ids=True, speakers=None, labels=None):
+    """The report with the tasks found in the last lines of the meeting added to its Action items."""
+    utterances = tools.utterances
+    shown = tail_lines(utterances, num_ctx)
+    if not shown:
+        return report
+    if speakers is None:
+        speakers = parse_speakers(request)
+    listed = "" if "Speakers:" in (request or "") or not speakers else (
+        " Speakers: " + ", ".join(f"{k} = {e}" for k, e in speakers.items()))
+    messages = [
+        {"role": "system", "content": ACTION_SYSTEM + ACTION_TAIL_NOTE},
+        {"role": "user", "content": (
+            f"Meeting lines of {tools.passage_id}:\n\n{action_lines(utterances, shown, labels)}\n\n"
+            f"Customer request (use it only for the speaker list): {request}{listed}"
+        )},
+    ]
+    try:
+        items = parse_items(ask_model(messages, num_ctx, temperature, seed, schema=ACTION_SCHEMA))
+    except Exception:
+        return report      # the report keeps the action items from the main call
+
+    existing = []
+    for block in split_sections(report):
+        if block["name"] == "Action items":
+            existing = [t for t in item_texts(block["body"]) if not is_not_stated(t)]
+            break
+    added = []
+    for task, good, owner in valid_items(items, utterances, shown):
+        if task_is_covered(task, set(good), existing + added):
+            continue
+        added.append(f"{task} (owner: {clean_owner(owner, speakers, labels)})"
+                     + (f" [{', '.join(good)}]" if show_ids else ""))
+    return add_to_section(report, "Action items", added) if added else report
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Write the minutes of a meeting for the fixed template.
+#
+# One model call reads the meeting and returns the opening, the topics with who led each one, the actions and the
+# closing, every bullet with the lines it comes from. Code then checks each bullet against those lines, checks who
+# led each topic, fills the header and the attendee grid, and hands the rows to the Word builder.
+# ----------------------------------------------------------------------------------------------------------------------
 
 MAX_TOPICS = 12     # topics one call may return
 MAX_BULLETS = 4     # bullets under one topic
@@ -38,7 +290,6 @@ MAX_ACTIONS = 12
 MAX_EDGE = 2        # bullets for the opening and for the closing
 REACH = {"topic": 2, "action": 1, "edge": 3}   # lines either side of a cited line where a bullet's words may be found
 WINDOW_SIZE = 120   # lines in one part of a meeting that does not fit one prompt
-WINDOW_OVERLAP = 10
 LEAD_NEAR = 3       # the lead has to speak within this many lines of a line the topic cites
 SAME_TOPIC = 0.5    # word overlap of two titles that makes consecutive topics one
 NO_LEAD = ("", "none", "n/a", "nobody", "no one", "unknown", "not stated", "unclear", "everyone", "the group")

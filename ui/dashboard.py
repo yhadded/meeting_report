@@ -1,21 +1,28 @@
 import streamlit as st
 
-from config import NUM_CTX, PASSAGES_DIR
-from meeting.attendance import clean_rows, parse_ics, passage_speakers, suggest_status
-from meeting.passages import meeting_of, passage_choices
-from meeting.upload import decode, save_upload
-from minutes.units import OTHER, load_units, unit_fields
-from ui.minutes_download import GATE_KEY, Gate
-from ui.minutes_view import (
+from config import NUM_CTX, PASSAGES_DIR, UNITS
+from meeting import (
+    clean_rows,
+    decode,
+    meeting_of,
+    parse_ics,
+    passage_choices,
+    passage_speakers,
+    save_upload,
+    suggest_status,
+)
+from minutes.document import OTHER, unit_fields
+from ui.minutes_page import (
     FILL_BUTTON,
+    GATE_KEY,
+    Gate,
     generate_minutes,
     minutes_header,
     minutes_note,
     show_minutes,
 )
-from ui.search_view import generate_report, show_result
-from ui.theme import apply_theme
-from ui.workspace import APP_NAME, sidebar_title, status, step, topbar
+from ui.search_page import generate_report, show_result
+from ui.theme import APP_NAME, apply_theme, sidebar_title, status, step, topbar
 
 OUTPUTS = ["Meeting minutes", "Search"]
 SEARCH_BUTTON = "Search the meeting\u00a0\u2192"
@@ -111,7 +118,7 @@ def attendance_rows(calendar, passage_id):
 def unit_choice():
     """Which department, lab or committee the minutes are for: its title and the chair's role. Every field can still be
     changed on the preview afterwards."""
-    names = [u["name"] for u in load_units()]
+    names = [u["name"] for u in UNITS]
     choice = st.selectbox("Department, lab or committee", names + [OTHER], key="unit")
     typed = ""
     if choice == OTHER:

@@ -1,14 +1,64 @@
-"""The look of the app: one stylesheet, put on the page once per draw, together with the dark bar at the top.
-
-The colours, the font and the corner radius are named at the top, and every rule below uses those names. The sidebar has its
-own colours whatever the Streamlit theme says (the theme file is not part of the project), so a theme with a dark sidebar
-cannot put light text on a light box."""
+"""How the app looks: the stylesheet, the icons, the top bar and step headers, and the small cards."""
+import base64
+import html
 import re
+from functools import lru_cache
+from pathlib import Path
 from string import Template
+from urllib.parse import quote
 
 import streamlit as st
 
-from ui.icons import mask_url
+from minutes.document import LOGO
+
+# ----------------------------------------------------------------------------------------------------------------------
+# The logo of the college, as a data address that HTML and CSS can use.
+# ----------------------------------------------------------------------------------------------------------------------
+
+@lru_cache(maxsize=1)
+def logo_uri():
+    try:
+        return "data:image/png;base64," + base64.b64encode(Path(LOGO).read_bytes()).decode()
+    except OSError:
+        return ""
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# The few icons of the page, drawn as line icons (24 x 24, 1.8 stroke). `svg` puts one in the HTML; `mask_url` is the same
+# icon as a CSS mask, so a rule can paint it in any colour.
+# ----------------------------------------------------------------------------------------------------------------------
+
+PATHS = {
+    "doc": "<path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5M9 13h6M9 17h6'/>",
+    "search": "<circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/>",
+    "upload": "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m17 8-5-5-5 5M12 3v12'/>",
+    "calendar": "<path d='M8 2v4M16 2v4'/><rect width='18' height='18' x='3' y='4' rx='2'/><path d='M3 10h18M12 13v5M9.5 15.5h5'/>",
+    "sparkles": "<path d='M9.9 15.5A2 2 0 0 0 8.5 14.1l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6A2 2 0 0 0 9.9 8.5l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z'/>",
+}
+
+
+def _svg(name, color, width):
+    return (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='{color}' stroke-width='{width}' "
+            f"stroke-linecap='round' stroke-linejoin='round'>{PATHS[name]}</svg>")
+
+
+def svg(name, size=20, width=1.8):
+    """The icon as inline HTML; it takes the text colour of the place it is put in."""
+    return _svg(name, "currentColor", width).replace("<svg ", f"<svg width='{size}' height='{size}' ", 1)
+
+
+def mask_url(name):
+    """The icon as the value of a CSS mask-image."""
+    return "url(\"data:image/svg+xml," + quote(_svg(name, "black", 1.8), safe="/:=' ,.-_()") + "\")"
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# The look of the app: one stylesheet, put on the page once per draw, together with the dark bar at the top.
+#
+# The colours, the font and the corner radius are named at the top, and every rule below uses those names. The sidebar has its
+# own colours whatever the Streamlit theme says (the theme file is not part of the project), so a theme with a dark sidebar
+# cannot put light text on a light box.
+# ----------------------------------------------------------------------------------------------------------------------
 
 TOKENS = {
     "primary": "#4F46E5",         # buttons, the chosen row, the icons of the page
@@ -210,3 +260,102 @@ def stylesheet():
 def apply_theme(topbar=""):
     """Put the stylesheet and the bar on the page. Call it once at the start of each draw."""
     st.markdown(f'<style id="mn-theme">{stylesheet()}</style>{topbar}', unsafe_allow_html=True)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# ui.widgets
+# ----------------------------------------------------------------------------------------------------------------------
+
+CHIP = re.compile(r"\[?\b(L\d{4}(?:-L?\d{3,4})?)\b\]?")
+
+def with_chips(body):
+    return CHIP.sub(lambda m: f"`{m.group(1)}`", body)
+
+
+def card(title, body, count=None, empty_note=None):
+    with st.container(border=True):
+        head = st.columns([4, 1])
+        head[0].markdown(f"**{title}**")
+        if count is not None:
+            head[1].markdown(f"<div style='text-align:right;font-weight:600'>{count}</div>", unsafe_allow_html=True)
+        if empty_note:
+            st.caption(empty_note)
+        if body:
+            st.markdown(with_chips(body))
+
+
+LOADING_STYLE = (
+    "<style>"
+    "@keyframes mnh-spin {to {transform: rotate(360deg);}}"
+    ".mnh-loading {display: flex; align-items: center; gap: 14px; padding: 14px 18px; "
+    "border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;}"
+    ".mnh-ring {width: 26px; height: 26px; flex: none; box-sizing: border-box; border-radius: 50%; "
+    "border: 3px solid #E2E8F0; border-top-color: #4F46E5; "
+    "animation: mnh-spin 0.9s linear infinite;}"
+    "@media (prefers-reduced-motion: reduce) {.mnh-ring {animation-duration: 3s;}}"
+    "</style>"
+)
+
+
+def loading(text):
+    return LOADING_STYLE + f"<div class='mnh-loading'><div class='mnh-ring'></div><div>{html.escape(text)}</div></div>"
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# The parts of the page that are not Streamlit widgets: the top bar, the step headers of the sidebar, the result of an
+# upload, and the empty workspace that fills the main area before there is anything to show.
+#
+# Every piece of text that comes from a file (names, titles) goes through html.escape. The HTML is built on one line, because
+# a blank line would end the HTML block in markdown.
+# ----------------------------------------------------------------------------------------------------------------------
+
+APP_NAME = "Meeting Notes Helper"
+
+
+def esc(text):
+    return html.escape(str(text or ""))
+
+
+def show(markup):
+    st.markdown(markup, unsafe_allow_html=True)
+
+
+def topbar():
+    """The dark bar over the page: the university logo, and the name of the app."""
+    logo = logo_uri()
+    mark = f"<img class='mn-logo' src='{logo}' alt='Khalifa University'>" if logo else ""
+    return f"<div class='mn-topbar'>{mark}<span class='mn-brand'>{esc(APP_NAME)}</span></div>"
+
+
+def sidebar_title():
+    show("<h2 class='mn-setup'>Meeting setup</h2>")
+
+
+def step(title):
+    """The title at the top of each card of the sidebar: Upload files, Select meeting, Choose output."""
+    show(f"<div class='mn-step'><span class='mn-step-title'>{esc(title)}</span></div>")
+
+
+def status(kind, headline, detail=""):
+    """A one-line result of an upload. kind is 'ok'."""
+    more = f"<span>{esc(detail)}</span>" if detail else ""
+    show(f"<div class='mn-status mn-{kind}'><b>{esc(headline)}</b>{more}</div>")
+
+
+def empty(icon, title, text, box_title, box_text):
+    """What the main area shows before there is a result: what this page is, and the box where the result will appear."""
+    show(f"<div class='mn-hero'><div class='mn-hero-icon'>{svg(icon, 28)}</div><h2>{esc(title)}</h2><p>{esc(text)}</p></div>"
+         f"<div class='mn-box'><div class='mn-box-head'>{svg('sparkles', 18)}<b>{esc(box_title)}</b></div>"
+         f"<p>{esc(box_text)}</p></div>")
+
+
+def minutes_empty():
+    empty("doc", "Your meeting workspace", "Upload your transcript and select a meeting to generate structured meeting minutes.",
+          "AI-generated meeting minutes", "Your generated content will appear here.")
+
+
+def search_empty(button):
+    empty("search", "Search the meeting", f"Type what you want to find in the sidebar, then press \u201c{button}\u201d.",
+          "Your answer will appear here",
+          "The model searches the transcript itself and answers with the lines it found. "
+          "A 7B model searches less than it should, so read the answer against the meeting.")

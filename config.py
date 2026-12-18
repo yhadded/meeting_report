@@ -13,3 +13,13 @@ MAX_CALLS = 5
 MAX_RESULTS = 5
 MAX_QUERY_CHARS = 200
 MAX_REPORT_CHARS = 20000
+
+FACULTY_FILE = BASE / "faculty.json"   # made by scripts/scrape_faculty.py
+
+# The departments, labs and committees the minutes can be made for. "name" is what the list shows (keep it short),
+# "title" is the title of the meeting and "chair_role" is the role written next to the chair. To add one, copy a line.
+# The first one is chosen when the app starts.
+UNITS = [
+    {"name": "Computer Science", "title": "Computer Science Department Meeting", "chair_role": "Chair Computer Science"},
+    {"name": "Mathematics", "title": "Mathematics Department Meeting", "chair_role": "Chair Mathematics"},
+]

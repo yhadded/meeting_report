@@ -1,8 +1,8 @@
-"""Rebuilds meeting/faculty.json from the People lists of the KU department pages.
+"""Rebuilds faculty.json from the People lists of the KU department pages.
 
 Run it by hand, from the repository folder, when the lists change (the app itself never goes on the web):
     pip install requests beautifulsoup4
-    python scripts/scrape_faculty.py          # writes meeting/faculty.json
+    python scripts/scrape_faculty.py          # writes faculty.json
     python scripts/scrape_faculty.py --show   # only prints what it found
 
 On the department pages each person is a link to /college-people/<name>, and its text is the name with the title,
@@ -20,7 +20,7 @@ PAGES = {
     "Computer Science": "https://www.ku.ac.ae/department/department-of-computer-science/",
     "Mathematics": "https://www.ku.ac.ae/department/department-of-mathematics/",
 }
-OUT = Path(__file__).resolve().parent.parent / "meeting" / "faculty.json"
+OUT = Path(__file__).resolve().parent.parent / "faculty.json"
 ROLE_START = re.compile(r"\s+(?=(?:Associate Professor|Assistant Professor|Professor|Senior Lecturer|Lecturer|"
                         r"Senior Lab Engineer|Lab Engineer|Administrative Assistant|Chair|Dean|Visiting|Adjunct)\b)")
 

@@ -17,18 +17,22 @@ streamlit run main.py
 Put transcripts in `data\passages\` (AMI Meeting Corpus files named `*_full.json`). Transcripts uploaded in the app (`.txt` or `.docx`) are saved there too.
 `data\` and `outputs\` are not in git.
 
-## Folders
+## Files
 
-| Folder | What is in it |
+| File | What is in it |
 |---|---|
-| `main.py`, `config.py` | Entry point; model name, context size, folders |
-| `ui/` | The Streamlit app: `dashboard.py` (sidebar and flow), `minutes_*` (minutes page), `search_view.py` (Search page), `word_page.py` + `page_assets/` (the editable Word page), `theme.py` |
-| `minutes/` | The minutes feature: `build.py` (model call and checks), `template.py` (header and footer defaults), `units.json` (department, lab or committee choices), `docx_export.py`, `action_items.py`, `windows.py`, `similarity.py` |
-| `search/` | The Search feature: `run.py` (the loop), `triage.py`, `prompts.py`, `tools.py`, `word_export.py` |
-| `meeting/` | The meeting itself: `passages.py` (transcripts), `speakers.py`, `upload.py` (txt/docx), `attendance.py` (calendar invite), `faculty.py` + `faculty.json` (people for the "Minutes recorded by" list) |
-| `core/` | Shared by both features: `llm.py` (the Ollama call), `sections.py` and `owners.py` (reading the report text) |
-| `scripts/` | `scrape_faculty.py`: rebuilds `meeting/faculty.json` from the KU department pages. Run by hand: `python scripts/scrape_faculty.py --show` first. |
+| `main.py`, `config.py` | Entry point. `config.py` holds the model name, context size, folders and the list of departments, labs and committees (`UNITS`). |
+| `meeting.py` | The meeting itself: transcripts, speakers, uploads (txt/docx), the calendar invite, and the people for the "Minutes recorded by" list. |
+| `model.py` | The Ollama call, and reading the report text the model writes. |
+| `search.py` | The Search output: prompts, tools, triage, the loop, the Word report. |
+| `minutes/build.py` | Meeting minutes: the model call, the checks on what it wrote, the action-item pass. |
+| `minutes/document.py` | Meeting minutes as a document: template, edits, live preview, Word file. |
+| `ui/dashboard.py` | The app: sidebar, steps, and which page is shown. |
+| `ui/minutes_page.py`, `ui/search_page.py` | The two result pages. |
+| `ui/theme.py` | Look of the app: stylesheet, icons, top bar, cards. |
+| `ui/page_assets/` | The editable Word page (`index.html`, `page.css`, `page.js`). |
+| `faculty.json` | The people of the college. Rebuilt by `python scripts/scrape_faculty.py` (run `--show` first). |
 
 ## Adding a department, lab or committee
 
-Add an entry to `minutes/units.json` (`name`, `title`, `chair_role`). It then shows in the sidebar list. "Other…" lets the user type any title.
+Add a line to `UNITS` in `config.py` (`name`, `title`, `chair_role`). It then shows in the sidebar list. "Other…" lets the user type any title.

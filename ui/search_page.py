@@ -1,4 +1,4 @@
-"""The Search output: start a search, and draw its answer (the report, its sections, and the action items by person)."""
+"""The Search page: start a search and draw the answer."""
 import functools
 import time
 from types import SimpleNamespace
@@ -6,16 +6,22 @@ from types import SimpleNamespace
 import streamlit as st
 
 from config import MODEL
-from core.owners import NO_OWNER, OWNER_PART, split_entry, tasks_by_member
-from core.sections import count_items, report_text, split_sections
-from meeting.passages import meeting_of
-from meeting.speakers import speaker_labels
-from search.prompts import DEFAULT_REQUEST, SECTION_CHOICES
-from search.run import run
-from search.word_export import docx_bytes
-from ui.widgets import card, loading, with_chips
-from ui.workspace import search_empty
+from meeting import meeting_of, speaker_labels
+from model import (
+    NO_OWNER,
+    OWNER_PART,
+    count_items,
+    report_text,
+    split_entry,
+    split_sections,
+    tasks_by_member,
+)
+from search import DEFAULT_REQUEST, SECTION_CHOICES, docx_bytes, run
+from ui.theme import card, loading, search_empty, with_chips
 
+# ----------------------------------------------------------------------------------------------------------------------
+# The Search output: start a search, and draw its answer (the report, its sections, and the action items by person).
+# ----------------------------------------------------------------------------------------------------------------------
 
 def generate_report(choices):
     """The Search output: the model gets the search tool, not the meeting, and answers with what it finds."""
