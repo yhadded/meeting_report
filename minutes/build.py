@@ -2,15 +2,6 @@
 import json
 import re
 
-from meeting import (
-    LINE_ID,
-    line_text,
-    parse_speakers,
-    speaker_entries,
-    speaker_labels,
-    speaker_legend,
-    speaker_name,
-)
 from minutes.document import (
     ACTIONS_TITLE,
     CLOSING_TITLE,
@@ -19,17 +10,43 @@ from minutes.document import (
     blank_header,
     clean_text,
 )
-from model import (
-    RESERVE,
+from model.llm import RESERVE, ask_model, ask_model_stream, needs_parts
+from model.prompts import (
+    ACTION_SCHEMA,
+    ACTION_SYSTEM,
+    ACTION_TAIL_NOTE,
+    MAX_ACTIONS,
+    MAX_BULLETS,
+    MAX_EDGE,
+    MAX_TOPICS,
+    STYLE,
+    STYLE_REMINDER,
+    SYSTEM,
+    schema,
+    window_note,
+)
+from tools.text import (
     add_to_section,
-    ask_model,
-    ask_model_stream,
+    bullet_words,
     clean_owner,
+    common_words,
+    day_first,
+    is_duplicate,
     is_not_stated,
     item_texts,
-    needs_parts,
     section_items,
     split_sections,
+    stem,
+    stems,
+)
+from tools.transcript import (
+    LINE_ID,
+    line_text,
+    parse_speakers,
+    speaker_entries,
+    speaker_labels,
+    speaker_legend,
+    speaker_name,
 )
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -58,110 +75,8 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Word-level comparisons the minutes rely on: whether two bullets say the same thing, and whether a bullet's words
-# can be found near the lines it cites.
-# ----------------------------------------------------------------------------------------------------------------------
-
-STOP = {
-    "the", "an", "will", "be", "to", "of", "and", "or", "for", "in", "on", "that", "this", "it", "is", "are", "with",
-    "as", "at", "by", "if", "their", "its", "should", "how", "what", "include", "about", "into", "from", "can", "may",
-    "use", "exact", "whether", "there", "have", "has", "was", "were", "not", "more", "some",
-}
-
-
-def stem(word):
-    for suffix in ("ing", "ed", "s"):
-        if len(word) >= len(suffix) + 4 and word.endswith(suffix) and not word.endswith("ss"):
-            word = word[:-len(suffix)]
-            break
-    return word.rstrip("e")
-
-
-def stems(text):
-    return {stem(w) for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 2 and w not in STOP}
-
-
-def common_words(words, utterances):
-    """Words that are in more than 5% of the lines are the topic of the whole meeting, not of one point."""
-    counts = {}
-    for line_words in words:
-        for w in line_words:
-            counts[w] = counts.get(w, 0) + 1
-    limit = max(10, int(0.05 * len(utterances)))
-    return {w for w, n in counts.items() if n > limit}
-
-
-def _words(text):
-    return set(re.sub(r"[^a-z0-9 ]", " ", LINE_ID.sub("", text).lower()).split())
-
-
-def is_duplicate(item, kept, loose=False):
-    words, ids = _words(item), set(LINE_ID.findall(item))
-    for other in kept:
-        other_words = _words(other)
-        if words == other_words:
-            return True
-        if loose and words and other_words and len(words & other_words) / len(words | other_words) >= 0.6:
-            return True
-        if ids and ids == set(LINE_ID.findall(other)) and words and other_words:
-            if len(words & other_words) / len(words | other_words) >= 0.5:
-                return True
-    return False
-
-
-# ----------------------------------------------------------------------------------------------------------------------
-# Dates in the minutes: one style (15 January).
-# ----------------------------------------------------------------------------------------------------------------------
-
-MONTHS = "January February March April May June July August September October November December".split()
-MONTH = "(?:" + "|".join(MONTHS) + ")"
-DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
-MONTH_FIRST = re.compile(rf"\b({MONTH})\s+{DAY}\b(?!:)")                       # January 15th
-DAY_FIRST_ORDINAL = re.compile(rf"\b(?:the\s+)?{DAY}\s+(?:of\s+)?({MONTH})\b")   # 15th January, the 15th of January
-
-
-def day_first(text):
-    """'January 15th' and '15th of January' become '15 January', the style of the rest of the minutes."""
-    text = MONTH_FIRST.sub(lambda m: f"{int(m.group(2))} {m.group(1)}", text)
-    return DAY_FIRST_ORDINAL.sub(lambda m: f"{int(m.group(1))} {m.group(2)}", text)
-
-
-# ----------------------------------------------------------------------------------------------------------------------
 # The pass that reads the last lines of the meeting again for tasks.
 # ----------------------------------------------------------------------------------------------------------------------
-
-ACTION_SCHEMA = {
-    "type": "object",
-    "properties": {"items": {"type": "array", "items": {
-        "type": "object",
-        "properties": {
-            "task": {"type": "string"},
-            "owner": {"type": "string"},
-            "line_ids": {"type": "array", "items": {"type": "string"}},
-        },
-        "required": ["task", "owner", "line_ids"],
-    }}},
-    "required": ["items"],
-}
-ACTION_SYSTEM = (
-    "You are Meeting Notes Helper. You know the meeting only from the lines in the customer's "
-    "message. They are the lines of a meeting that may contain tasks, with '...' where other lines "
-    "were left out. Task: list the action items. An action item is a task that a speaker says they "
-    "will do, or that a speaker asks or tells someone to do. A plan for what everyone does is one "
-    "action item with the owner 'everyone'. A suggestion or an idea that nobody takes on ('maybe', "
-    "'could', 'should', 'we need to look at') is not an action item. What the meeting itself will cover, an agenda point, a topic to discuss and a fact the speaker tells are not action items. One item per task. Never invent "
-    "names, owners or deadlines. The owner is the person the lines show: the speaker when they say "
-    "'I will', or the person or role they ask. Use the names and roles from the speaker list in the "
-    "customer's request when there is one. Otherwise write the speaker letter, like 'A', or 'not "
-    "stated'. In line_ids give the IDs of the lines the item comes from. If there are no action "
-    "items, return an empty list."
-)
-ACTION_TAIL_NOTE = (
-    " These are the last lines of the meeting, where tasks are usually handed out. Look for what each "
-    "person does next, including the work each role is given and anything everyone has to do. Write each "
-    "person's own task as its own item with that person as the owner. Do not write one item that lists the "
-    "tasks of several people."
-)
 
 
 TAIL_LINES = 60
@@ -195,7 +110,7 @@ def action_lines(utterances, shown, labels=None):
 
 
 def task_words(text):
-    return {stem(w) for w in _words(text) if len(w) > 1 and w not in ACTION_STOP}
+    return {stem(w) for w in bullet_words(text) if len(w) > 1 and w not in ACTION_STOP}
 
 
 def task_is_covered(task, ids, kept):
@@ -283,10 +198,6 @@ def add_action_items(passage, report, request, num_ctx, temperature, seed, show_
 # led each topic, fills the header and the attendee grid, and hands the rows to the Word builder.
 # ----------------------------------------------------------------------------------------------------------------------
 
-MAX_TOPICS = 12     # topics one call may return
-MAX_BULLETS = 4     # bullets under one topic
-MAX_ACTIONS = 12
-MAX_EDGE = 2        # bullets for the opening and for the closing
 REACH = {"topic": 2, "action": 1, "edge": 3}   # lines either side of a cited line where a bullet's words may be found
 WINDOW_SIZE = 120   # lines in one part of a meeting that does not fit one prompt
 LEAD_NEAR = 3       # the lead has to speak within this many lines of a line the topic cites
@@ -297,69 +208,6 @@ SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)   # Ollama re
 GROUP_SUBJECT = re.compile(r"^(?:each|every|all|both|everyone|everybody|anyone|members?|the (?:members|group|team|department))\b", re.I)
 LIVE_INTERVAL = 0.25  # seconds between two pictures of the live view
 SAME_TASK = 0.6     # share of a new action's words that one existing action already has
-
-SYSTEM = (
-    "You are Meeting Notes Helper. You write the minutes of a meeting, as a careful minute-taker would. You know the "
-    "meeting only from the lines in the customer's message. Each line starts with its ID and the speaker. "
-    "Write these parts. opening: how the meeting started (called to order, welcome, purpose or agenda), at most 2 "
-    "bullets, an empty list if the lines show nothing of it. topics: the subjects discussed, in the order they came up. "
-    "Talk about the same subject that follows on is one topic. Give each topic a short title of 2 to 6 words, like "
-    f"'Remote control budget', and 1 to {MAX_BULLETS} bullets; at most {MAX_TOPICS} topics. actions: what a speaker "
-    "takes on or is given to do after the meeting. One bullet per task, starting with who does it, like 'Rose to send "
-    "the slides by Friday'. An idea that nobody takes on is not an action. An empty list if there are none. closing: "
-    "how the meeting ended (thanks, next meeting, adjourned), at most 2 bullets, an empty list if the lines show "
-    "nothing of it. "
-    "A bullet is formal and neutral, in the third person and the past tense, one or two sentences of at most 35 words "
-    "that say what was presented, discussed, agreed or decided, like 'The group agreed to ...', 'Rose presented ...' "
-    "or 'It was noted that ...'. Do not quote the speakers and do not write in the first person. A wish or an "
-    "opinion is reported as one ('Rose suggested ...'), never as a decision. "
-    "lead: for each topic, the speaker who introduced or presented it, written as the name that starts their lines. "
-    "Leave it empty when nobody led the topic or you cannot tell. "
-    "line_ids: for each bullet the IDs of 1 to 4 lines it comes from. "
-    "Never invent names, numbers, dates or decisions. Write only what the lines show."
-)
-
-
-STYLE = (" Write the bullets of the opening, the topics and the closing in the past tense, also for deadlines and plans, "
-         "like 'The deadline was set for 15 January' or 'The sign-up sheet was to open on 20 December'. Write dates day first "
-         "without ordinal endings, like '15 January', never 'January 15th'. Actions keep the form 'Rose to send the slides "
-         "by Friday'.")
-STYLE_REMINDER = ("Reminder: past tense for every bullet except the actions, dates like '15 January', and only what the "
-                  "lines show.")
-
-
-def window_note(number, total):
-    if total <= 1:
-        return ""
-    return (f" These lines are part {number} of {total} of the meeting. Write opening only if they include the start "
-            f"of the meeting and closing only if they include its end.")
-
-
-def _bullet_schema(plain, owner=False):
-    ids = {"type": "array", "items": {"type": "string"}} if plain else {
-        "type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}
-    props = {"text": {"type": "string"} if plain else {"type": "string", "maxLength": 320}, "line_ids": ids}
-    if owner:
-        props["owner"] = {"type": "string"}
-    return {"type": "object", "properties": props, "required": ["text", "line_ids"] + (["owner"] if owner else [])}
-
-
-def _list(item, cap, plain):
-    return {"type": "array", "items": item} if plain else {"type": "array", "items": item, "maxItems": cap}
-
-
-def schema(plain=False):
-    topic = {"type": "object", "properties": {
-        "title": {"type": "string"} if plain else {"type": "string", "maxLength": 80},
-        "lead": {"type": "string"},
-        "bullets": _list(_bullet_schema(plain), MAX_BULLETS, plain)},
-        "required": ["title", "lead", "bullets"]}
-    return {"type": "object", "properties": {
-        "opening": _list(_bullet_schema(plain), MAX_EDGE, plain),
-        "topics": _list(topic, MAX_TOPICS, plain),
-        "actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain),
-        "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)},
-        "required": ["opening", "topics", "actions", "closing"]}
 
 
 def ask_minutes(messages, num_ctx, temperature, seed, on_text=None):

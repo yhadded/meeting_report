@@ -1,5 +1,5 @@
 {
- "about": "People of the College of Computing and Mathematical Sciences, for the 'Minutes recorded by' list. Read on 2026-12-18 from the KU faculty directory (https://www.ku.ac.ae/faculty-directory, through a stored copy, not the live page) and from the department People pages, and not yet checked against the live page. The directory calls the third department 'computer communication engineering'; it is listed here as Computer and Information Engineering, the name the college gives. scripts/scrape_faculty.py reads only the department pages, so running it replaces this file with a shorter list.",
+ "about": "People of the College of Computing and Mathematical Sciences, for the 'Minutes recorded by' list. Read on 2026-12-18 from the KU faculty directory (https://www.ku.ac.ae/faculty-directory, through a stored copy, not the live page) and from the department People pages, and not yet checked against the live page. The directory calls the third department 'computer communication engineering'; it is listed here as Computer and Information Engineering, the name the college gives. tools/scrape_faculty.py reads only the department pages, so running it replaces this file with a shorter list.",
  "people": [
   {
    "name": "Prof. Hadi Otrok",

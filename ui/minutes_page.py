@@ -10,7 +10,6 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from meeting import faculty_people
 from minutes.build import WINDOW_OVERLAP, WINDOW_SIZE, build_minutes, window_ranges
 from minutes.document import (
     APOLOGY_ROWS,
@@ -30,7 +29,8 @@ from minutes.document import (
     short_date,
     sync_date,
 )
-from model import needs_parts
+from model.llm import needs_parts
+from tools.people import faculty_people
 from ui.theme import loading, logo_uri, minutes_empty
 
 # ----------------------------------------------------------------------------------------------------------------------

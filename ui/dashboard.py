@@ -1,15 +1,9 @@
 import streamlit as st
 
 from config import NUM_CTX, UNITS
-from meeting import (
-    clean_rows,
-    decode,
-    parse_ics,
-    passage_speakers,
-    read_upload,
-    suggest_status,
-)
 from minutes.document import OTHER, unit_fields
+from tools.people import clean_rows, parse_ics, passage_speakers, suggest_status
+from tools.transcript import decode, read_upload
 from ui.minutes_page import (
     FILL_BUTTON,
     GATE_KEY,

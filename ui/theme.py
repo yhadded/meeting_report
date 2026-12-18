@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 import streamlit as st
 
-from minutes.document import LOGO
+from config import LOGO
 
 # ----------------------------------------------------------------------------------------------------------------------
 # The logo of the college, as a data address that HTML and CSS can use.

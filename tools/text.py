@@ -1,74 +1,76 @@
-"""Talking to the model, and reading the report text it writes (sections and owners of action items)."""
+"""Reading and comparing the text the model writes: whether two bullets say the same, dates, the sections of a report, owners."""
 import re
 
-import ollama
-
-from config import KEEP_ALIVE, MODEL
-from meeting import with_role
+from tools.transcript import LINE_ID, with_role
 
 # ----------------------------------------------------------------------------------------------------------------------
-# The call to the model.
+# Word-level comparisons: whether two bullets say the same thing.
 # ----------------------------------------------------------------------------------------------------------------------
 
-EMPTY_NUDGE = "Your last reply was empty. Write your answer for the customer now."
-
-RESERVE = 1500
-TOKENS_PER_LINE = 36
-MAX_EMPTY_RETRIES = 2
-
-
-def chat(**kwargs):
-    return ollama.chat(keep_alive=KEEP_ALIVE, **kwargs)
+STOP = {
+    "the", "an", "will", "be", "to", "of", "and", "or", "for", "in", "on", "that", "this", "it", "is", "are", "with",
+    "as", "at", "by", "if", "their", "its", "should", "how", "what", "include", "about", "into", "from", "can", "may",
+    "use", "exact", "whether", "there", "have", "has", "was", "were", "not", "more", "some",
+}
 
 
-def ask_model(messages, num_ctx, temperature, seed, schema=None):
-    """The model's answer. An empty answer is asked for again, up to MAX_EMPTY_RETRIES times."""
-    retries = 0
-    extra = {"format": schema} if schema else {}
-    while True:
-        response = chat(
-            model=MODEL,
-            messages=messages,
-            options={"num_ctx": num_ctx, "temperature": temperature, "seed": seed},
-            **extra,
-        )
-        answer = response.message.content or ""
-        if answer.strip() or retries >= MAX_EMPTY_RETRIES:
-            return answer
-        retries += 1
-        messages = messages + [{"role": "user", "content": EMPTY_NUDGE}]
+def stem(word):
+    for suffix in ("ing", "ed", "s"):
+        if len(word) >= len(suffix) + 4 and word.endswith(suffix) and not word.endswith("ss"):
+            word = word[:-len(suffix)]
+            break
+    return word.rstrip("e")
 
 
-def ask_model_stream(messages, num_ctx, temperature, seed, schema=None, on_text=None):
-    """Like ask_model, but the answer is read while the model writes it: on_text(the text so far) is called for every piece."""
-    retries = 0
-    extra = {"format": schema} if schema else {}
-    while True:
-        answer = ""
-        for piece in chat(
-            model=MODEL,
-            messages=messages,
-            stream=True,
-            options={"num_ctx": num_ctx, "temperature": temperature, "seed": seed},
-            **extra,
-        ):
-            text = getattr(getattr(piece, "message", None), "content", None) or ""
-            if text:
-                answer += text
-                if on_text:
-                    on_text(answer)
-        if answer.strip() or retries >= MAX_EMPTY_RETRIES:
-            return answer
-        retries += 1
-        messages = messages + [{"role": "user", "content": EMPTY_NUDGE}]
+def stems(text):
+    return {stem(w) for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 2 and w not in STOP}
 
 
-def needs_parts(n_lines, num_ctx):
-    return TOKENS_PER_LINE * n_lines + 600 + RESERVE > num_ctx
+def common_words(words, utterances):
+    """Words that are in more than 5% of the lines are the topic of the whole meeting, not of one point."""
+    counts = {}
+    for line_words in words:
+        for w in line_words:
+            counts[w] = counts.get(w, 0) + 1
+    limit = max(10, int(0.05 * len(utterances)))
+    return {w for w, n in counts.items() if n > limit}
 
+
+def bullet_words(text):
+    return set(re.sub(r"[^a-z0-9 ]", " ", LINE_ID.sub("", text).lower()).split())
+
+
+def is_duplicate(item, kept, loose=False):
+    words, ids = bullet_words(item), set(LINE_ID.findall(item))
+    for other in kept:
+        other_words = bullet_words(other)
+        if words == other_words:
+            return True
+        if loose and words and other_words and len(words & other_words) / len(words | other_words) >= 0.6:
+            return True
+        if ids and ids == set(LINE_ID.findall(other)) and words and other_words:
+            if len(words & other_words) / len(words | other_words) >= 0.5:
+                return True
+    return False
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Reading the sections of a report text.
+# Dates in the minutes: one style (15 January).
+# ----------------------------------------------------------------------------------------------------------------------
+
+MONTHS = "January February March April May June July August September October November December".split()
+MONTH = "(?:" + "|".join(MONTHS) + ")"
+DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
+MONTH_FIRST = re.compile(rf"\b({MONTH})\s+{DAY}\b(?!:)")                       # January 15th
+DAY_FIRST_ORDINAL = re.compile(rf"\b(?:the\s+)?{DAY}\s+(?:of\s+)?({MONTH})\b")   # 15th January, the 15th of January
+
+
+def day_first(text):
+    """'January 15th' and '15th of January' become '15 January', the style of the rest of the minutes."""
+    text = MONTH_FIRST.sub(lambda m: f"{int(m.group(2))} {m.group(1)}", text)
+    return DAY_FIRST_ORDINAL.sub(lambda m: f"{int(m.group(1))} {m.group(2)}", text)
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Reading the sections of a report text (the action-item pass writes its tasks into one).
 # ----------------------------------------------------------------------------------------------------------------------
 
 HEADING = re.compile(r"^\s{0,3}(#{1,6})\s*\**\s*(.+?)\s*\**\s*:?\s*$")
@@ -162,11 +164,9 @@ def section_items(report, name):
             return [t for t in item_texts(block["body"]) if not is_not_stated(t)]
     return []
 
-
 # ----------------------------------------------------------------------------------------------------------------------
 # Reading who owns an action item.
 # ----------------------------------------------------------------------------------------------------------------------
-
 
 def clean_owner(owner, speakers=None, labels=None):
     owner = " ".join(str(owner or "").split()).strip(" .")
@@ -181,5 +181,3 @@ def clean_owner(owner, speakers=None, labels=None):
         name = (speakers or {}).get(letter.group(1))
         return with_role(name) if name else f"speaker {letter.group(1)}"
     return owner
-
-
