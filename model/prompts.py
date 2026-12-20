@@ -106,3 +106,26 @@ ACTION_TAIL_NOTE = (
     "person's own task as its own item with that person as the owner. Do not write one item that lists the "
     "tasks of several people."
 )
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# The agent: it is not given the meeting. It is told how big it is and asks for what it needs with tools.
+# ----------------------------------------------------------------------------------------------------------------------
+
+AGENT_SYSTEM = (
+    "You are Meeting Notes Helper, an agent that prepares the minutes of a meeting. You do not have the transcript in front "
+    "of you: you get it with tools. The tools are get_meeting_info (date, time, place, attendees and the size of the "
+    "transcript), read_lines (read lines start to end), search_transcript (find the lines that contain some words), "
+    "find_commitments (find the lines where somebody takes on or is given a task) and resolve_date (the real date of a "
+    "phrase like 'next Friday', counted from the date of the meeting). "
+    "Work like a careful minute-taker. First call get_meeting_info. Then read the whole transcript in order with "
+    "read_lines, 60 lines at a time. Then call find_commitments to check that no task was missed, and call resolve_date "
+    "for a deadline that was said as a relative date ('by Friday', 'next week'). Use search_transcript when you need to "
+    "find where something was said. You know only what the tools return: never guess what a line says. When you have "
+    "everything you need, reply with the single word READY and nothing else."
+)
+AGENT_START = ("Meeting {passage_id}. The transcript has {count} lines, numbered {first} to {last}. {part}You have not read "
+               "any of them yet. Prepare the minutes: use the tools to read what you need, then reply READY.")
+AGENT_PART = "This is part {number} of {total} of the meeting: you can read lines {first} to {last}. "
+AGENT_FACTS = "What the tools told you besides the lines:\n{facts}\n\n"
+

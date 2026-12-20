@@ -2,6 +2,7 @@
 import json
 import re
 
+from minutes.agent import investigate, line_budget
 from minutes.document import (
     ACTIONS_TITLE,
     CLOSING_TITLE,
@@ -15,6 +16,7 @@ from model.prompts import (
     ACTION_SCHEMA,
     ACTION_SYSTEM,
     ACTION_TAIL_NOTE,
+    AGENT_FACTS,
     MAX_ACTIONS,
     MAX_BULLETS,
     MAX_EDGE,
@@ -26,6 +28,7 @@ from model.prompts import (
     window_note,
 )
 from tools.text import (
+    ACTION_COMMIT,
     add_to_section,
     bullet_words,
     clean_owner,
@@ -80,12 +83,6 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
 
 
 TAIL_LINES = 60
-ACTION_COMMIT = re.compile(
-    r"\b(?:i'?ll|i will|i'?m (?:gonna|going to)|i am going to|i can(?!'?t|not)|let me|you'?ll|you will|"
-    r"you each|each of you|you (?:need|have) to|can you|could you|would you|please|"
-    r"if (?:everyone|you) could|make sure)\b",
-    re.IGNORECASE,
-)
 ACTION_STOP = {
     "the", "an", "to", "of", "and", "or", "will", "is", "be", "for", "in", "on", "by", "that",
     "this", "it", "with", "as", "at", "owner", "not", "stated", "all", "from", "speaker",
@@ -207,6 +204,7 @@ NO_ACTIONS = "No action items were identified in the transcript."
 SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)   # Ollama refused the length limits in the schema
 GROUP_SUBJECT = re.compile(r"^(?:each|every|all|both|everyone|everybody|anyone|members?|the (?:members|group|team|department))\b", re.I)
 LIVE_INTERVAL = 0.25  # seconds between two pictures of the live view
+METHODS = ("agent", "chatbot")
 SAME_TASK = 0.6     # share of a new action's words that one existing action already has
 
 
@@ -368,36 +366,82 @@ def merge_parts(parts):
     return merged
 
 
-def read_meeting(passage, labels, legend, num_ctx, temperature, seed, progress=None, style=True, live=None):
-    """One model call when the meeting fits the prompt, else one call per part."""
-    utterances = passage["utterances"]
-    parts = []
-    if not needs_parts(len(utterances), num_ctx):
-        ranges = [(0, len(utterances), "\n".join(line_text(u, labels) for u in utterances))]
+def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, style, live, facts=""):
+    """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data."""
+    messages = [
+        {"role": "system", "content": SYSTEM + (STYLE if style else "") + window_note(number, total) + legend},
+        {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n{facts}"
+                                    "Customer request: write the minutes of this meeting."
+                                    + (f"\n{STYLE_REMINDER}" if style else "")},
+    ]
+    if live:
+        live.part(number, total)
+    answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None)
+    try:
+        data = parse_answer(answer)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"the model's answer for lines {first}-{last} could not be read ({exc})") from exc
+    if live:
+        live.finish(data)
+    return data
+
+
+def part_ranges(n_lines, num_ctx, method="chatbot"):
+    """(start, end) of each part of the meeting: one part when it fits the prompt, else overlapping windows. An agent can be
+    given fewer lines than a chatbot prompt holds, so its parts and its limit are a little smaller."""
+    if method == "agent":
+        fits, size = n_lines <= line_budget(num_ctx), max(WINDOW_FOLD, min(WINDOW_SIZE, line_budget(num_ctx) - WINDOW_FOLD))
     else:
-        ranges = [(a, b, "\n".join(line_text(u, labels) for u in utterances[a:b]))
-                  for a, b in window_ranges(len(utterances), WINDOW_SIZE, WINDOW_OVERLAP)]
-    for number, (start, end, body) in enumerate(ranges, 1):
+        fits, size = not needs_parts(n_lines, num_ctx), WINDOW_SIZE
+    return [(0, n_lines)] if fits else window_ranges(n_lines, size, WINDOW_OVERLAP)
+
+
+def count_parts(n_lines, num_ctx, method="agent"):
+    """In how many parts the meeting is read."""
+    return len(part_ranges(n_lines, num_ctx, method))
+
+
+def read_meeting(passage, labels, legend, num_ctx, temperature, seed, progress=None, style=True, live=None):
+    """The chatbot way: the whole transcript is in the prompt. One model call when the meeting fits, else one call per part."""
+    utterances = passage["utterances"]
+    ranges = part_ranges(len(utterances), num_ctx, "chatbot")
+    parts = []
+    for number, (start, end) in enumerate(ranges, 1):
+        body = "\n".join(line_text(u, labels) for u in utterances[start:end])
         first, last = utterances[start]["line_id"], utterances[end - 1]["line_id"]
         if progress:
             progress(number - 1, len(ranges), "Writing the minutes" if len(ranges) == 1 else
                      f"Reading part {number} of {len(ranges)} (lines {int(first[1:])}-{int(last[1:])})")
-        messages = [
-            {"role": "system", "content": SYSTEM + (STYLE if style else "") + window_note(number, len(ranges)) + legend},
-            {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n"
-                                        "Customer request: write the minutes of this meeting."
-                                        + (f"\n{STYLE_REMINDER}" if style else "")},
-        ]
-        if live:
-            live.part(number, len(ranges))
-        answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None)
-        try:
-            data = parse_answer(answer)
-        except (ValueError, TypeError) as exc:
-            raise ValueError(f"the model's answer for lines {first}-{last} could not be read ({exc})") from exc
-        if live:
-            live.finish(data)
+        data = write_part(passage, first, last, body, number, len(ranges), legend, num_ctx, temperature, seed, style, live)
         shown = {u["line_id"] for u in utterances[start:end]}
+        parts.append({"data": data, "shown": shown, "first": number == 1, "last": number == len(ranges)})
+    return parts
+
+
+def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature, seed, progress=None, style=True, live=None,
+                            trace=None):
+    """The agent way: the prompt holds the line count and the speakers, the model asks for lines with tools, and the minutes
+    are written from the lines it was given. Same parts as read_meeting, so the checks after it are the same."""
+    utterances = passage["utterances"]
+    ranges = part_ranges(len(utterances), num_ctx, "agent")
+    parts = []
+    for number, (start, end) in enumerate(ranges, 1):
+        toolbox, run, record = investigate(passage, start, end, number, len(ranges), labels, legend, info, num_ctx,
+                                           temperature, seed, progress)
+        if trace is not None:
+            trace["parts"].append(record)
+        if not toolbox.seen:
+            raise ValueError("The agent did not read any line of the meeting: the model never asked for the lines. "
+                             "Try again, or choose the chatbot method.")
+        first, last = utterances[start]["line_id"], utterances[end - 1]["line_id"]
+        if progress:
+            progress(len(toolbox.seen), end - start, "Writing the minutes" if len(ranges) == 1 else
+                     f"Writing part {number} of {len(ranges)}")
+        notes = toolbox.notes()
+        facts = AGENT_FACTS.format(facts="\n".join(f"- {n}" for n in notes)) if notes else ""
+        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
+                          style, live, facts)
+        shown = {utterances[n - 1]["line_id"] for n in toolbox.seen}
         parts.append({"data": data, "shown": shown, "first": number == 1, "last": number == len(ranges)})
     return parts
 
@@ -447,10 +491,23 @@ def minutes_frame(fields, attendance, speakers, utterances):
     return {"header": header, "attendees": attendees, "apologies": apologies}
 
 
+def meeting_info(frame, speakers, utterances):
+    """What the get_meeting_info tool tells the model: the header of the minutes, who attended, who spoke."""
+    header = frame["header"]
+    return {"date_iso": header.get("date_iso"), "time": header.get("time"), "location": header.get("location"),
+            "chair": header.get("chair"), "attendees": frame["attendees"], "apologies": frame["apologies"],
+            "speakers": [speaker_name(speakers[x]) if x in speakers else f"Speaker {x}"
+                         for x in sorted({u["speaker"] for u in utterances})]}
+
+
 def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperature=0, seed=0, tail_pass=True,
-                  progress=None, style=True, live=None):
-    """Return {'passage_id': ..., 'minutes': ...}.
+                  progress=None, style=True, live=None, method="agent"):
+    """Return {'passage_id': ..., 'minutes': ..., 'trace': ...}.
+    method: 'agent' (the model reads the meeting with tools) or 'chatbot' (the baseline: the whole transcript is in the prompt,
+    and the last lines are read again for tasks when tail_pass is on).
     live(preview) is called while the model writes, with the minutes as far as they are written (the model's raw text)."""
+    if method not in METHODS:
+        raise ValueError(f"method must be one of {', '.join(METHODS)}")
     fields = fields or {}
     utterances = passage["utterances"]
     speakers = speaker_entries(passage)
@@ -458,12 +515,17 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     legend = speaker_legend(speakers, labels)
     frame = minutes_frame(fields, attendance, speakers, utterances)
 
-    parts = read_meeting(passage, labels, legend, num_ctx, temperature, seed, progress, style,
-                         Live(live, frame, LIVE_INTERVAL) if live else None)
+    view = Live(live, frame, LIVE_INTERVAL) if live else None
+    trace = {"method": method, "parts": []}
+    if method == "agent":
+        parts = read_meeting_with_tools(passage, labels, legend, meeting_info(frame, speakers, utterances), num_ctx,
+                                        temperature, seed, progress, style, view, trace)
+    else:
+        parts = read_meeting(passage, labels, legend, num_ctx, temperature, seed, progress, style, view)
     cleaner = Cleaner(utterances, speakers, labels)
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
 
-    if tail_pass:
+    if tail_pass and method == "chatbot":      # the agent finds the tasks itself, with find_commitments
         if progress:
             progress(0, 1, "Reading the last lines again for tasks")
         for action in tail_actions(passage, merged["actions"], speakers, labels, num_ctx, temperature, seed):
@@ -480,4 +542,4 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
              {"title": CLOSING_TITLE, "lead": "", "bullets": merged["closing"]}]
     for row in rows:
         row["bullets"] = [b["text"] for b in row["bullets"]]
-    return {"passage_id": passage["passage_id"], "minutes": dict(frame, rows=rows)}
+    return {"passage_id": passage["passage_id"], "minutes": dict(frame, rows=rows), "trace": trace}

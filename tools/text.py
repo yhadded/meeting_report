@@ -53,6 +53,15 @@ def is_duplicate(item, kept, loose=False):
                 return True
     return False
 
+# Words that show that a speaker takes on a task or gives one to somebody.
+ACTION_COMMIT = re.compile(
+    r"\b(?:i'?ll|i will|i'?m (?:gonna|going to)|i am going to|i can(?!'?t|not)|let me|you'?ll|you will|"
+    r"you each|each of you|you (?:need|have) to|can you|could you|would you|please|"
+    r"if (?:everyone|you) could|make sure)\b",
+    re.IGNORECASE,
+)
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 # Dates in the minutes: one style (15 January).
 # ----------------------------------------------------------------------------------------------------------------------
