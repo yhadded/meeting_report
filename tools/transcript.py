@@ -82,6 +82,9 @@ def speaker_legend(speakers, labels):
 TIME_STAMP = re.compile(r"^\[?\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\]?\s*[-\u2013]?\s*")
 TIME_ONLY = re.compile(r"^\[?\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\]?$")
 SPEAKER_LINE = re.compile(r"^([A-Z][\w.'\u2019-]*(?: [A-Za-z][\w.'\u2019-]*){0,3})\s*:\s*(\S.*)$")
+# the form the program shows lines in: 'L0001 [A 49.7-54.0] text' (the line number and the seconds are optional)
+BRACKET_LINE = re.compile(r"^(?:L\d{1,6}\s+)?\[([^\]\d][^\]]*?)(?:\s+\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?)?\]\s*(\S.*)$")
+SPEAKER_WORD = re.compile(r"Speaker ([A-Z])")
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 MIN_LINES = 3
 
@@ -135,17 +138,20 @@ def parse_transcript(text):
         line = TIME_STAMP.sub("", raw.strip())
         if not line:
             continue
-        match = SPEAKER_LINE.match(line)
+        match = BRACKET_LINE.match(line) or SPEAKER_LINE.match(line)
         if match:
-            rows.append({"name": " ".join(match.group(1).split()), "text": match.group(2).strip()})
+            name = " ".join(match.group(1).split())
+            rows.append({"name": f"Speaker {name}" if re.fullmatch(r"[A-Z]", name) else name, "text": match.group(2).strip()})
         elif rows:
             rows[-1]["text"] += " " + line
     if len(rows) < MIN_LINES:
-        raise ValueError("I found fewer than 3 lines like 'Name: text'. Write one line per turn, for example 'Rose: Let's start.'")
+        raise ValueError("I found fewer than 3 lines like 'Name: text'. Write one line per turn, for example 'Rose: Let's start.' (or 'L0001 [A 49.7-54.0] Let's start.')")
     names = list(dict.fromkeys(row["name"] for row in rows))
     if len(names) > len(LETTERS):
         raise ValueError(f"I found {len(names)} different names before a colon. The most I can read is {len(LETTERS)} speakers.")
-    letters = dict(zip(names, LETTERS))
+    letters = {name: SPEAKER_WORD.fullmatch(name).group(1) for name in names if SPEAKER_WORD.fullmatch(name)}   # 'Speaker B' stays B
+    spare = iter(letter for letter in LETTERS if letter not in letters.values())
+    letters = {name: letters.get(name) or next(spare) for name in names}
     utterances = [{"line_id": f"L{n:04d}", "speaker": letters[row["name"]], "text": row["text"]}
                   for n, row in enumerate(rows, 1)]
     return utterances, {letter: name for name, letter in letters.items()}

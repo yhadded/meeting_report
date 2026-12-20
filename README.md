@@ -11,7 +11,7 @@ ollama pull qwen2.5:7b      # once; the Ollama app must be running
 streamlit run main.py
 ```
 
-In the app, upload the transcript (`.txt` or `.docx`, one line per turn like `Rose: Let's start.`) and, if you have it, the calendar invite (`.ics`). Nothing is saved on disk: upload the transcript again after a page refresh.
+In the app, upload the transcript (`.txt` or `.docx`, one line per turn like `Rose: Let's start.`, or `L0001 [A 49.7-54.0] Let's start.`) and, if you have it, the calendar invite (`.ics`). Nothing is saved on disk: upload the transcript again after a page refresh.
 `data\minutes_logo.png` is the college logo (`data\` is not in git).
 
 ## How the agent works

@@ -40,8 +40,8 @@ def draw():
 def transcript_upload():
     """The transcript is the meeting. Returns it as the minutes read it, or None when there is none or it cannot be read."""
     file = st.file_uploader("Upload a transcript (.txt or Word)", type=["txt", "docx"], key="transcript_file",
-                            help="A text file or a Word file (.docx), one line per turn: 'Name: text'. Lines without a name "
-                                 "continue the line before. In a Word table, put the name in the first cell and the text in the next.")
+                            help="A text file or a Word file (.docx), one line per turn: 'Name: text' (or 'L0001 [A 49.7-54.0] text'). "
+                                 "Lines without a name continue the line before. In a Word table, put the name in the first cell and the text in the next.")
     if file is None:
         return None
     try:
