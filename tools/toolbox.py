@@ -190,6 +190,7 @@ class Toolbox:
         self.facts = []            # answers of resolve_date, to carry into the writing
         self.tasks = set()         # numbers of the lines find_commitments found
         self.tasks_more_from = None   # find_commitments was cut off: the line from which it has not looked
+        self.looked = set()        # numbers of the lines find_commitments has looked at
         self.looked_up = set()     # one-time tools already called
 
     # -- the request, checked and run --------------------------------------------------------------------------------
@@ -205,6 +206,8 @@ class Toolbox:
         except ToolError as exc:
             text = summary = f"error: {exc}"
         entry["summary"] = summary
+        if entry["ok"] and not entry["new"] and self.complete():
+            text += "\n(Nothing new: you have read every line and looked for the tasks. If you have what you need, reply READY.)"
         return text, entry
 
     def check(self, name, arguments):
@@ -237,6 +240,11 @@ class Toolbox:
 
     def room(self):
         return max(0, self.budget - len(self.seen))
+
+    def complete(self):
+        """Everything the tools can give has been given: every line that fits was read and the task lines were looked for
+        in the whole part. What is asked after this brings nothing new."""
+        return (not self.unread() or self.room() <= 0) and all(n in self.looked for n in range(self.first, self.last + 1))
 
     def unread(self):
         """The line numbers not given to the model yet, as [(first, last)] ranges."""
@@ -366,6 +374,7 @@ class Toolbox:
     def tool_find_commitments(self, start=None, end=None):
         start, end = self.clamp(start or self.first, end or self.last)
         found = [n for n in range(start, end + 1) if ACTION_COMMIT.search(self.utterances[n - 1]["text"])]
+        self.looked.update(range(start, end + 1))
         if not found:
             return f"No line from {start} to {end} looks like a task.", f"lines {start}-{end}: none", False
         numbers = found[:MAX_TASKS]
@@ -376,6 +385,7 @@ class Toolbox:
         more = ""
         if len(found) > len(numbers):
             self.tasks_more_from = numbers[-1] + 1
+            self.looked.difference_update(range(numbers[-1] + 1, end + 1))
             more = (f"\n({len(found) - len(numbers)} more task lines follow. Call find_commitments again with "
                     f"start={numbers[-1] + 1} to see them.)")
         elif self.tasks_more_from and start <= self.tasks_more_from <= end:

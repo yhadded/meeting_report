@@ -43,14 +43,21 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
     ]
     where = f"part {number} of {total}: " if total > 1 else ""
 
+    last = [""]
+    max_steps = 10 + 2 * math.ceil(count / MAX_READ)
+
     def on_step(record):
+        last[0] = describe(record)
+
+    def on_wait(n):
         if progress:
-            progress(len(toolbox.seen), count, f"Agent, {where}{describe(record)}")
+            after = f" after {last[0]}" if last[0] else ""
+            progress(len(toolbox.seen), count, f"Agent, {where}waiting for the model, call {n} (at most {max_steps}){after}")
 
     if progress:
         progress(0, count, f"The agent is deciding what to read{' (' + where.strip(': ') + ')' if where else ''}")
-    run = run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps=10 + 2 * math.ceil(count / MAX_READ),
-                    check=toolbox.unread_message, on_step=on_step)
+    run = run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps=max_steps, check=toolbox.unread_message,
+                    on_step=on_step, on_wait=on_wait)
     trace = {"part": number, "lines": [first, last], "read": len(toolbox.seen), "of": count, "model_calls": run["model_calls"],
-             "stopped": run["stopped"], "steps": run["steps"]}
+             "seconds": run["seconds"], "stopped": run["stopped"], "steps": run["steps"]}
     return toolbox, run, trace

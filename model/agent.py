@@ -7,12 +7,14 @@ The loop knows nothing about meetings. It needs a toolbox with `.schemas`, `.cal
 whatever the caller wants to check when the model says it is done."""
 import json
 import re
+import time
 
 from config import MODEL
 from model import llm
 
 NUDGES = 1       # times the loop may send the model back to work when it says it is done too early
 IDLE_LIMIT = 3   # replies in a row whose tool calls bring nothing new: the model is going round in circles
+IDLE_DONE = 2    # the same, when the toolbox has given everything it can: more calls can only repeat
 
 
 def requested_calls(message):
@@ -38,16 +40,21 @@ def requested_calls(message):
             found.append((data["name"], data["arguments"], True))
 
 
-def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=None, on_step=None):
+def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=None, on_step=None, on_wait=None):
     """Let the model use the toolbox until it stops asking for tools.
 
     messages: the conversation so far (system and first user message).
     max_steps: the most model calls. check(): called when the model stops asking; it returns a message to send the model back
-    to work, or None to accept that it is done. on_step(record): called after every tool call.
-    Returns {'messages': the whole conversation, 'steps': the records, 'model_calls': n, 'stopped': why it ended}."""
-    messages, steps, model_calls, nudges, idle = list(messages), [], 0, 0, 0
+    to work, or None to accept that it is done. on_step(record): called after every tool call. on_wait(n): called before
+    model call n. Every record has 'seconds': what the model call that asked for it took (on the first call of a reply only).
+    Returns {'messages': the whole conversation, 'steps': the records, 'model_calls': n, 'seconds': the time the model
+    calls took in all, 'stopped': why it ended}."""
+    messages, steps, model_calls, nudges, idle, seconds = list(messages), [], 0, 0, 0, 0.0
     stopped = "step limit"
     while model_calls < max_steps:
+        if on_wait:
+            on_wait(model_calls + 1)
+        began = time.monotonic()
         try:
             reply = llm.chat(model=MODEL, messages=messages, tools=toolbox.schemas,
                              options={"num_ctx": num_ctx, "temperature": temperature, "seed": seed})
@@ -56,6 +63,8 @@ def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=No
                 raise RuntimeError(f"The model {MODEL} cannot use tools in this version of Ollama. Update Ollama, or choose "
                                    f"the chatbot method.") from exc
             raise
+        elapsed = time.monotonic() - began
+        took, seconds = round(elapsed, 1), seconds + elapsed
         model_calls += 1
         message = reply.message
         calls = requested_calls(message)
@@ -69,20 +78,22 @@ def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=No
                 stopped = "the model said it was done"
                 break
             nudges += 1
-            steps.append({"tool": "(program)", "arguments": {}, "ok": True, "new": True, "summary": "sent back to read more"})
+            steps.append({"tool": "(program)", "arguments": {}, "ok": True, "new": True, "summary": "sent back to read more",
+                          "seconds": took})
             messages.append({"role": "user", "content": nudge})
             continue
         brought_something = False
-        for name, arguments, was_text in calls:
+        for k, (name, arguments, was_text) in enumerate(calls):
             text, record = toolbox.call(name, arguments)
             record["from_text"] = was_text
+            record["seconds"] = took if k == 0 else None
             steps.append(record)
             messages.append({"role": "tool", "tool_name": name, "content": text})
             brought_something = brought_something or record["new"]
             if on_step:
                 on_step(record)
         idle = 0 if brought_something else idle + 1
-        if idle >= IDLE_LIMIT:
-            stopped = "the model repeated itself"
+        if idle >= (IDLE_DONE if toolbox.complete() else IDLE_LIMIT):
+            stopped = "it had everything and only repeated itself" if toolbox.complete() else "the model repeated itself"
             break
-    return {"messages": messages, "steps": steps, "model_calls": model_calls, "stopped": stopped}
+    return {"messages": messages, "steps": steps, "model_calls": model_calls, "seconds": round(seconds, 1), "stopped": stopped}
