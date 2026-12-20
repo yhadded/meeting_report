@@ -204,6 +204,9 @@ SAME_TOPIC = 0.5    # word overlap of two titles that makes consecutive topics o
 NO_LEAD = ("", "none", "n/a", "nobody", "no one", "unknown", "not stated", "unclear", "everyone", "the group")
 NO_ACTIONS = "No action items were identified in the transcript."
 SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)   # Ollama refused the length limits in the schema
+PERSON_DOES = re.compile(r"^((?:[A-Z][a-z]+ )*[A-Z][a-z]+) (?:to|will|presented|suggested|proposed|asked|reported|raised|noted|"
+                         r"said|agreed|confirmed|volunteered|offered|explained)\b")   # 'Rose to send ...', 'Rose suggested ...'
+TITLES = {"dr", "prof", "professor", "mr", "mrs", "ms", "miss"}
 GROUP_SUBJECT = re.compile(r"^(?:each|every|all|both|everyone|everybody|anyone|members?|the (?:members|group|team|department))\b", re.I)
 LIVE_INTERVAL = 0.25  # seconds between two pictures of the live view
 METHODS = ("agent", "chatbot")
@@ -243,6 +246,17 @@ class Cleaner:
         self.words = [stems(u["text"]) for u in utterances]
         self.common = common_words(self.words, utterances)
         self.speakers, self.labels = speakers or {}, labels or {}
+        # every word of the meeting and every name of the people in it: a person named outside these was made up
+        self.known = set(re.findall(r"[a-z]+", " ".join(u["text"] for u in utterances).lower()))
+        for name in [speaker_name(entry) for entry in self.speakers.values()] + list(self.labels.values()):
+            self.known |= set(re.findall(r"[a-z]+", name.lower()))
+
+    def made_up_person(self, text):
+        """'Rose to send the slides': the bullet starts with a person, and no word of that name is in the meeting."""
+        found = PERSON_DOES.match(text)
+        names = [w.lower() for w in found.group(1).split()] if found else []
+        names = [w for w in names if w not in TITLES]
+        return bool(names) and not any(w in self.known for w in names)
 
     def bullet(self, item, shown, need_commit=False, reach=REACH["topic"]):
         if not isinstance(item, dict):
@@ -251,7 +265,7 @@ class Cleaner:
         raw = item.get("line_ids") or []
         ids = list(dict.fromkeys(LINE_ID.findall(" ".join(map(str, raw)) if isinstance(raw, list) else str(raw))))
         good = [i for i in ids if i in shown]
-        if not text or not good:
+        if not text or not good or self.made_up_person(text):
             return None
         near, around = set(), set()
         for i in good:

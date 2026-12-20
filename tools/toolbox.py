@@ -42,8 +42,9 @@ TOOLS = {
                  "end": ("integer", "last line to look in (default: the last line)", False)},
     },
     "resolve_date": {
-        "does": "Turn a date said in the meeting ('next Friday', 'tomorrow', 'in two weeks', 'end of the month') into the "
-                "real date, counted from the date of the meeting.",
+        "does": "Turn a date said in the meeting without a month ('next Friday', 'tomorrow', 'in two weeks', 'end of the "
+                "month') into the real date, counted from the date of the meeting. A date said with its day and month needs "
+                "no call.",
         "args": {"phrase": ("string", "the date as it was said", True)},
     },
 }
@@ -93,8 +94,32 @@ MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "
                "december"]
 NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
                 "nine": 9, "ten": 10, "twelve": 12}
+ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9,
+            "tenth": 10, "eleventh": 11, "twelfth": 12, "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16,
+            "seventeenth": 17, "eighteenth": 18, "nineteenth": 19, "twentieth": 20, "thirtieth": 30}
+ORDINAL_WORDS = r"(?:(?:twenty|thirty) (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|" + "|".join(ORDINALS) + ")"
+MONTH_WORDS = "|".join(m[:3] + r"[a-z]*" for m in MONTH_NAMES)
 SUPPORTED = ("today, tomorrow, yesterday, a weekday (Friday, next Friday), next week, end of the week / month / year, "
-             "in N days / weeks / months, or a date like 15 January")
+             "the end of a month (end of January), in N days / weeks / months, or a date like 15 January or "
+             "the thirty first of January")
+
+
+def ordinal_number(words):
+    """'thirty first' -> 31, 'ninth' -> 9"""
+    parts = words.split()
+    return {"twenty": 20, "thirty": 30}[parts[0]] + ORDINALS[parts[1]] if len(parts) == 2 else ORDINALS[parts[0]]
+
+
+def spoken_numbers(text):
+    """A day said in words next to a month becomes digits: 'thirty first of january' -> '31 of january'."""
+    text = re.sub(rf"\b({ORDINAL_WORDS}) (?=(?:of )?(?:{MONTH_WORDS})\b)", lambda m: f"{ordinal_number(m.group(1))} ", text)
+    return re.sub(rf"\b({MONTH_WORDS}) ({ORDINAL_WORDS})\b", lambda m: f"{m.group(1)} {ordinal_number(m.group(2))}", text)
+
+
+def month_end(month_number, today):
+    """The last day of that month, in the year in which it is next (or just was: up to 60 days ago)."""
+    found = date(today.year, month_number, monthrange(today.year, month_number)[1])
+    return found if (found - today).days >= -60 else date(today.year + 1, month_number, monthrange(today.year + 1, month_number)[1])
 
 
 def long_day(day):
@@ -111,7 +136,7 @@ def resolve_phrase(phrase, today):
     """(what the phrase means in words, ISO date or '') counted from the day `today`."""
     text = re.sub(r"[^a-z0-9 ]", " ", phrase.lower())
     text = re.sub(r"\b(?:the|on|by|before|until|till|at|coming|upcoming)\b", " ", text)
-    text = " ".join(text.split())
+    text = spoken_numbers(" ".join(text.split()))
     monday = today - timedelta(days=today.weekday())
     exact = lambda day: (long_day(day), day.isoformat())
 
@@ -156,7 +181,14 @@ def resolve_phrase(phrase, today):
         count = int(ahead.group(1)) if ahead.group(1).isdigit() else NUMBER_WORDS[ahead.group(1)]
         unit = ahead.group(2)
         return exact(today + timedelta(days=count * (1 if unit == "day" else 7)) if unit != "month" else add_months(today, count))
-    month = "|".join(m[:3] + r"[a-z]*" for m in MONTH_NAMES)
+    month = MONTH_WORDS
+    end_of = re.fullmatch(r"end of (" + month + ")", text)
+    if end_of:
+        return exact(month_end([m[:3] for m in MONTH_NAMES].index(end_of.group(1)[:3]) + 1, today))
+    alone = re.fullmatch(r"(?:in )?(" + month + ")", text)
+    if alone:
+        last_day = month_end([m[:3] for m in MONTH_NAMES].index(alone.group(1)[:3]) + 1, today)
+        return f"{last_day.strftime('%B %Y')} (no day given)", ""
     explicit = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)? (?:of )?(" + month + ")", text) or \
         re.fullmatch(r"(" + month + r") (\d{1,2})(?:st|nd|rd|th)?", text)
     if explicit:

@@ -43,15 +43,15 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
     ]
     where = f"part {number} of {total}: " if total > 1 else ""
 
-    last = [""]
+    latest = [""]       # the tool the model last asked for, for the waiting label
     max_steps = 10 + 2 * math.ceil(count / MAX_READ)
 
     def on_step(record):
-        last[0] = describe(record)
+        latest[0] = describe(record)
 
     def on_wait(n):
         if progress:
-            after = f" after {last[0]}" if last[0] else ""
+            after = f" after {latest[0]}" if latest[0] else ""
             progress(len(toolbox.seen), count, f"Agent, {where}waiting for the model, call {n} (at most {max_steps}){after}")
 
     if progress:

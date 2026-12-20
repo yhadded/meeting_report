@@ -121,8 +121,9 @@ AGENT_SYSTEM = (
     "Work like a careful minute-taker. First call get_meeting_info. Then read the whole transcript in order with "
     "read_lines, up to 60 lines at a time. Then call find_commitments for the whole meeting to check that no task was "
     "missed (if it says more task lines follow, call it again from the line it names). Call resolve_date once for each "
-    "different deadline that was said as a relative date ('by Monday' and 'by Friday' are two calls), and write only the "
-    "dates that resolve_date gave you. Use search_transcript when you need to "
+    "different deadline that was said without a month ('by Monday', 'by Friday', 'tomorrow', 'next week': one call each) and "
+    "write the date it gives. A date that was said with its day and month ('the fifteenth of January') needs no call: write "
+    "it as said, with its year. Use search_transcript when you need to "
     "find where something was said. You know only what the tools return: never guess what a line says. When you have "
     "everything you need, reply with the single word READY and nothing else."
 )
