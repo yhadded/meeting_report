@@ -7,7 +7,7 @@ import math
 from model.agent import run_agent
 from model.llm import RESERVE, TOKENS_PER_LINE
 from model.prompts import AGENT_PART, AGENT_START, AGENT_SYSTEM
-from tools.toolbox import MAX_READ, Toolbox
+from tools.toolbox import MAX_READ, TOOLS, Toolbox
 
 CONTEXT_FOR_TOOLS = 2200    # tokens kept for the tool schemas, the prompt and the calls, besides the lines
 
@@ -18,8 +18,14 @@ def line_budget(num_ctx):
 
 
 def describe(record):
+    """'read_lines(start=1, end=60)': the arguments in the order the tool lists them."""
     arguments = record.get("arguments")
-    inside = ", ".join(f"{k}={v}" for k, v in arguments.items()) if isinstance(arguments, dict) else str(arguments)
+    if isinstance(arguments, dict):
+        order = list(TOOLS.get(record["tool"], {}).get("args", {}))
+        keys = sorted(arguments, key=lambda k: order.index(k) if k in order else len(order))
+        inside = ", ".join(f"{k}={arguments[k]}" for k in keys)
+    else:
+        inside = str(arguments)
     return f"{record['tool']}({inside})"
 
 

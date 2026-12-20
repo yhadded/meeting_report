@@ -1,6 +1,7 @@
 """Write the minutes of a meeting for the fixed template: the model call, the checks on what it wrote, and the action-item pass."""
 import json
 import re
+from datetime import date
 
 from minutes.agent import investigate, line_budget
 from minutes.document import (
@@ -34,6 +35,7 @@ from tools.text import (
     clean_owner,
     common_words,
     day_first,
+    fix_weekday_dates,
     is_duplicate,
     is_not_stated,
     item_texts,
@@ -233,7 +235,8 @@ def parse_answer(answer):
 class Cleaner:
     """Checks what the model wrote against the lines of the meeting."""
 
-    def __init__(self, utterances, speakers, labels):
+    def __init__(self, utterances, speakers, labels, meeting_day=None):
+        self.meeting_day = meeting_day
         self.utterances = utterances
         self.by_id = {u["line_id"]: u["text"] for u in utterances}
         self.index = {u["line_id"]: i for i, u in enumerate(utterances)}
@@ -250,11 +253,13 @@ class Cleaner:
         good = [i for i in ids if i in shown]
         if not text or not good:
             return None
-        near = set()
+        near, around = set(), set()
         for i in good:
             at = self.index[i]
             for j in range(max(0, at - reach), min(len(self.words), at + reach + 1)):
                 near |= self.words[j]
+                around.add(j)
+        text = fix_weekday_dates(text, self.meeting_day, " ".join(self.utterances[j]["text"] for j in sorted(around)))
         mine = stems(text) - self.common
         if mine and not mine & near:
             return None
@@ -491,6 +496,13 @@ def minutes_frame(fields, attendance, speakers, utterances):
     return {"header": header, "attendees": attendees, "apologies": apologies}
 
 
+def day_of(iso):
+    try:
+        return date.fromisoformat(iso)
+    except (TypeError, ValueError):
+        return None
+
+
 def meeting_info(frame, speakers, utterances):
     """What the get_meeting_info tool tells the model: the header of the minutes, who attended, who spoke."""
     header = frame["header"]
@@ -522,7 +534,7 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
                                         temperature, seed, progress, style, view, trace)
     else:
         parts = read_meeting(passage, labels, legend, num_ctx, temperature, seed, progress, style, view)
-    cleaner = Cleaner(utterances, speakers, labels)
+    cleaner = Cleaner(utterances, speakers, labels, day_of(frame["header"].get("date_iso")))
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
 
     if tail_pass and method == "chatbot":      # the agent finds the tasks itself, with find_commitments

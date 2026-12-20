@@ -1,5 +1,6 @@
 """Reading and comparing the text the model writes: whether two bullets say the same, dates, the sections of a report, owners."""
 import re
+from datetime import date, timedelta
 
 from tools.transcript import LINE_ID, with_role
 
@@ -71,6 +72,36 @@ MONTH = "(?:" + "|".join(MONTHS) + ")"
 DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
 MONTH_FIRST = re.compile(rf"\b({MONTH})\s+{DAY}\b(?!:)")                       # January 15th
 DAY_FIRST_ORDINAL = re.compile(rf"\b(?:the\s+)?{DAY}\s+(?:of\s+)?({MONTH})\b")   # 15th January, the 15th of January
+
+
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+WEEKDAY_DATE = re.compile(rf"\b({'|'.join(WEEKDAYS)}),?\s+{DAY}\s+(?:of\s+)?({MONTH})\b")   # Monday 21 December
+
+
+def fix_weekday_dates(text, meeting_day, source=""):
+    """A weekday with a date that is not that weekday ('Monday 18 December', when 18 December is a Friday) is repaired from
+    the meeting date. If the speakers said the weekday (it is in `source`, the lines the bullet comes from), the date is the
+    first such weekday after the meeting. If they did not, the weekday was the model's, and only the date is kept."""
+    if meeting_day is None:
+        return text
+
+    def repair(match):
+        weekday, day, month = match.group(1), int(match.group(2)), match.group(3)
+        number = MONTHS.index(month) + 1
+        try:
+            stated = date(meeting_day.year, number, day)
+            if (stated - meeting_day).days < -60:
+                stated = date(meeting_day.year + 1, number, day)
+        except ValueError:
+            return match.group(0)
+        if stated.strftime("%A") == weekday:
+            return match.group(0)
+        if re.search(rf"\b{weekday}\b", source, re.IGNORECASE):
+            fixed = meeting_day + timedelta(days=(WEEKDAYS.index(weekday) - meeting_day.weekday() - 1) % 7 + 1)
+            return f"{weekday} {fixed.day} {MONTHS[fixed.month - 1]}"
+        return f"{day} {month}"
+
+    return WEEKDAY_DATE.sub(repair, text)
 
 
 def day_first(text):

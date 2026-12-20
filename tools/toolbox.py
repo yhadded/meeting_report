@@ -16,7 +16,7 @@ from tools.transcript import line_text
 
 MAX_READ = 60     # lines one read_lines call returns
 MAX_HITS = 8      # lines one search returns
-MAX_TASKS = 12    # lines find_commitments returns
+MAX_TASKS = 30    # lines find_commitments returns in one call
 
 # name -> what the model is told, and its arguments: {name: (type, what it is, required)}
 TOOLS = {
@@ -37,7 +37,7 @@ TOOLS = {
     },
     "find_commitments": {
         "does": "Find the lines where a speaker takes on a task or asks somebody to do one ('I will', 'can you', 'please'). "
-                "Use it to check that no task was missed.",
+                "Use it on the whole meeting to check that no task was missed. A long list continues in the next call.",
         "args": {"start": ("integer", "first line to look in (default: the first line)", False),
                  "end": ("integer", "last line to look in (default: the last line)", False)},
     },
@@ -189,6 +189,7 @@ class Toolbox:
         self.seen = set()          # numbers of the lines given to the model so far
         self.facts = []            # answers of resolve_date, to carry into the writing
         self.tasks = set()         # numbers of the lines find_commitments found
+        self.tasks_more_from = None   # find_commitments was cut off: the line from which it has not looked
         self.looked_up = set()     # one-time tools already called
 
     # -- the request, checked and run --------------------------------------------------------------------------------
@@ -274,7 +275,10 @@ class Toolbox:
         lines = list(self.facts)
         if self.tasks:
             ids = ", ".join(f"L{n:04d}" for n in sorted(self.tasks))
-            lines.append(f"Lines where somebody takes on or is given a task: {ids}.")
+            lines.append(f"Lines where somebody takes on or is given a task: {ids}. Almost every one of them is an action: "
+                         f"make sure each real task is in 'actions'.")
+            if self.tasks_more_from:
+                lines.append(f"That list is not complete: the lines from {self.tasks_more_from} on were not checked.")
         return lines
 
     def give(self, numbers):
@@ -369,7 +373,13 @@ class Toolbox:
         shown = [n for n in numbers if n in self.seen]
         new = bool(set(shown) - self.tasks)
         self.tasks.update(shown)
-        more = f"\n({len(found) - len(numbers)} more lines: look in a smaller range.)" if len(found) > len(numbers) else ""
+        more = ""
+        if len(found) > len(numbers):
+            self.tasks_more_from = numbers[-1] + 1
+            more = (f"\n({len(found) - len(numbers)} more task lines follow. Call find_commitments again with "
+                    f"start={numbers[-1] + 1} to see them.)")
+        elif self.tasks_more_from and start <= self.tasks_more_from <= end:
+            self.tasks_more_from = None
         return (f"Lines from {start} to {end} where somebody takes on or is given a task:\n{self.lines_text(shown)}{more}",
                 f"lines {start}-{end}: {len(shown)} task lines", new)
 
