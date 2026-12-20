@@ -99,6 +99,21 @@ def unit_choice():
     return unit_fields(choice, typed)
 
 
+METHODS = {
+    "Agent with tools": ("agent", "The model is told how long the meeting is and asks for the lines, searches and dates it "
+                                  "needs with tools."),
+    "Chatbot baseline": ("chatbot", "The whole transcript is in the prompt and the model answers directly."),
+}
+
+
+def method_choice():
+    """How the minutes are made: by the agent, or by the chatbot baseline."""
+    label = st.selectbox("Method", list(METHODS), key="method")
+    method, note = METHODS[label]
+    st.caption(note)
+    return method
+
+
 def sidebar():
     """Two cards: the files, and the details of the minutes. The button that starts the run is under them."""
     with st.sidebar:
@@ -111,6 +126,7 @@ def sidebar():
             step("Minutes details")
             attendance = attendance_rows(calendar, transcript)
             fields = minutes_header(st.session_state.get("calendar_extra"), unit_choice())
-            minutes_note(transcript, MINUTES_DEFAULTS["num_ctx"])
+            method = method_choice()
+            minutes_note(transcript, MINUTES_DEFAULTS["num_ctx"], method)
         generate = st.button(FILL_BUTTON, type="primary", width="stretch", disabled=transcript is None)
-    return dict(MINUTES_DEFAULTS, transcript=transcript, minutes=fields, attendance=attendance, generate=generate)
+    return dict(MINUTES_DEFAULTS, transcript=transcript, minutes=fields, attendance=attendance, method=method, generate=generate)

@@ -10,7 +10,8 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from minutes.build import WINDOW_OVERLAP, WINDOW_SIZE, build_minutes, window_ranges
+from minutes.agent import describe
+from minutes.build import build_minutes, count_parts
 from minutes.document import (
     APOLOGY_ROWS,
     ATTENDEE_ROWS,
@@ -29,7 +30,6 @@ from minutes.document import (
     short_date,
     sync_date,
 )
-from model.llm import needs_parts
 from tools.people import faculty_people
 from ui.theme import loading, logo_uri, minutes_empty
 
@@ -281,13 +281,13 @@ def minutes_header(calendar, unit=None):
             "location": calendar.get("location", "")}
 
 
-def minutes_note(transcript, num_ctx):
+def minutes_note(transcript, num_ctx, method="agent"):
     if transcript is None:
         return
-    n_lines = len(transcript["utterances"])
-    if needs_parts(n_lines, num_ctx):
-        st.caption(f"Too long for one prompt at {num_ctx} tokens: the minutes are written from "
-                   f"{len(window_ranges(n_lines, WINDOW_SIZE, WINDOW_OVERLAP))} parts, one model call each.")
+    parts = count_parts(len(transcript["utterances"]), num_ctx, method)
+    if parts > 1:
+        who = "an agent run" if method == "agent" else "a model call"
+        st.caption(f"Too long for one prompt at {num_ctx} tokens: the minutes are written from {parts} parts, {who} each.")
 
 
 def generate_minutes(choices):
@@ -307,7 +307,7 @@ def generate_minutes(choices):
         result = build_minutes(
             choices["transcript"], fields=fields, attendance=choices["attendance"], num_ctx=choices["num_ctx"],
             tail_pass=choices["tail_pass"], progress=on_progress,
-            style=choices.get("style", True), live=on_live)
+            style=choices.get("style", True), live=on_live, method=choices.get("method", "agent"))
         st.session_state["minutes_result"] = {"result": result, "run": time.time_ns(), "passage": choices["transcript"]["passage_id"]}
     except Exception as exc:
         st.session_state["minutes_result"] = {"error": f"{type(exc).__name__}: {exc}"}
@@ -315,6 +315,26 @@ def generate_minutes(choices):
     note.empty()
     bar.empty()
     picture.empty()
+
+
+def agent_steps(result):
+    """What the agent did, step by step: which tool it asked for, with which arguments, and what came back."""
+    trace = result.get("trace") or {}
+    if trace.get("method") != "agent" or not trace.get("parts"):
+        return
+    out = []
+    for part in trace["parts"]:
+        a, b = part["lines"]
+        out.append(f"Part {part['part']} (lines {a}-{b}): read {part['read']} of {part['of']} lines, "
+                   f"{part['model_calls']} model calls, ended because {part['stopped']}.")
+        for i, step in enumerate(part["steps"], 1):
+            call = describe(step) if step["tool"] != "(program)" else "(program)"
+            mark = "" if step["ok"] else "  [not run]"
+            text = "  [call written as text]" if step.get("from_text") else ""
+            out.append(f"  {i:>2}. {call}  ->  {step['summary']}{mark}{text}")
+        out.append("")
+    with st.expander("What the agent did"):
+        st.code("\n".join(out).rstrip(), language=None)
 
 
 def show_minutes(res):
@@ -334,3 +354,4 @@ def show_minutes(res):
     with st.container(key="mn_download"):
         download_button("Download Word", file_builder(minutes, state, gate), lambda: minutes_docx_bytes(edited),
                         f"{stem}.docx", DOCX_TYPE, icon=":material/download:")
+    agent_steps(res["result"])
