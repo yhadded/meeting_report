@@ -223,7 +223,8 @@ class Toolbox:
     def __init__(self, utterances, first, last, labels=None, info=None, budget=10**9):
         self.utterances, self.first, self.last = utterances, first, last
         self.labels, self.info, self.budget = labels or {}, info or {}, budget
-        self.schemas = schemas()
+        # a tool that cannot work is not offered: without the date of the meeting there is no resolve_date
+        self.schemas = [s for s in schemas() if s["function"]["name"] != "resolve_date" or self.info.get("date_iso")]
         self.seen = set()          # numbers of the lines given to the model so far
         self.facts = []            # answers of resolve_date, to carry into the writing
         self.tasks = set()         # numbers of the lines find_commitments found

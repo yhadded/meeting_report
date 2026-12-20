@@ -42,6 +42,8 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
                                                        part=part)},
     ]
     where = f"part {number} of {total}: " if total > 1 else ""
+    if not any(s["function"]["name"] == "resolve_date" for s in toolbox.schemas):
+        messages[0]["content"] += " The date of this meeting is not known, so resolve_date is not offered: write dates as they were said."
 
     latest = [""]       # the tool the model last asked for, for the waiting label
     max_steps = 10 + 2 * math.ceil(count / MAX_READ)

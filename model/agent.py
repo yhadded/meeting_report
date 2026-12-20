@@ -14,7 +14,7 @@ from model import llm
 
 NUDGES = 1       # times the loop may send the model back to work when it says it is done too early
 IDLE_LIMIT = 3   # replies in a row whose tool calls bring nothing new: the model is going round in circles
-REPLY_TOKENS = 300  # the most the model may write in one reply: a tool call is about 30 tokens, so more is prose, and prose is slow
+REPLY_TOKENS = 200  # the most the model may write in one reply: a tool call is about 30 tokens, so more is prose, and prose is slow
 IDLE_DONE = 2    # the same, when the toolbox has given everything it can: more calls can only repeat
 
 
@@ -89,10 +89,19 @@ def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=No
             messages.append({"role": "user", "content": nudge})
             continue
         brought_something = False
-        for k, (name, arguments, was_text) in enumerate(calls):
+        asked, content = set(), (message.content or "").strip()
+        for name, arguments, was_text in calls:
+            key = (name, json.dumps(arguments, sort_keys=True, default=str))
+            if key in asked:      # the same call again in one reply: a model that repeats itself, run once
+                messages.append({"role": "tool", "tool_name": name, "content": "Same call as one above in this reply: not run again."})
+                continue
+            asked.add(key)
             text, record = toolbox.call(name, arguments)
             record["from_text"] = was_text
-            record["seconds"], record["tokens"] = (took, written) if k == 0 else (None, None)
+            first = len(asked) == 1
+            record["seconds"], record["tokens"] = (took, written) if first else (None, None)
+            if first and (written or 0) >= REPLY_TOKENS // 2 and content:
+                record["text"] = content[:160]       # what a long reply held, to see why it was long
             steps.append(record)
             messages.append({"role": "tool", "tool_name": name, "content": text})
             brought_something = brought_something or record["new"]

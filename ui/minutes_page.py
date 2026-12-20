@@ -338,6 +338,8 @@ def agent_steps(result):
             mark = "" if step["ok"] else "  [not run]"
             text = "  [call written as text]" if step.get("from_text") else ""
             out.append(f"  {i:>2}. {call}  ->  {step['summary']}{mark}{text}{spent(step.get('seconds'), step.get('tokens'), '  [model: {}]')}")
+            if step.get("text"):
+                out.append(f"        the reply also held: {step['text']!r}")
         out.append("")
     with st.expander("What the agent did"):
         st.code("\n".join(out).rstrip(), language=None)
