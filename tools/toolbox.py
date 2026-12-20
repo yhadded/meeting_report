@@ -42,10 +42,9 @@ TOOLS = {
                  "end": ("integer", "last line to look in (default: the last line)", False)},
     },
     "resolve_date": {
-        "does": "Turn a date said in the meeting without a month ('next Friday', 'tomorrow', 'in two weeks', 'end of the "
-                "month') into the real date, counted from the date of the meeting. A date said with its day and month needs "
-                "no call.",
-        "args": {"phrase": ("string", "the date as it was said", True)},
+        "does": "Turn a date phrase that was said in the meeting, without a month (a weekday, for example), into the real "
+                "date, counted from the date of the meeting. A date said with its day and month needs no call.",
+        "args": {"phrase": ("string", "the date phrase exactly as it was said in the meeting", True)},
     },
 }
 
@@ -114,6 +113,13 @@ def spoken_numbers(text):
     """A day said in words next to a month becomes digits: 'thirty first of january' -> '31 of january'."""
     text = re.sub(rf"\b({ORDINAL_WORDS}) (?=(?:of )?(?:{MONTH_WORDS})\b)", lambda m: f"{ordinal_number(m.group(1))} ", text)
     return re.sub(rf"\b({MONTH_WORDS}) ({ORDINAL_WORDS})\b", lambda m: f"{m.group(1)} {ordinal_number(m.group(2))}", text)
+
+
+def phrase_key(text):
+    """A date phrase or a line of the meeting, so that 'the fifteenth of January' and '15 January' are the same words."""
+    text = spoken_numbers(re.sub(r"[^a-z0-9 ]", " ", text.lower()))
+    text = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", text)
+    return " ".join(w for w in text.split() if w not in ("the", "on", "by", "before", "until", "till", "at", "of", "coming", "upcoming"))
 
 
 def month_end(month_number, today):
@@ -426,6 +432,10 @@ class Toolbox:
                 f"lines {start}-{end}: {len(shown)} task lines", new)
 
     def tool_resolve_date(self, phrase):
+        said = f" {phrase_key(phrase)} "
+        if said.strip() and not any(said in f" {phrase_key(u['text'])} " for u in self.utterances[self.first - 1:self.last]):
+            raise ToolError(f"'{phrase}' was not said in this part of the meeting. Look up only the date phrases that were "
+                            f"said, exactly as they were said.")
         if not self.info.get("date_iso"):
             raise ToolError("the date of the meeting is not known, so a date counted from it cannot be worked out. "
                             "Write the date as it was said.")

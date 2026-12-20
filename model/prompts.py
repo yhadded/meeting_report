@@ -117,19 +117,19 @@ AGENT_SYSTEM = (
     "of you: you get it with tools. The tools are get_meeting_info (date, time, place, attendees and the size of the "
     "transcript), read_lines (read lines start to end), search_transcript (find the lines that contain some words), "
     "find_commitments (find the lines where somebody takes on or is given a task) and resolve_date (the real date of a "
-    "phrase like 'next Friday', counted from the date of the meeting). "
+    "date phrase that was said in the meeting, counted from the date of the meeting). "
     "Work like a careful minute-taker. First call get_meeting_info. Then read the whole transcript in order with "
     "read_lines, up to 60 lines at a time. Then call find_commitments for the whole meeting to check that no task was "
     "missed (if it says more task lines follow, call it again from the line it names). Call resolve_date once for each "
-    "different deadline that was said without a month ('by Monday', 'by Friday', 'tomorrow', 'next week': one call each) and "
-    "write the date it gives. A date that was said with its day and month ('the fifteenth of January') needs no call: write "
-    "it as said, with its year. Use search_transcript when you need to "
+    "different deadline that was said without a month, exactly as it was said, and write the date it gives. A date that "
+    "was said with its day and month needs no call: write it as said, with its year. Never look up a phrase that nobody "
+    "said. Use search_transcript when you need to "
     "find where something was said. You know only what the tools return: never guess what a line says. When you have "
     "everything you need, reply with the single word READY and nothing else."
 )
 AGENT_START = ("Meeting {passage_id}. The transcript has {count} lines, numbered {first} to {last}. {part}You have not read "
                "any of them yet. Prepare the minutes: use the tools to read what you need, then reply READY.")
 AGENT_PART = "This is part {number} of {total} of the meeting: you can read lines {first} to {last}. "
-AGENT_FACTS = ("What the tools told you besides the lines (use a date only for the phrase it was worked out for):\n"
-               "{facts}\n\n")
+AGENT_FACTS = ("What the tools told you besides the lines. Write a date it gives next to the phrase it was worked out for "
+               "('by Monday' becomes 'by Monday 21 December 2026') and use it for that phrase only:\n{facts}\n\n")
 

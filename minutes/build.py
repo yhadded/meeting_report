@@ -206,6 +206,7 @@ NO_ACTIONS = "No action items were identified in the transcript."
 SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)   # Ollama refused the length limits in the schema
 PERSON_DOES = re.compile(r"^((?:[A-Z][a-z]+ )*[A-Z][a-z]+) (?:to|will|presented|suggested|proposed|asked|reported|raised|noted|"
                          r"said|agreed|confirmed|volunteered|offered|explained)\b")   # 'Rose to send ...', 'Rose suggested ...'
+FIRST_PERSON = re.compile(r"\bI(?:'ll| will| can| shall|'m going to| am going to)\b")
 TITLES = {"dr", "prof", "professor", "mr", "mrs", "ms", "miss"}
 GROUP_SUBJECT = re.compile(r"^(?:each|every|all|both|everyone|everybody|anyone|members?|the (?:members|group|team|department))\b", re.I)
 LIVE_INTERVAL = 0.25  # seconds between two pictures of the live view
@@ -281,6 +282,26 @@ class Cleaner:
             return None
         return {"text": text, "ids": good}
 
+    def fix_owner(self, text, ids, owner):
+        """'Grace Liu to put the deadlines in the calendar', when the lines it cites are Lena saying 'I'll put them in the
+        calendar': the person who said 'I'll ...' in the cited lines is the owner. Only changed when that is clear: one person
+        says 'I'll' in the lines, the named person is not mentioned or speaking in them. Returns (text, owner)."""
+        found = PERSON_DOES.match(text)
+        named = self.letter_of(found.group(1)) if found else None
+        promised = {self.utterances[self.index[i]]["speaker"] for i in ids if FIRST_PERSON.search(self.by_id[i])}
+        if named is None or len(promised) != 1:
+            return text, owner
+        (speaker,) = promised
+        if speaker == named or speaker not in self.speakers:
+            return text, owner
+        cited = " ".join(self.by_id[i] for i in ids).lower()
+        speaking = {self.utterances[self.index[i]]["speaker"] for i in ids}
+        words = re.findall(r"[a-z]{3,}", self.display(named).lower())
+        if named in speaking or any(re.search(rf"\b{w}\b", cited) for w in words):
+            return text, owner
+        shown = self.display(speaker)
+        return shown + text[len(found.group(1)):], shown
+
     def letter_of(self, name):
         wanted = clean_text(re.split(r"[,(]", name)[0]).lower()
         if not wanted:
@@ -352,7 +373,8 @@ class Cleaner:
         for item in data["actions"][:MAX_ACTIONS]:
             kept = self.bullet(item, shown, need_commit=True, reach=REACH["action"])
             if kept:
-                kept["text"] = self.owner_note(item.get("owner"), kept["text"])
+                kept["text"], owner = self.fix_owner(kept["text"], kept["ids"], item.get("owner"))
+                kept["text"] = self.owner_note(owner, kept["text"])
                 actions.append(kept)
         return {"opening": edges["opening"], "topics": topics, "actions": actions, "closing": edges["closing"]}
 
