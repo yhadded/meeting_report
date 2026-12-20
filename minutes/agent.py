@@ -59,5 +59,5 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
     run = run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps=max_steps, check=toolbox.unread_message,
                     on_step=on_step, on_wait=on_wait)
     trace = {"part": number, "lines": [first, last], "read": len(toolbox.seen), "of": count, "model_calls": run["model_calls"],
-             "seconds": run["seconds"], "stopped": run["stopped"], "steps": run["steps"]}
+             "seconds": run["seconds"], "tokens": run["tokens"], "stopped": run["stopped"], "steps": run["steps"]}
     return toolbox, run, trace

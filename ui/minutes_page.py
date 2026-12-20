@@ -317,9 +317,10 @@ def generate_minutes(choices):
     picture.empty()
 
 
-def took(seconds, text=", {} in total"):
-    """', 212 s in total' / '  [model: 31 s]': the time the model took, as measured, or '' when it was not measured."""
-    return text.format(f"{round(seconds)} s") if seconds is not None else ""
+def spent(seconds, tokens, text):
+    """What the model call took, as measured: 'text' with {} for '31 s, 42 tokens written'. '' when it was not measured."""
+    parts = ([f"{round(seconds)} s"] if seconds is not None else []) + ([f"{tokens} tokens written"] if tokens else [])
+    return text.format(", ".join(parts)) if parts else ""
 
 
 def agent_steps(result):
@@ -331,12 +332,12 @@ def agent_steps(result):
     for part in trace["parts"]:
         a, b = part["lines"]
         out.append(f"Part {part['part']} (lines {a}-{b}): read {part['read']} of {part['of']} lines, "
-                   f"{part['model_calls']} model calls{took(part.get('seconds'))}, ended because {part['stopped']}.")
+                   f"{part['model_calls']} model calls{spent(part.get('seconds'), part.get('tokens'), ', {} in all')}, ended because {part['stopped']}.")
         for i, step in enumerate(part["steps"], 1):
             call = describe(step) if step["tool"] != "(program)" else "(program)"
             mark = "" if step["ok"] else "  [not run]"
             text = "  [call written as text]" if step.get("from_text") else ""
-            out.append(f"  {i:>2}. {call}  ->  {step['summary']}{mark}{text}{took(step.get('seconds'), '  [model: {}]')}")
+            out.append(f"  {i:>2}. {call}  ->  {step['summary']}{mark}{text}{spent(step.get('seconds'), step.get('tokens'), '  [model: {}]')}")
         out.append("")
     with st.expander("What the agent did"):
         st.code("\n".join(out).rstrip(), language=None)
