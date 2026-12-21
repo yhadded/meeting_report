@@ -1,10 +1,9 @@
-"""Talking to the model: one call to Ollama, the same call streamed, and whether a meeting fits one prompt."""
+"""Talking to the model through Ollama, with normal and streamed responses."""
 import ollama
 
 from config import KEEP_ALIVE, MODEL
 
 EMPTY_NUDGE = "Your last reply was empty. Write your answer for the customer now."
-RESERVE = 1500
 MAX_EMPTY_RETRIES = 2
 
 
