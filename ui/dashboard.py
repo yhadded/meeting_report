@@ -100,17 +100,30 @@ def unit_choice():
 
 
 METHODS = {
-    "Agent with tools": ("agent", "The model is told how long the meeting is and asks for the lines, searches and dates it "
-                                  "needs with tools."),
-    "Chatbot baseline": ("chatbot", "The whole transcript is in the prompt and the model answers directly."),
+    "Agent with tools": "agent",
+    "Chatbot baseline": "chatbot",
 }
 
 
 def method_choice():
-    """How the minutes are made: by the agent, or by the chatbot baseline."""
+    """Choose the evidence-gathering workflow used before the minutes are written."""
     label = st.selectbox("Method", list(METHODS), key="method")
-    method, note = METHODS[label]
-    st.caption(note)
+    method = METHODS[label]
+
+    if method == "agent":
+        st.markdown(
+            "**Agent workflow** · recommended\n\n"
+            "1. **Investigate:** the agent reads the transcript in chunks and searches for relevant details.\n"
+            "2. **Check:** it scans for tasks and possible decisions, and resolves relative deadlines when the meeting date is known.\n"
+            "3. **Write:** the minutes writer turns the gathered evidence into the Word template. Each bullet is checked against transcript lines."
+        )
+        st.caption("The agent gathers evidence; the minutes writer creates the document. This is one combined workflow, not two separate outputs.")
+    else:
+        st.markdown(
+            "**Chatbot baseline**\n\n"
+            "The transcript is placed directly in the writing prompt. The model writes the minutes without the agent's investigation and tool-use stage."
+        )
+        st.caption("Use this option as a comparison with the agent workflow. Both methods produce the same editable minutes template.")
     return method
 
 
