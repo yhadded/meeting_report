@@ -76,6 +76,7 @@ ACTION_COMMIT = re.compile(
     r"everybody (?:should|needs? to|has to|must)|each (?:person|member|of us) (?:should|needs? to|must)|"
     r"all of us (?:should|need to|have to|must)|we all need to|the team (?:will|should|needs? to)|"
     r"the group (?:will|should|needs? to)|your (?:task|action) is to)\b|"
+    r"\b(?:industrial design|user interface)\b.{0,60}\b(?:concept|design|prepare|develop|create|investigate|research|monitor|watch)\b|"
     r"\b(?:was|were|is|are) (?:asked|assigned|tasked|requested|instructed|expected) to\b|"
     r"\b(?:was|were) to\s+\w+\b|"
     r"(?-i:\b(?!(?:The|This|That|A|An|Our|My|Your|We|It|There|He|She|They|Someone|Everyone)\b)"
