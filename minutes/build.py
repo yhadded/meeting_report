@@ -12,7 +12,7 @@ from minutes.document import (
     blank_header,
     clean_text,
 )
-from model.llm import ask_model_stream
+from model.llm import ask_model, ask_model_stream
 from model.prompts import (
     AGENT_FACTS,
     MAX_ACTIONS,
@@ -67,6 +67,30 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
         ranges.pop()
         ranges[-1] = (ranges[-1][0], n_lines)
     return ranges
+
+
+ACTION_STOP = {
+    "the", "an", "to", "of", "and", "or", "will", "is", "be", "for", "in", "on", "by", "that",
+    "this", "it", "with", "as", "at", "owner", "not", "stated", "all", "from", "speaker",
+}
+
+
+def task_words(text):
+    return {stem(w) for w in bullet_words(text) if len(w) > 1 and w not in ACTION_STOP}
+
+
+def task_is_covered(task, ids, kept):
+    words = task_words(task)
+    if not words:
+        return False
+    nearby = []
+    for other in kept:
+        other_ids = set(LINE_ID.findall(other))
+        if not other_ids or ids & other_ids:
+            nearby.append(task_words(other))
+    if any(len(words & other) / len(words) >= 0.6 for other in nearby):
+        return True
+    return bool(nearby) and len(words) >= 4 and len(words & set().union(*nearby)) / len(words) >= 0.75
 
 
 # ----------------------------------------------------------------------------------------------------------------------
