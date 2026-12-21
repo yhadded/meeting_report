@@ -67,7 +67,10 @@ DECISION_SIGNAL = re.compile(
 ACTION_COMMIT = re.compile(
     r"\b(?:i'?ll|i will|i'?m (?:gonna|going to)|i am going to|i can(?!'?t|not)|let me|you'?ll|you will|"
     r"you each|each of you|you (?:need|have) to|can you|could you|would you|please|"
-    r"if (?:everyone|you) could|make sure)\b",
+    r"if (?:everyone|you) could|make sure)\b|"
+    r"\b(?:was|were|is|are) (?:asked|assigned|tasked|requested|instructed|expected) to\b|"
+    r"\b(?:was|were) to\s+\w+\b|"
+    r"\b[A-Z][a-z]+(?:[-'][A-Za-z]+)?(?:\s+[A-Z][a-z]+)?\s+will\s+\w+\b",
     re.IGNORECASE,
 )
 
