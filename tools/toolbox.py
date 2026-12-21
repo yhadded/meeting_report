@@ -366,6 +366,8 @@ class Toolbox:
         return "\n".join(line_text(self.utterances[n - 1], self.labels) for n in numbers)
 
     def clamp(self, start, end):
+        if end < start:
+            raise ToolError("'end' must not be smaller than 'start'.")
         if start > self.last or end < self.first:
             raise ToolError(f"you can read lines {self.first} to {self.last} of this meeting. "
                             f"Lines {start} to {end} are not in it.")
