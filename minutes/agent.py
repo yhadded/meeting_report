@@ -54,10 +54,17 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
             program_steps.append(record)
             if progress:
                 progress(len(toolbox.seen), count, f"Preparing transcript evidence ({where.strip()})")
-        for name in ("find_commitments", "find_decisions"):
-            _, record = toolbox.call(name, {"start": first, "end": last})
-            record.update(seconds=0, tokens=0, source="program")
-            program_steps.append(record)
+        for name, pending_attr in (("find_commitments", "tasks_more_from"),
+                                   ("find_decisions", "decisions_more_from")):
+            scan_start = first
+            while scan_start <= last:
+                _, record = toolbox.call(name, {"start": scan_start, "end": last})
+                record.update(seconds=0, tokens=0, source="program")
+                program_steps.append(record)
+                pending = getattr(toolbox, pending_attr)
+                if not pending or pending <= scan_start:
+                    break
+                scan_start = pending
         program_seconds = round(time.monotonic() - began, 2)
         evidence = toolbox.evidence()
         notes = toolbox.notes()
