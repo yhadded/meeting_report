@@ -287,13 +287,21 @@ def same_topic(first, second):
     return bool(a and b) and len(a & b) / len(a | b) >= SAME_TOPIC
 
 
+def topics_can_merge(first, second):
+    """Do not merge similarly titled agenda items led by different speakers (notably presentations)."""
+    first_lead, second_lead = clean_text(first.get("lead")), clean_text(second.get("lead"))
+    if first_lead and second_lead and first_lead.casefold() != second_lead.casefold():
+        return False
+    return same_topic(first.get("title", ""), second.get("title", ""))
+
+
 def merge_parts(parts):
     """Join the cleaned parts: the opening from the first, the closing from the last, topics that run on are one."""
     merged = {"opening": parts[0]["opening"], "topics": [], "actions": [], "closing": parts[-1]["closing"]}
     for part in parts:
         for topic in part["topics"]:
             last = merged["topics"][-1] if merged["topics"] else None
-            if last and same_topic(last["title"], topic["title"]):
+            if last and topics_can_merge(last, topic):
                 have = [b["text"] for b in last["bullets"]]
                 for bullet in topic["bullets"]:
                     if not is_duplicate(bullet["text"], have, loose=True):
