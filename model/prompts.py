@@ -6,7 +6,7 @@
 
 MAX_TOPICS = 12     # topics one call may return
 MAX_BULLETS = 4     # bullets under one topic
-MAX_ACTIONS = 24
+MAX_ACTIONS = 40
 MAX_EDGE = 2        # bullets for the opening and for the closing
 
 SYSTEM = (
@@ -18,17 +18,27 @@ SYSTEM = (
     f"'Remote control budget', and 1 to {MAX_BULLETS} bullets; at most {MAX_TOPICS} topics. actions: what a speaker "
     "takes on or is given to do after the meeting. Extract every distinct task, including tasks assigned to a named person, "
     "the whole group, or a subset of attendees. Include explicit commitments ('I will send...'), direct requests "
-    "('Please upload...'), and agreed or planned tasks ('Daniel will send...', 'The sign-up sheet was to open...'). "
-    "Create one action per task, even when several tasks appear in one topic. Do not omit a task just because its owner "
-    "or deadline is missing; use owner 'not stated' when necessary. Do not turn general suggestions into actions unless "
-    "someone was asked or agreed to do them. Start each action with the responsible person or group when known, "
-    "like 'Rose to send the slides by Friday'. An empty list if there are none. closing: "
+    "('Please upload...'), collective instructions ('everyone should upload their own files'), role-based assignments "
+    "('Industrial Design to prepare a components concept'), and agreed or planned tasks ('Daniel will send...', "
+    "'the sign-up sheet was to open...'). Treat each distinct deliverable as a separate action, even when one speaker "
+    "lists several tasks in one sentence or the tasks are spread across different topics. Capture both the coordinator's "
+    "shared upload and each participant's own upload when both are requested. Include follow-up work such as summaries, "
+    "questionnaires, monitoring, research and preparation only when the transcript assigns or requests it. Do not omit "
+    "a task just because its owner or deadline is missing; use owner 'not stated' when necessary. Do not turn general "
+    "suggestions into actions unless someone was asked or agreed to do them. Start each action with the responsible person "
+    "or group when known, like 'Rose to send the slides by Friday'. Keep role labels when no person is named. "
+    "An empty list if there are none. closing: "
     "how the meeting ended (thanks, next meeting, adjourned), at most 2 bullets, an empty list if the lines show "
     "nothing of it. "
     "A bullet is formal and neutral, in the third person and the past tense, one or two sentences of at most 35 words "
     "that say what was presented, discussed, agreed or decided, like 'The group agreed to ...', 'Rose presented ...' "
     "or 'It was noted that ...'. Do not quote the speakers and do not write in the first person. A wish or an "
     "opinion is reported as one ('Rose suggested ...'), never as a decision. "
+    "Be careful with proposals that are challenged or left unresolved: do not report them as agreed. "
+    "Separate confirmed decisions from preferences, recommendations, open questions and items to investigate. "
+    "When the group rejects an option or narrows scope, record that outcome and its stated reason only; never invent "
+    "a rationale. Preserve concrete product requirements, numerical limits, brand/identity requirements and rejected "
+    "features in the topic bullets when discussed. Do not silently drop a requirement because it is not a formal vote. "
     "lead: for each topic, the speaker who introduced or presented it, written as the name that starts their lines. "
     "Leave it empty when nobody led the topic or you cannot tell. "
     "line_ids: for each bullet the IDs of 1 to 4 lines it comes from. "
