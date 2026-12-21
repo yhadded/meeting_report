@@ -284,7 +284,7 @@ def minutes_header(calendar, unit=None):
 def minutes_note(transcript, num_ctx):
     if transcript is None:
         return
-    parts = count_parts(len(transcript["utterances"]), num_ctx, method)
+    parts = count_parts(len(transcript["utterances"]), num_ctx)
     if parts > 1:
         st.caption(f"This transcript is handled in {parts} agent investigation parts because of the model context limit ({num_ctx} tokens).")
 
