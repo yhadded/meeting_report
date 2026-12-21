@@ -11,12 +11,13 @@ from calendar import monthrange
 from collections.abc import Mapping
 from datetime import date, timedelta
 
-from tools.text import ACTION_COMMIT, stems
+from tools.text import ACTION_COMMIT, DECISION_SIGNAL, stems
 from tools.transcript import line_text
 
 MAX_READ = 60     # lines one read_lines call returns
 MAX_HITS = 8      # lines one search returns
 MAX_TASKS = 30    # lines find_commitments returns in one call
+MAX_DECISIONS = 30  # candidate lines find_decisions returns in one call
 
 # name -> what the model is told, and its arguments: {name: (type, what it is, required)}
 TOOLS = {
@@ -38,6 +39,14 @@ TOOLS = {
     "find_commitments": {
         "does": "Find the lines where a speaker takes on a task or asks somebody to do one ('I will', 'can you', 'please'). "
                 "Use it on the whole meeting to check that no task was missed. A long list continues in the next call.",
+        "args": {"start": ("integer", "first line to look in (default: the first line)", False),
+                 "end": ("integer", "last line to look in (default: the last line)", False)},
+    },
+    "find_decisions": {
+        "does": "Find candidate lines where a decision may have been made: for example, something was agreed, decided, "
+                "approved, rejected, selected, confirmed or postponed. These are candidates, not guaranteed decisions; "
+                "read the surrounding lines and include only decisions the meeting actually made. A long list continues "
+                "in the next call.",
         "args": {"start": ("integer", "first line to look in (default: the first line)", False),
                  "end": ("integer", "last line to look in (default: the last line)", False)},
     },
@@ -230,6 +239,9 @@ class Toolbox:
         self.tasks = set()         # numbers of the lines find_commitments found
         self.tasks_more_from = None   # find_commitments was cut off: the line from which it has not looked
         self.looked = set()        # numbers of the lines find_commitments has looked at
+        self.decisions = set()     # numbers of candidate decision lines returned to the agent
+        self.decisions_more_from = None
+        self.looked_decisions = set()  # numbers of the lines find_decisions has checked
         self.looked_up = set()     # one-time tools already called
 
     # -- the request, checked and run --------------------------------------------------------------------------------
@@ -246,7 +258,7 @@ class Toolbox:
             text = summary = f"error: {exc}"
         entry["summary"] = summary
         if entry["ok"] and not entry["new"] and self.complete():
-            text += "\n(Nothing new: you have read every line and looked for the tasks. If you have what you need, reply READY.)"
+            text += "\n(Nothing new: you have read every line and checked for tasks and decisions. If you have what you need, reply READY.)"
         return text, entry
 
     def check(self, name, arguments):
@@ -283,7 +295,10 @@ class Toolbox:
     def complete(self):
         """Everything the tools can give has been given: every line that fits was read and the task lines were looked for
         in the whole part. What is asked after this brings nothing new."""
-        return (not self.unread() or self.room() <= 0) and all(n in self.looked for n in range(self.first, self.last + 1))
+        lines = range(self.first, self.last + 1)
+        return ((not self.unread() or self.room() <= 0)
+                and all(n in self.looked for n in lines)
+                and all(n in self.looked_decisions for n in lines))
 
     def unread(self):
         """The line numbers not given to the model yet, as [(first, last)] ranges."""
@@ -300,12 +315,21 @@ class Toolbox:
     def unread_message(self):
         """What to tell the model when it says it is done but has not read everything, or None."""
         ranges = self.unread()
-        if not ranges or self.room() <= 0:
-            return None
-        shown = ", ".join(f"{a}-{b}" if a != b else str(a) for a, b in ranges[:6]) + (" ..." if len(ranges) > 6 else "")
-        count = sum(b - a + 1 for a, b in ranges)
-        return (f"You have not read lines {shown} ({count} lines). The minutes must cover the whole meeting: read them "
-                f"with read_lines, then reply READY.")
+        if ranges and self.room() > 0:
+            shown = ", ".join(f"{a}-{b}" if a != b else str(a) for a, b in ranges[:6]) + (" ..." if len(ranges) > 6 else "")
+            count = sum(b - a + 1 for a, b in ranges)
+            return (f"You have not read lines {shown} ({count} lines). The minutes must cover the whole meeting: read them "
+                    f"with read_lines, then reply READY.")
+        for checked, tool, label in ((self.looked, "find_commitments", "tasks"),
+                                     (self.looked_decisions, "find_decisions", "decisions")):
+            missing = next((n for n in range(self.first, self.last + 1) if n not in checked), None)
+            if missing is not None:
+                end = missing
+                while end < self.last and end + 1 not in checked:
+                    end += 1
+                return (f"You have not checked lines {missing}-{end} for {label}. Call {tool} with "
+                        f"start={missing}, end={end}, then reply READY.")
+        return None
 
     def evidence(self):
         """The lines the model was given, in order, with '...' where lines were not given."""
@@ -318,14 +342,18 @@ class Toolbox:
         return "\n".join(out)
 
     def notes(self):
-        """What the tools told the model besides lines, for the writing: the dates it worked out and the task lines."""
+        """Resolved dates, task lines and candidate decision lines for the minutes writer."""
         lines = list(self.facts)
         if self.tasks:
             ids = ", ".join(f"L{n:04d}" for n in sorted(self.tasks))
-            lines.append(f"Lines where somebody takes on or is given a task: {ids}. Almost every one of them is an action: "
-                         f"make sure each real task is in 'actions'.")
+            lines.append(f"Lines where somebody takes on or is given a task: {ids}. Review them and include every real task in 'actions'.")
             if self.tasks_more_from:
-                lines.append(f"That list is not complete: the lines from {self.tasks_more_from} on were not checked.")
+                lines.append(f"That task list is incomplete: lines from {self.tasks_more_from} onward were not checked.")
+        if self.decisions:
+            ids = ", ".join(f"L{n:04d}" for n in sorted(self.decisions))
+            lines.append(f"Candidate decision lines: {ids}. Review context and include only decisions actually made, not suggestions.")
+            if self.decisions_more_from:
+                lines.append(f"That decision-candidate list is incomplete: lines from {self.decisions_more_from} onward were not checked.")
         return lines
 
     def give(self, numbers):
@@ -431,6 +459,30 @@ class Toolbox:
             self.tasks_more_from = None
         return (f"Lines from {start} to {end} where somebody takes on or is given a task:\n{self.lines_text(shown)}{more}",
                 f"lines {start}-{end}: {len(shown)} task lines", new)
+
+    def tool_find_decisions(self, start=None, end=None):
+        start, end = self.clamp(start or self.first, end or self.last)
+        found = [n for n in range(start, end + 1)
+                 if DECISION_SIGNAL.search(self.utterances[n - 1]["text"])]
+        self.looked_decisions.update(range(start, end + 1))
+        if not found:
+            return f"No candidate decision line from {start} to {end}.", f"lines {start}-{end}: no decision candidates", False
+        numbers = found[:MAX_DECISIONS]
+        self.give(numbers)
+        shown = [n for n in numbers if n in self.seen]
+        new = bool(set(shown) - self.decisions)
+        self.decisions.update(shown)
+        more = ""
+        if len(found) > len(numbers):
+            self.decisions_more_from = numbers[-1] + 1
+            self.looked_decisions.difference_update(range(numbers[-1] + 1, end + 1))
+            more = (f"\n({len(found) - len(numbers)} more candidate decision lines follow. Call find_decisions again "
+                    f"with start={numbers[-1] + 1} to see them.)")
+        elif self.decisions_more_from and start <= self.decisions_more_from <= end:
+            self.decisions_more_from = None
+        return (f"Candidate decision lines from {start} to {end} (check context before treating them as decisions):"
+                f"\n{self.lines_text(shown)}{more}",
+                f"lines {start}-{end}: {len(shown)} decision candidates", new)
 
     def tool_resolve_date(self, phrase):
         said = f" {phrase_key(phrase)} "
