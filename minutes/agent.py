@@ -3,6 +3,7 @@
 The prompt tells it only how many lines there are and who spoke. It decides what to read, search or look up, asks for it
 with tool calls, and gets the answers back, until it says READY. What it was given is what the minutes are written from."""
 import math
+import time
 
 from model.agent import run_agent
 from model.llm import RESERVE, TOKENS_PER_LINE
@@ -36,12 +37,48 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
     count = last - first + 1
     toolbox = Toolbox(utterances, first, last, labels, info, line_budget(num_ctx))
     part = AGENT_PART.format(number=number, total=total, first=first, last=last) if total > 1 else ""
+    where = f"part {number} of {total}: " if total > 1 else ""
+    program_steps, program_seconds = [], 0.0
+
+    # When the full part fits the model context, run the deterministic evidence tools
+    # directly. This avoids spending one Ollama round-trip per 60-line read.
+    if count <= toolbox.budget:
+        began = time.monotonic()
+        info_text, info_record = toolbox.call("get_meeting_info", {})
+        info_record.update(seconds=0, tokens=0, source="program")
+        program_steps.append(info_record)
+        for chunk_start in range(first, last + 1, MAX_READ):
+            chunk_end = min(chunk_start + MAX_READ - 1, last)
+            _, record = toolbox.call("read_lines", {"start": chunk_start, "end": chunk_end})
+            record.update(seconds=0, tokens=0, source="program")
+            program_steps.append(record)
+            if progress:
+                progress(len(toolbox.seen), count, f"Preparing transcript evidence ({where.strip()})")
+        for name in ("find_commitments", "find_decisions"):
+            _, record = toolbox.call(name, {"start": first, "end": last})
+            record.update(seconds=0, tokens=0, source="program")
+            program_steps.append(record)
+        program_seconds = round(time.monotonic() - began, 2)
+        evidence = toolbox.evidence()
+        notes = toolbox.notes()
+        preloaded = (
+            f"PRELOADED EVIDENCE for meeting {passage['passage_id']} (lines {first}-{last}, {count} lines). "
+            "The program has already retrieved the meeting information, read every transcript line in order, "
+            "and checked the full part for task and decision candidates. Do not repeat get_meeting_info, "
+            "read_lines, find_commitments, or find_decisions. Use only the evidence below. "
+            "Resolve a date phrase only when needed; use search_transcript only if you need to locate context. "
+            "When finished, reply READY.\n\nMEETING INFORMATION\n" + info_text +
+            "\n\nCOMPLETE TRANSCRIPT EVIDENCE\n" + evidence +
+            "\n\nTASK AND DECISION CANDIDATES\n" + ("\n".join(notes) if notes else "No candidate notes.")
+        )
+        user_message = preloaded
+    else:
+        user_message = AGENT_START.format(passage_id=passage["passage_id"], count=count, first=first, last=last,
+                                          part=part)
     messages = [
         {"role": "system", "content": AGENT_SYSTEM + legend},
-        {"role": "user", "content": AGENT_START.format(passage_id=passage["passage_id"], count=count, first=first, last=last,
-                                                       part=part)},
+        {"role": "user", "content": user_message},
     ]
-    where = f"part {number} of {total}: " if total > 1 else ""
     if not any(s["function"]["name"] == "resolve_date" for s in toolbox.schemas):
         messages[0]["content"] += " The date of this meeting is not known, so resolve_date is not offered: write dates as they were said."
 
@@ -61,5 +98,6 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
     run = run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps=max_steps, check=toolbox.unread_message,
                     on_step=on_step, on_wait=on_wait)
     trace = {"part": number, "lines": [first, last], "read": len(toolbox.seen), "of": count, "model_calls": run["model_calls"],
-             "seconds": run["seconds"], "tokens": run["tokens"], "stopped": run["stopped"], "steps": run["steps"]}
+             "seconds": run["seconds"], "program_seconds": program_seconds, "tokens": run["tokens"],
+             "stopped": run["stopped"], "steps": program_steps + run["steps"]}
     return toolbox, run, trace
