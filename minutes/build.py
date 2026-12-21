@@ -1,6 +1,7 @@
 """Investigate a meeting with the agent, write evidence-based minutes, and check the result."""
 import json
 import re
+import time
 from datetime import date
 
 from minutes.agent import investigate, line_budget
@@ -350,8 +351,6 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
     for number, (start, end) in enumerate(ranges, 1):
         toolbox, run, record = investigate(passage, start, end, number, len(ranges), labels, legend, info, num_ctx,
                                            temperature, seed, progress)
-        if trace is not None:
-            trace["parts"].append(record)
         if not toolbox.seen:
             raise ValueError("The agent did not read any transcript lines. Check that the model supports tool calling in your Ollama version, then try again.")
         first, last = utterances[start]["line_id"], utterances[end - 1]["line_id"]
@@ -360,8 +359,13 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
                      f"Writing part {number} of {len(ranges)}")
         notes = toolbox.notes()
         facts = AGENT_FACTS.format(facts="\n".join(f"- {n}" for n in notes)) if notes else ""
+        writer_started = time.monotonic()
         data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
                           style, live, facts)
+        record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
+        record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
+        if trace is not None:
+            trace["parts"].append(record)
         shown = {utterances[n - 1]["line_id"] for n in toolbox.seen}
         parts.append({"data": data, "shown": shown, "first": number == 1, "last": number == len(ranges)})
     return parts
