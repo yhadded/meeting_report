@@ -103,9 +103,9 @@ def unit_choice():
 def workflow_note():
     """Explain the single workflow used by this app."""
     st.markdown(
-        "**Agent with tools**\\n\\n"
-        "1. **Investigate:** the agent reads the transcript in chunks and searches for relevant details.\\n"
-        "2. **Check:** it scans for tasks and possible decisions, and resolves relative deadlines when the meeting date is known.\\n"
+        "**Agent with tools**\n\n"
+        "1. **Investigate:** the agent reads the transcript in chunks and searches for relevant details.\n"
+        "2. **Check:** it scans for tasks and possible decisions, and resolves relative deadlines when the meeting date is known.\n"
         "3. **Write:** the minutes writer turns the gathered evidence into the editable Word template. Each bullet is checked against transcript lines."
     )
     st.caption("The agent gathers evidence; the minutes writer creates the document. This is one combined workflow.")
