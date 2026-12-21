@@ -60,7 +60,7 @@ DECISION_SIGNAL = re.compile(
     r"\b(?:agreed|decided|approved|rejected|selected|chose|chosen|confirmed|postponed|deferred|voted|resolved|"
     r"adopted|accepted|declined|ratified|authorized|authorised)\b|"
     r"\b(?:the decision (?:was|is)|it was agreed|it was decided|consensus (?:was|is)|"
-    r"we(?:'ll| will) go with|we(?:'ll| will) proceed with|go ahead with)\\b",
+    r"we(?:'ll| will) go with|we(?:'ll| will) proceed with|go ahead with)\b",
     re.IGNORECASE,
 )
 
