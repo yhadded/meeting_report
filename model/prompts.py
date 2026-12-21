@@ -1,7 +1,7 @@
 """Instructions and JSON answer format for the agent and the shared minutes writer."""
 
 # ----------------------------------------------------------------------------------------------------------------------
-# The minutes: one call reads the meeting and returns the opening, the topics, the actions and the closing.
+# The minutes writer: one call turns the agent's gathered lines into the opening, topics, actions and closing.
 # ----------------------------------------------------------------------------------------------------------------------
 
 MAX_TOPICS = 12     # topics one call may return
