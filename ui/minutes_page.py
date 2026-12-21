@@ -293,7 +293,7 @@ def minutes_note(transcript, num_ctx, method="agent"):
 def generate_minutes(choices):
     style, note, bar, picture = st.empty(), st.empty(), st.empty(), st.empty()
     style.markdown(page_style(), unsafe_allow_html=True)
-    note.markdown(loading("Writing the minutes. This can take a few minutes."), unsafe_allow_html=True)
+    note.markdown(loading("Starting the minutes workflow. The agent may investigate the transcript before writing."), unsafe_allow_html=True)
 
     def on_progress(done, total, text):
         note.markdown(loading(text), unsafe_allow_html=True)
