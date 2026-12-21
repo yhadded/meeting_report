@@ -304,8 +304,9 @@ def merge_parts(parts):
                 merged["topics"].append({**topic, "bullets": list(topic["bullets"])})
         for action in part["actions"]:
             texts = [a["text"] for a in merged["actions"]]
-            if not is_duplicate(action["text"], texts, loose=True) and not task_is_covered(
-                    action["text"], set(action["ids"]), [a["text"] + " [" + ", ".join(a["ids"]) + "]" for a in merged["actions"]]):
+            # Only collapse genuinely similar action wording. Broad word overlap can erase
+            # distinct deliverables such as "upload minutes" and "upload own work".
+            if not is_duplicate(action["text"], texts, loose=True):
                 merged["actions"].append(action)
     return merged
 
