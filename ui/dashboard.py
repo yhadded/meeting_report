@@ -100,18 +100,6 @@ def unit_choice():
 
 
 
-def workflow_note():
-    """Explain the single workflow used by this app."""
-    st.markdown(
-        "**Agent with tools**\n\n"
-        "1. **Investigate:** the agent reads the transcript in chunks and searches for relevant details.\n"
-        "2. **Check:** it scans for tasks and possible decisions, and resolves relative deadlines when the meeting date is known.\n"
-        "3. **Write:** the minutes writer turns the gathered evidence into the editable Word template. Each bullet is checked against transcript lines."
-    )
-    st.caption("The agent gathers evidence; the minutes writer creates the document. This is one combined workflow.")
-
-
-
 def sidebar():
     """Two cards: the files, and the details of the minutes. The button that starts the run is under them."""
     with st.sidebar:
@@ -124,7 +112,6 @@ def sidebar():
             step("Minutes details")
             attendance = attendance_rows(calendar, transcript)
             fields = minutes_header(st.session_state.get("calendar_extra"), unit_choice())
-            workflow_note()
             minutes_note(transcript, MINUTES_DEFAULTS["num_ctx"])
         generate = st.button(FILL_BUTTON, type="primary", width="stretch", disabled=transcript is None)
     return dict(MINUTES_DEFAULTS, transcript=transcript, minutes=fields, attendance=attendance, generate=generate)
