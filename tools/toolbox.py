@@ -342,14 +342,18 @@ class Toolbox:
         return "\n".join(out)
 
     def notes(self):
-        """What the tools told the model besides lines, for the writing: the dates it worked out and the task lines."""
+        """Resolved dates, task lines and candidate decision lines for the minutes writer."""
         lines = list(self.facts)
         if self.tasks:
             ids = ", ".join(f"L{n:04d}" for n in sorted(self.tasks))
-            lines.append(f"Lines where somebody takes on or is given a task: {ids}. Almost every one of them is an action: "
-                         f"make sure each real task is in 'actions'.")
+            lines.append(f"Lines where somebody takes on or is given a task: {ids}. Review them and include every real task in 'actions'.")
             if self.tasks_more_from:
-                lines.append(f"That list is not complete: the lines from {self.tasks_more_from} on were not checked.")
+                lines.append(f"That task list is incomplete: lines from {self.tasks_more_from} onward were not checked.")
+        if self.decisions:
+            ids = ", ".join(f"L{n:04d}" for n in sorted(self.decisions))
+            lines.append(f"Candidate decision lines: {ids}. Review context and include only decisions actually made, not suggestions.")
+            if self.decisions_more_from:
+                lines.append(f"That decision-candidate list is incomplete: lines from {self.decisions_more_from} onward were not checked.")
         return lines
 
     def give(self, numbers):
@@ -472,12 +476,12 @@ class Toolbox:
         if len(found) > len(numbers):
             self.decisions_more_from = numbers[-1] + 1
             self.looked_decisions.difference_update(range(numbers[-1] + 1, end + 1))
-            more = (f"\\n({len(found) - len(numbers)} more candidate decision lines follow. Call find_decisions again "
+            more = (f"\n({len(found) - len(numbers)} more candidate decision lines follow. Call find_decisions again "
                     f"with start={numbers[-1] + 1} to see them.)")
         elif self.decisions_more_from and start <= self.decisions_more_from <= end:
             self.decisions_more_from = None
         return (f"Candidate decision lines from {start} to {end} (check context before treating them as decisions):"
-                f"\\n{self.lines_text(shown)}{more}",
+                f"\n{self.lines_text(shown)}{more}",
                 f"lines {start}-{end}: {len(shown)} decision candidates", new)
 
     def tool_resolve_date(self, phrase):
