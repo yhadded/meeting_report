@@ -5,7 +5,6 @@ from config import KEEP_ALIVE, MODEL
 
 EMPTY_NUDGE = "Your last reply was empty. Write your answer for the customer now."
 RESERVE = 1500
-TOKENS_PER_LINE = 36
 MAX_EMPTY_RETRIES = 2
 
 
@@ -54,6 +53,3 @@ def ask_model_stream(messages, num_ctx, temperature, seed, schema=None, on_text=
         retries += 1
         messages = messages + [{"role": "user", "content": EMPTY_NUDGE}]
 
-
-def needs_parts(n_lines, num_ctx):
-    return TOKENS_PER_LINE * n_lines + 600 + RESERVE > num_ctx
