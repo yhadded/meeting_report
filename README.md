@@ -67,7 +67,7 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | `tools/toolbox.py` | The tools the model can call: schemas, argument checks, the functions. |
 | `tools/transcript.py` | The transcript: lines, speakers, reading an uploaded `.txt` or `.docx`. |
 | `tools/people.py` | The calendar invite, who attended, and the people for the "Minutes recorded by" list. |
-| `tools/text.py` | Checks on the text the model writes: duplicates, dates, report sections, owners. |
+| `tools/text.py` | Checks on generated text: evidence matching, duplicate bullets, decision/action cues, dates and owners. |
 | `tools/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. `tools/scrape_faculty.py` reads only the department pages and replaces this file, so check its `--show` output before using it. |
 | `minutes/agent.py` | Sets up one agent run for one part of a meeting. |
 | `minutes/build.py` | Investigates with the agent, writes minutes from evidence, and checks the generated content. |
