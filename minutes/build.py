@@ -1,4 +1,4 @@
-"""Write the minutes of a meeting for the fixed template: the model call, the checks on what it wrote, and the action-item pass."""
+"""Investigate a meeting with the agent, write evidence-based minutes, and check the result."""
 import json
 import re
 from datetime import date
@@ -114,7 +114,6 @@ FIRST_PERSON = re.compile(r"\bI(?:'ll| will| can| shall|'m going to| am going to
 TITLES = {"dr", "prof", "professor", "mr", "mrs", "ms", "miss"}
 GROUP_SUBJECT = re.compile(r"^(?:each|every|all|both|everyone|everybody|anyone|members?|the (?:members|group|team|department))\b", re.I)
 LIVE_INTERVAL = 0.25  # seconds between two pictures of the live view
-SAME_TASK = 0.6     # share of a new action's words that one existing action already has
 
 
 def ask_minutes(messages, num_ctx, temperature, seed, on_text=None):
@@ -366,15 +365,6 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
         shown = {utterances[n - 1]["line_id"] for n in toolbox.seen}
         parts.append({"data": data, "shown": shown, "first": number == 1, "last": number == len(ranges)})
     return parts
-
-
-def repeats_action(text, actions):
-    """True when one existing action already says the same task: most of the new words are in it."""
-    words = task_words(text)
-    if not words:
-        return False
-    return any(is_duplicate(text, [a["text"]], loose=True) or len(words & task_words(a["text"])) / len(words) >= SAME_TASK
-               for a in actions)
 
 
 def people(attendance, speakers, utterances):
