@@ -55,6 +55,15 @@ def is_duplicate(item, kept, loose=False):
     return False
 
 # Words that show that a speaker takes on a task or gives one to somebody.
+# Phrases that suggest a decision was actually made (not merely proposed).
+DECISION_SIGNAL = re.compile(
+    r"\\b(?:agreed|decided|approved|rejected|selected|chose|chosen|confirmed|postponed|deferred|voted|resolved|"
+    r"adopted|accepted|declined|ratified|authorized|authorised)\\b|"
+    r"\\b(?:the decision (?:was|is)|it was agreed|it was decided|consensus (?:was|is)|"
+    r"we(?:'ll| will) go with|we(?:'ll| will) proceed with|go ahead with)\\b",
+    re.IGNORECASE,
+)
+
 ACTION_COMMIT = re.compile(
     r"\b(?:i'?ll|i will|i'?m (?:gonna|going to)|i am going to|i can(?!'?t|not)|let me|you'?ll|you will|"
     r"you each|each of you|you (?:need|have) to|can you|could you|would you|please|"
