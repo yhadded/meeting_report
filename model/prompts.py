@@ -6,7 +6,7 @@
 
 MAX_TOPICS = 12     # topics one call may return
 MAX_BULLETS = 4     # bullets under one topic
-MAX_ACTIONS = 12
+MAX_ACTIONS = 24
 MAX_EDGE = 2        # bullets for the opening and for the closing
 
 SYSTEM = (
@@ -16,8 +16,13 @@ SYSTEM = (
     "bullets, an empty list if the lines show nothing of it. topics: the subjects discussed, in the order they came up. "
     "Talk about the same subject that follows on is one topic. Give each topic a short title of 2 to 6 words, like "
     f"'Remote control budget', and 1 to {MAX_BULLETS} bullets; at most {MAX_TOPICS} topics. actions: what a speaker "
-    "takes on or is given to do after the meeting. One bullet per task, starting with who does it, like 'Rose to send "
-    "the slides by Friday'. An idea that nobody takes on is not an action. An empty list if there are none. closing: "
+    "takes on or is given to do after the meeting. Extract every distinct task, including tasks assigned to a named person, "
+    "the whole group, or a subset of attendees. Include explicit commitments ('I will send...'), direct requests "
+    "('Please upload...'), and agreed or planned tasks ('Daniel will send...', 'The sign-up sheet was to open...'). "
+    "Create one action per task, even when several tasks appear in one topic. Do not omit a task just because its owner "
+    "or deadline is missing; use owner 'not stated' when necessary. Do not turn general suggestions into actions unless "
+    "someone was asked or agreed to do them. Start each action with the responsible person or group when known, "
+    "like 'Rose to send the slides by Friday'. An empty list if there are none. closing: "
     "how the meeting ended (thanks, next meeting, adjourned), at most 2 bullets, an empty list if the lines show "
     "nothing of it. "
     "A bullet is formal and neutral, in the third person and the past tense, one or two sentences of at most 35 words "
