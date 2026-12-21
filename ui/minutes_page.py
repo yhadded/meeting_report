@@ -293,7 +293,7 @@ def minutes_note(transcript, num_ctx, method="agent"):
 def generate_minutes(choices):
     style, note, bar, picture = st.empty(), st.empty(), st.empty(), st.empty()
     style.markdown(page_style(), unsafe_allow_html=True)
-    note.markdown(loading("Writing the minutes. This can take a few minutes."), unsafe_allow_html=True)
+    note.markdown(loading("Starting the minutes workflow. The agent may investigate the transcript before writing."), unsafe_allow_html=True)
 
     def on_progress(done, total, text):
         note.markdown(loading(text), unsafe_allow_html=True)
@@ -341,7 +341,8 @@ def agent_steps(result):
             if step.get("text"):
                 out.append(f"        the reply also held: {step['text']!r}")
         out.append("")
-    with st.expander("What the agent did"):
+    with st.expander("Agent activity · tool calls and evidence trail"):
+        st.caption("This is the investigation stage: see which transcript lines the agent read, which task and decision candidates it checked, and what information it retrieved. The minutes are written after this stage.")
         st.code("\n".join(out).rstrip(), language=None)
 
 
