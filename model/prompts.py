@@ -4,9 +4,9 @@
 # The minutes writer: one call turns the agent's gathered lines into the opening, topics, actions and closing.
 # ----------------------------------------------------------------------------------------------------------------------
 
-MAX_TOPICS = 12     # topics one call may return
-MAX_BULLETS = 4     # bullets under one topic
-MAX_ACTIONS = 40
+MAX_TOPICS = 18     # allow separate agenda items without forcing unrelated topics together
+MAX_BULLETS = 6     # enough detail to capture the substance of each discussion
+MAX_ACTIONS = 50
 MAX_EDGE = 2        # bullets for the opening and for the closing
 
 SYSTEM = (
@@ -14,8 +14,14 @@ SYSTEM = (
     "meeting only from the lines in the customer's message. Each line starts with its ID and the speaker. "
     "Write these parts. opening: how the meeting started (called to order, welcome, purpose or agenda), at most 2 "
     "bullets, an empty list if the lines show nothing of it. topics: the subjects discussed, in the order they came up. "
-    "Talk about the same subject that follows on is one topic. Give each topic a short title of 2 to 6 words, like "
-    f"'Remote control budget', and 1 to {MAX_BULLETS} bullets; at most {MAX_TOPICS} topics. actions: what a speaker "
+    "Talk about the same subject that follows on is one topic, but keep distinct agenda items separate. "
+    "CRITICAL PRESENTATION RULE: every presentation by a different speaker MUST be its own topic/agenda item, "
+    "with that speaker as lead and a summary of that presentation only. Never combine multiple presenters into one "
+    "row called 'Presentations' or a similar umbrella heading. For example, create separate rows for functional "
+    "requirements (Speaker D), technical functions design (Speaker C), and working design (Speaker B). "
+    "Also give separate rows to distinct discussion topics even when they concern the same product. "
+    "Use specific titles of 2 to 7 words, not generic headings. Give each topic 1 to {MAX_BULLETS} substantive bullets; "
+    "at most {MAX_TOPICS} topics. actions: what a speaker "
     "takes on or is given to do after the meeting. Extract every distinct task, including tasks assigned to a named person, "
     "the whole group, or a subset of attendees. Include explicit commitments ('I will send...'), direct requests "
     "('Please upload...'), collective instructions ('everyone should upload their own files'), role-based assignments "
@@ -30,8 +36,13 @@ SYSTEM = (
     "An empty list if there are none. closing: "
     "how the meeting ended (thanks, next meeting, adjourned), at most 2 bullets, an empty list if the lines show "
     "nothing of it. "
-    "A bullet is formal and neutral, in the third person and the past tense, one or two sentences of at most 35 words "
-    "that say what was presented, discussed, agreed or decided, like 'The group agreed to ...', 'Rose presented ...' "
+    "A discussion bullet is formal and neutral, in the third person and the past tense, usually 2 to 3 sentences and "
+    "up to 55 words when needed to preserve meaningful detail. Explain the actual substance: key arguments, evidence, "
+    "examples, technical components, alternatives considered, concerns and outcomes. Do not replace a detailed "
+    "discussion with a generic statement such as 'the group discussed the design'. Preserve important statistics, "
+    "percentages, prices, limits, product requirements, named components and reasons stated in the transcript. "
+    "Keep different presenters' material in their own topic rows. A bullet should say what was presented, discussed, "
+    "agreed or decided, like 'The group agreed to ...', 'Rose presented ...' "
     "or 'It was noted that ...'. Do not quote the speakers and do not write in the first person. A wish or an "
     "opinion is reported as one ('Rose suggested ...'), never as a decision. "
     "Be careful with proposals that are challenged or left unresolved: do not report them as agreed. "
@@ -62,7 +73,7 @@ def window_note(number, total):
 def _bullet_schema(plain, owner=False):
     ids = {"type": "array", "items": {"type": "string"}} if plain else {
         "type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}
-    props = {"text": {"type": "string"} if plain else {"type": "string", "maxLength": 320}, "line_ids": ids}
+    props = {"text": {"type": "string"} if plain else {"type": "string", "maxLength": 480}, "line_ids": ids}
     if owner:
         props["owner"] = {"type": "string"}
     return {"type": "object", "properties": props, "required": ["text", "line_ids"] + (["owner"] if owner else [])}
