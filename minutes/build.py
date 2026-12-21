@@ -96,9 +96,9 @@ def task_is_covered(task, ids, kept):
 # ----------------------------------------------------------------------------------------------------------------------
 # Write the minutes of a meeting for the fixed template.
 #
-# One model call reads the meeting and returns the opening, the topics with who led each one, the actions and the
-# closing, every bullet with the lines it comes from. Code then checks each bullet against those lines, checks who
-# led each topic, fills the header and the attendee grid, and hands the rows to the Word builder.
+# The agent gathers transcript evidence first. The shared writer then returns the opening, topics, actions and closing,
+# with line IDs for every bullet. Code checks the bullets, checks topic leads, fills the header and attendee grid, and
+# hands the rows to the Word builder.
 # ----------------------------------------------------------------------------------------------------------------------
 
 REACH = {"topic": 2, "action": 1, "edge": 3}   # lines either side of a cited line where a bullet's words may be found
