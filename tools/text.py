@@ -70,7 +70,8 @@ ACTION_COMMIT = re.compile(
     r"if (?:everyone|you) could|make sure)\b|"
     r"\b(?:was|were|is|are) (?:asked|assigned|tasked|requested|instructed|expected) to\b|"
     r"\b(?:was|were) to\s+\w+\b|"
-    r"\b[A-Z][a-z]+(?:[-'][A-Za-z]+)?(?:\s+[A-Z][a-z]+)?\s+will\s+\w+\b",
+    r"(?-i:\b(?!(?:The|This|That|A|An|Our|My|Your|We|It|There|He|She|They|Someone|Everyone)\b)"
+    r"[A-Z][a-z]+(?:[-'][A-Za-z]+)?(?:\s+[A-Z][a-z]+)?\s+will\s+\w+\b)",
     re.IGNORECASE,
 )
 
