@@ -14,7 +14,7 @@ from model import llm
 
 NUDGES = 1       # times the loop may send the model back to work when it says it is done too early
 IDLE_LIMIT = 3   # replies in a row whose tool calls bring nothing new: the model is going round in circles
-REPLY_TOKENS = 320  # enough room to batch several small tool calls in one reply without truncating the call list
+REPLY_TOKENS = 200  # keep tool-call replies short; transcript prefetch no longer needs large batches
 IDLE_DONE = 2    # the same, when the toolbox has given everything it can: more calls can only repeat
 
 
