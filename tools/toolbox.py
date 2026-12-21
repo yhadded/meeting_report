@@ -445,6 +445,8 @@ class Toolbox:
         found = [n for n in range(start, end + 1) if ACTION_COMMIT.search(self.utterances[n - 1]["text"])]
         self.looked.update(range(start, end + 1))
         if not found:
+            if self.tasks_more_from and start <= self.tasks_more_from <= end:
+                self.tasks_more_from = None
             return f"No line from {start} to {end} looks like a task.", f"lines {start}-{end}: none", False
         numbers = found[:MAX_TASKS]
         self.give(numbers)
@@ -468,6 +470,8 @@ class Toolbox:
                  if DECISION_SIGNAL.search(self.utterances[n - 1]["text"])]
         self.looked_decisions.update(range(start, end + 1))
         if not found:
+            if self.decisions_more_from and start <= self.decisions_more_from <= end:
+                self.decisions_more_from = None
             return f"No candidate decision line from {start} to {end}.", f"lines {start}-{end}: no decision candidates", False
         numbers = found[:MAX_DECISIONS]
         self.give(numbers)
