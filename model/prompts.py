@@ -1,7 +1,7 @@
-"""What the model is asked: the instructions and the answer format (JSON schema) of the two calls, the minutes and the action-item pass."""
+"""Instructions and JSON answer format for the agent and the shared minutes writer."""
 
 # ----------------------------------------------------------------------------------------------------------------------
-# The minutes: one call reads the meeting and returns the opening, the topics, the actions and the closing.
+# The minutes writer: one call turns the agent's gathered lines into the opening, topics, actions and closing.
 # ----------------------------------------------------------------------------------------------------------------------
 
 MAX_TOPICS = 12     # topics one call may return
@@ -69,44 +69,6 @@ def schema(plain=False):
         "actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain),
         "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)},
         "required": ["opening", "topics", "actions", "closing"]}
-
-# ----------------------------------------------------------------------------------------------------------------------
-# The action-item pass: the last lines of the meeting are read again for tasks.
-# ----------------------------------------------------------------------------------------------------------------------
-
-ACTION_SCHEMA = {
-    "type": "object",
-    "properties": {"items": {"type": "array", "items": {
-        "type": "object",
-        "properties": {
-            "task": {"type": "string"},
-            "owner": {"type": "string"},
-            "line_ids": {"type": "array", "items": {"type": "string"}},
-        },
-        "required": ["task", "owner", "line_ids"],
-    }}},
-    "required": ["items"],
-}
-ACTION_SYSTEM = (
-    "You are Meeting Notes Helper. You know the meeting only from the lines in the customer's "
-    "message. They are the lines of a meeting that may contain tasks, with '...' where other lines "
-    "were left out. Task: list the action items. An action item is a task that a speaker says they "
-    "will do, or that a speaker asks or tells someone to do. A plan for what everyone does is one "
-    "action item with the owner 'everyone'. A suggestion or an idea that nobody takes on ('maybe', "
-    "'could', 'should', 'we need to look at') is not an action item. What the meeting itself will cover, an agenda point, a topic to discuss and a fact the speaker tells are not action items. One item per task. Never invent "
-    "names, owners or deadlines. The owner is the person the lines show: the speaker when they say "
-    "'I will', or the person or role they ask. Use the names and roles from the speaker list in the "
-    "customer's request when there is one. Otherwise write the speaker letter, like 'A', or 'not "
-    "stated'. In line_ids give the IDs of the lines the item comes from. If there are no action "
-    "items, return an empty list."
-)
-ACTION_TAIL_NOTE = (
-    " These are the last lines of the meeting, where tasks are usually handed out. Look for what each "
-    "person does next, including the work each role is given and anything everyone has to do. Write each "
-    "person's own task as its own item with that person as the owner. Do not write one item that lists the "
-    "tasks of several people."
-)
-
 
 # ----------------------------------------------------------------------------------------------------------------------
 # The agent: it is not given the meeting. It is told how big it is and asks for what it needs with tools.

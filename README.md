@@ -14,13 +14,9 @@ streamlit run main.py
 In the app, upload the transcript (`.txt` or `.docx`, one line per turn like `Rose: Let's start.`, or `L0001 [A 49.7-54.0] Let's start.`) and, if you have it, the calendar invite (`.ics`). Nothing is saved on disk: upload the transcript again after a page refresh.
 `data\minutes_logo.png` is the college logo (`data\` is not in git).
 
-## The two workflows
+## Workflow
 
-Choose a method in the sidebar. Both methods produce the same editable Word minutes template, but they gather information differently.
-
-### Agent with tools (recommended)
-
-This is the combined agent + writer workflow:
+The app uses one workflow: **Agent with tools**. There is no direct-transcript chatbot mode.
 
 ```text
 Transcript + meeting details
@@ -45,7 +41,7 @@ Shared minutes writer
 Evidence checks, merged minutes and editable Word page
 ```
 
-The agent does not write a separate set of minutes. It gathers evidence first, then the minutes writer creates the document from the evidence the agent collected.
+The agent gathers evidence; it does not create a separate document. The shared minutes writer creates the editable Word minutes from the evidence collected by the agent.
 
 The tools are defined in `tools/toolbox.py`:
 
@@ -56,13 +52,9 @@ The tools are defined in `tools/toolbox.py`:
 - `find_decisions(start, end)`: scan for possible decisions, such as agreements, approvals, rejections, selections or postponements. These are candidates; the agent must inspect context and must not report a suggestion as an agreed decision.
 - `resolve_date(phrase)`: resolve a date phrase such as "next Friday" relative to the meeting date.
 
-The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. The writer then uses the evidence gathered for that part. The shared cleaner checks that bullets cite lines that were shown to the writer and applies the project's wording, attribution and action checks.
+The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. The shared cleaner checks that bullets cite lines shown to the writer and applies the project's wording, attribution and action checks.
 
-The "Agent activity · tool calls and evidence trail" expander below the generated minutes makes the investigation visible: it lists the tools called, their arguments, what they returned, and timing/token information when available.
-
-### Chatbot baseline (for comparison)
-
-The baseline skips the investigation/tool-use stage. It places the transcript directly in the writing prompt and asks the model to write the minutes. It uses the same minutes-writing format and downstream cleaning/merging checks, so the main comparison is how the evidence is gathered.
+The **Agent activity · tool calls and evidence trail** expander below the generated minutes makes the investigation visible: it lists the tools called, their arguments, what they returned, and timing/token information when available.
 
 ## Folders
 
@@ -71,14 +63,14 @@ The baseline skips the investigation/tool-use stage. It places the transcript di
 | `main.py`, `config.py` | Entry point. `config.py` holds the model name, context size, paths and the list of departments, labs and committees (`UNITS`). |
 | `model/llm.py` | The Ollama call (also streamed). |
 | `model/agent.py` | The agent loop: model call with tools, run the tool calls, send the results back, repeat. |
-| `model/prompts.py` | What the model is asked: the agent's instructions, the minutes instructions and answer format, the action-item pass (baseline). |
+| `model/prompts.py` | What the model is asked: the agent's instructions, the minutes instructions and answer format. |
 | `tools/toolbox.py` | The tools the model can call: schemas, argument checks, the functions. |
 | `tools/transcript.py` | The transcript: lines, speakers, reading an uploaded `.txt` or `.docx`. |
 | `tools/people.py` | The calendar invite, who attended, and the people for the "Minutes recorded by" list. |
-| `tools/text.py` | Checks on the text the model writes: duplicates, dates, report sections, owners. |
+| `tools/text.py` | Checks on generated text: evidence matching, duplicate bullets, decision/action cues, dates and owners. |
 | `tools/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. `tools/scrape_faculty.py` reads only the department pages and replaces this file, so check its `--show` output before using it. |
 | `minutes/agent.py` | Sets up one agent run for one part of a meeting. |
-| `minutes/build.py` | Writes the minutes: the agent way and the chatbot way, the checks on what the model wrote, the action-item pass (baseline). |
+| `minutes/build.py` | Investigates with the agent, writes minutes from evidence, and checks the generated content. |
 | `minutes/document.py` | The minutes as a document: template, edits, live preview, Word file. |
 | `ui/dashboard.py` | The app: the sidebar steps and the page. |
 | `ui/minutes_page.py` | The minutes page: the editable Word page, the live view, the download. |

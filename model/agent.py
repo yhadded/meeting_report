@@ -62,8 +62,7 @@ def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=No
                                       "num_predict": REPLY_TOKENS})
         except Exception as exc:
             if "support tools" in str(exc).lower():
-                raise RuntimeError(f"The model {MODEL} cannot use tools in this version of Ollama. Update Ollama, or choose "
-                                   f"the chatbot method.") from exc
+                raise RuntimeError(f"The model {MODEL} cannot use tools in this version of Ollama. Update Ollama to a version that supports tool calling.") from exc
             raise
         elapsed = time.monotonic() - began
         took, seconds = round(elapsed, 1), seconds + elapsed

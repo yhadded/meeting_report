@@ -1,4 +1,4 @@
-"""Talking to the model: one call to Ollama, the same call streamed, and whether a meeting fits one prompt."""
+"""Talking to the model through Ollama, with normal and streamed responses."""
 import ollama
 
 from config import KEEP_ALIVE, MODEL
@@ -54,6 +54,3 @@ def ask_model_stream(messages, num_ctx, temperature, seed, schema=None, on_text=
         retries += 1
         messages = messages + [{"role": "user", "content": EMPTY_NUDGE}]
 
-
-def needs_parts(n_lines, num_ctx):
-    return TOKENS_PER_LINE * n_lines + 600 + RESERVE > num_ctx

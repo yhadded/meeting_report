@@ -281,13 +281,12 @@ def minutes_header(calendar, unit=None):
             "location": calendar.get("location", "")}
 
 
-def minutes_note(transcript, num_ctx, method="agent"):
+def minutes_note(transcript, num_ctx):
     if transcript is None:
         return
-    parts = count_parts(len(transcript["utterances"]), num_ctx, method)
+    parts = count_parts(len(transcript["utterances"]), num_ctx)
     if parts > 1:
-        who = "an agent run" if method == "agent" else "a model call"
-        st.caption(f"Too long for one prompt at {num_ctx} tokens: the minutes are written from {parts} parts, {who} each.")
+        st.caption(f"This transcript is handled in {parts} agent investigation parts because of the model context limit ({num_ctx} tokens).")
 
 
 def generate_minutes(choices):
@@ -306,8 +305,7 @@ def generate_minutes(choices):
     try:
         result = build_minutes(
             choices["transcript"], fields=fields, attendance=choices["attendance"], num_ctx=choices["num_ctx"],
-            tail_pass=choices["tail_pass"], progress=on_progress,
-            style=choices.get("style", True), live=on_live, method=choices.get("method", "agent"))
+            progress=on_progress, style=choices.get("style", True), live=on_live)
         st.session_state["minutes_result"] = {"result": result, "run": time.time_ns(), "passage": choices["transcript"]["passage_id"]}
     except Exception as exc:
         st.session_state["minutes_result"] = {"error": f"{type(exc).__name__}: {exc}"}

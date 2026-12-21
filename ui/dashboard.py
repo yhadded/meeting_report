@@ -15,7 +15,7 @@ from ui.minutes_page import (
 )
 from ui.theme import APP_NAME, apply_theme, sidebar_title, status, step, topbar
 
-MINUTES_DEFAULTS = {"num_ctx": NUM_CTX, "tail_pass": True, "style": True}
+MINUTES_DEFAULTS = {"num_ctx": NUM_CTX, "style": True}
 
 
 def dashboard():
@@ -99,32 +99,17 @@ def unit_choice():
     return unit_fields(choice, typed)
 
 
-METHODS = {
-    "Agent with tools": "agent",
-    "Chatbot baseline": "chatbot",
-}
 
+def workflow_note():
+    """Explain the single workflow used by this app."""
+    st.markdown(
+        "**Agent with tools**\n\n"
+        "1. **Investigate:** the agent reads the transcript in chunks and searches for relevant details.\n"
+        "2. **Check:** it scans for tasks and possible decisions, and resolves relative deadlines when the meeting date is known.\n"
+        "3. **Write:** the minutes writer turns the gathered evidence into the editable Word template. Each bullet is checked against transcript lines."
+    )
+    st.caption("The agent gathers evidence; the minutes writer creates the document. This is one combined workflow.")
 
-def method_choice():
-    """Choose the evidence-gathering workflow used before the minutes are written."""
-    label = st.selectbox("Method", list(METHODS), key="method")
-    method = METHODS[label]
-
-    if method == "agent":
-        st.markdown(
-            "**Agent workflow** · recommended\n\n"
-            "1. **Investigate:** the agent reads the transcript in chunks and searches for relevant details.\n"
-            "2. **Check:** it scans for tasks and possible decisions, and resolves relative deadlines when the meeting date is known.\n"
-            "3. **Write:** the minutes writer turns the gathered evidence into the Word template. Each bullet is checked against transcript lines."
-        )
-        st.caption("The agent gathers evidence; the minutes writer creates the document. This is one combined workflow, not two separate outputs.")
-    else:
-        st.markdown(
-            "**Chatbot baseline**\n\n"
-            "The transcript is placed directly in the writing prompt. The model writes the minutes without the agent's investigation and tool-use stage."
-        )
-        st.caption("Use this option as a comparison with the agent workflow. Both methods produce the same editable minutes template.")
-    return method
 
 
 def sidebar():
@@ -139,7 +124,7 @@ def sidebar():
             step("Minutes details")
             attendance = attendance_rows(calendar, transcript)
             fields = minutes_header(st.session_state.get("calendar_extra"), unit_choice())
-            method = method_choice()
-            minutes_note(transcript, MINUTES_DEFAULTS["num_ctx"], method)
+            workflow_note()
+            minutes_note(transcript, MINUTES_DEFAULTS["num_ctx"])
         generate = st.button(FILL_BUTTON, type="primary", width="stretch", disabled=transcript is None)
-    return dict(MINUTES_DEFAULTS, transcript=transcript, minutes=fields, attendance=attendance, method=method, generate=generate)
+    return dict(MINUTES_DEFAULTS, transcript=transcript, minutes=fields, attendance=attendance, generate=generate)
