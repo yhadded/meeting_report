@@ -6,6 +6,7 @@ import time
 from datetime import date
 
 from minutes.document import (
+    ACTIONS_LEAD,
     ACTIONS_TITLE,
     CLOSING_TITLE,
     OPENING_TITLE,
@@ -446,11 +447,12 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
 
     trace["removed"] = cleaner.removed
-    rows = [{"title": OPENING_TITLE, "lead": cleaner.main_speaker(merged["opening"]), "bullets": merged["opening"]}]
+    chair = frame["header"].get("chair") or ""
+    rows = [{"title": OPENING_TITLE, "lead": chair or cleaner.main_speaker(merged["opening"]), "bullets": merged["opening"]}]
     rows += [{"title": t["title"], "lead": t["lead"], "bullets": t["bullets"]} for t in merged["topics"]]
-    rows += [{"title": ACTIONS_TITLE, "lead": cleaner.main_speaker(merged["actions"]),
+    rows += [{"title": ACTIONS_TITLE, "lead": ACTIONS_LEAD if merged["actions"] else "",
               "bullets": merged["actions"] or [{"text": NO_ACTIONS, "ids": []}]},
-             {"title": CLOSING_TITLE, "lead": cleaner.main_speaker(merged["closing"]), "bullets": merged["closing"]}]
+             {"title": CLOSING_TITLE, "lead": chair or cleaner.main_speaker(merged["closing"]), "bullets": merged["closing"]}]
     # each bullet with the lines it came from, for evaluate.py
     cited = [{"action": row["title"] == ACTIONS_TITLE, "text": b["text"], "ids": b["ids"]}
              for row in rows for b in row["bullets"] if b["ids"]]

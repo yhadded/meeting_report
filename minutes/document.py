@@ -16,6 +16,8 @@ from config import LOGO, UNITS
 TITLE = "Meeting"
 CHAIR_ROLE = "Chair"
 OPENING_TITLE = "Opening and Welcome"
+ACTIONS_LEAD = "All / Respective Leads"
+ORGANISATION = "Khalifa University"
 ACTIONS_TITLE = "Actions and Follow-up"
 CLOSING_TITLE = "Closing"
 
@@ -587,6 +589,20 @@ def _discussion_table(doc, rows, m):
     return table
 
 
+def _prepared_by(doc, header, m):
+    """The sign-off under the table: who recorded the minutes and where they work. Left out when no name was given."""
+    name = clean_text(header.get("recorded_by"))
+    if not name:
+        return
+    unit = clean_text(header.get("title"))
+    place = f"{ORGANISATION}, {unit.removesuffix(' Meeting')}" if unit.endswith("Department Meeting") else ORGANISATION
+    _gap(doc, m, 28)
+    for number, text in enumerate(("Minutes Prepared By:", name, place)):
+        paragraph = doc.add_paragraph()
+        _spacing(paragraph, m)
+        _write(paragraph, text, m, bold=not number)
+
+
 def _page_setup(doc, minutes, m, logo):
     section = doc.sections[0]
     section.page_width, section.page_height = m["Inches"](8.5), m["Inches"](11)
@@ -642,6 +658,7 @@ def build_minutes_docx(minutes, target, logo=LOGO):
     _attendee_table(doc, minutes.get("attendees") or [], minutes.get("apologies") or [], m)
     _gap(doc, m, 14)
     _discussion_table(doc, minutes.get("rows") or [], m)
+    _prepared_by(doc, minutes["header"], m)
     _gap(doc, m, 6)
     doc.core_properties.title = f"{minutes['header'].get('title') or TITLE} - {second_title(minutes['header'].get('date_iso'))}"
     doc.core_properties.author = "Meeting Notes Helper"
