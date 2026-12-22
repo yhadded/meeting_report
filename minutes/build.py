@@ -426,6 +426,9 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     rows += [{"title": t["title"], "lead": t["lead"], "bullets": t["bullets"]} for t in merged["topics"]]
     rows += [{"title": ACTIONS_TITLE, "lead": "", "bullets": merged["actions"] or [{"text": NO_ACTIONS, "ids": []}]},
              {"title": CLOSING_TITLE, "lead": "", "bullets": merged["closing"]}]
+    # each bullet with the lines it came from, for evaluate.py
+    cited = [{"action": row["title"] == ACTIONS_TITLE, "text": b["text"], "ids": b["ids"]}
+             for row in rows for b in row["bullets"] if b["ids"]]
     for row in rows:
         row["bullets"] = [b["text"] for b in row["bullets"]]
-    return {"passage_id": passage["passage_id"], "minutes": dict(frame, rows=rows), "trace": trace}
+    return {"passage_id": passage["passage_id"], "minutes": dict(frame, rows=rows), "trace": trace, "cited": cited}

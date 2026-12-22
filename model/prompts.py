@@ -14,27 +14,27 @@ SYSTEM = (
     "meeting only from the lines in the customer's message. Each line starts with its ID and the speaker. "
     "Write these parts. opening: how the meeting started (called to order, welcome, purpose or agenda), at most 2 "
     "bullets, an empty list if the lines show nothing of it. topics: the subjects discussed, in the order they came up. "
-    "Talk about the same subject that follows on is one topic. Give each topic a short title of 2 to 6 words, like "
-    f"'Remote control budget', and 1 to {MAX_BULLETS} bullets; at most {MAX_TOPICS} topics. actions: what a speaker "
-    "takes on or is given to do after the meeting. One bullet per task, starting with who does it, like 'Rose to send "
-    "the slides by Friday'. An idea that nobody takes on is not an action. An empty list if there are none. closing: "
+    "Talk about the same subject that follows on is one topic. Give each topic a short title of 2 to 6 words that "
+    f"names its subject, and 1 to {MAX_BULLETS} bullets; at most {MAX_TOPICS} topics. actions: what a speaker "
+    "takes on or is given to do after the meeting. One bullet per task, starting with who does it, then 'to', then the task and "
+    "its deadline if one was said. Say exactly what is to be done or produced. An idea that nobody takes on is not an action. An empty list if there are none. closing: "
     "how the meeting ended (thanks, next meeting, adjourned), at most 2 bullets, an empty list if the lines show "
     "nothing of it. "
     "A bullet is formal and neutral, in the third person and the past tense, one or two sentences of at most 35 words "
-    "that say what was presented, discussed, agreed or decided, like 'The group agreed to ...', 'Rose presented ...' "
-    "or 'It was noted that ...'. Do not quote the speakers and do not write in the first person. A wish or an "
-    "opinion is reported as one ('Rose suggested ...'), never as a decision. "
+    "that say what was presented, discussed, agreed or decided, like 'The group agreed to ...' or 'It was noted that ...'. "
+    "Name the concrete thing that was said about the subject (the choice, figure, problem or reason); a bullet that only "
+    "says that something was discussed is not enough. Do not quote the speakers and do not write in the first person. A wish or an "
+    "opinion is reported as a suggestion by the person who said it, never as a decision. "
     "lead: for each topic, the speaker who introduced or presented it, written as the name that starts their lines. "
     "Leave it empty when nobody led the topic or you cannot tell. "
     "line_ids: for each bullet the IDs of 1 to 4 lines it comes from. "
     "Never invent names, numbers, dates or decisions. Write only what the lines show."
 )
-STYLE = (" Write the bullets of the opening, the topics and the closing in the past tense, also for deadlines and plans, "
-         "like 'The deadline was set for 15 January' or 'The sign-up sheet was to open on 20 December'. Write dates day first "
-         "without ordinal endings, like '15 January', never 'January 15th'. Actions keep the form 'Rose to send the slides "
-         "by Friday'.")
-STYLE_REMINDER = ("Reminder: past tense for every bullet except the actions, dates like '15 January', and only what the "
-                  "lines show.")
+STYLE = (" Write the bullets of the opening, the topics and the closing in the past tense, also for deadlines and plans. "
+         "Write a date as the day number and then the month name, without ordinal endings. Actions keep the form: who, "
+         "'to', the task.")
+STYLE_REMINDER = ("Reminder: past tense for every bullet except the actions, dates with the day number before the month, and "
+                  "only what the lines show.")
 
 
 def window_note(number, total):
@@ -81,7 +81,7 @@ AGENT_SYSTEM = (
     "where somebody takes on or is given a task), find_decisions (find candidate lines where a decision may have been made) "
     "and resolve_date (work out a date phrase from the meeting date). "
     "Work like a careful minute-taker. First call get_meeting_info. Then read the whole transcript in order with read_lines, "
-    "up to 60 lines at a time. Call find_commitments for the whole meeting to check that no task was missed; if more task "
+    "up to 120 lines at a time. Call find_commitments for the whole meeting to check that no task was missed; if more task "
     "lines follow, call it again from the line it names. Then call find_decisions for the whole meeting; if more candidate "
     "lines follow, call it again from the line it names. Decision matches are candidates only: inspect their context and "
     "include only decisions actually made, never a proposal or suggestion as a decision. Call resolve_date once for each "

@@ -106,6 +106,10 @@ def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=No
             brought_something = brought_something or record["new"]
             if on_step:
                 on_step(record)
+        # everything was read and looked for, and there is no date to work out: another call could bring nothing new
+        if toolbox.complete() and not any(s["function"]["name"] == "resolve_date" for s in toolbox.schemas):
+            stopped = "it had read everything and looked for tasks and decisions"
+            break
         idle = 0 if brought_something else idle + 1
         if idle >= (IDLE_DONE if toolbox.complete() else IDLE_LIMIT):
             stopped = "it had everything and only repeated itself" if toolbox.complete() else "the model repeated itself"

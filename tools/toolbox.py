@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from tools.text import ACTION_COMMIT, DECISION_SIGNAL, stems
 from tools.transcript import line_text
 
-MAX_READ = 60     # lines one read_lines call returns
+MAX_READ = 120    # lines one read_lines call returns
 MAX_HITS = 8      # lines one search returns
 MAX_TASKS = 30    # lines find_commitments returns in one call
 MAX_DECISIONS = 30  # candidate lines find_decisions returns in one call
