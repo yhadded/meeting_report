@@ -69,7 +69,7 @@ ACTION_SYSTEM = (
     "Write one action for each thing that somebody has to do after the meeting. When one sentence gives different people or "
     "groups different tasks, write one action for each of them. Start with who has to do it, as the lines name them, or "
     "'Everyone', then 'to', then exactly what is to be done, and the deadline if one was said. "
-    "Leave out ideas and opinions about the subject, how the present meeting is run, and things already done. "
+    "Leave out ideas and opinions about the subject, how the present meeting is run, and things already done. Somebody saying what they are about to present or talk about now is not an action. "
     "line_ids: the IDs of 1 to 4 lines the action comes from. owner: who has to do it, or 'not stated'. "
     "Never invent a person, a task or a date. An empty list if nobody has anything to do."
 )
@@ -138,5 +138,5 @@ AGENT_START = ("Meeting {passage_id}. The transcript has {count} lines, numbered
                "any of them yet. Prepare the minutes: use the tools to read what you need, then reply READY.")
 AGENT_PART = "This is part {number} of {total} of the meeting: you can read lines {first} to {last}. "
 AGENT_FACTS = ("What the tools told you besides the lines. Write a date it gives next to the phrase it was worked out for "
-               "('by Monday' becomes 'by Monday 21 December 2026') and use it for that phrase only:\n{facts}\n\n")
+               "and use it for that phrase only. Never add a date that nobody said:\n{facts}\n\n")
 

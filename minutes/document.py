@@ -300,6 +300,14 @@ def _bullets(items):
     return out
 
 
+def _once(bullets):
+    """Each bullet once: the live view shows what the model writes before it is checked, and a small model can repeat itself."""
+    found = {}
+    for bullet in bullets:
+        found.setdefault(bullet.casefold(), bullet)
+    return list(found.values())
+
+
 def live_rows(parts, total=1):
     """The rows of the template from the answers read so far (one dict per part of the meeting, the last may be half written).
     Opening comes from the first part only and closing from the last part only, as in the finished minutes."""
@@ -316,6 +324,8 @@ def live_rows(parts, total=1):
     rows.append({"title": ACTIONS_TITLE, "lead": "", "bullets": [b for part in parts for b in _bullets(part.get("actions"))]})
     rows.append({"title": CLOSING_TITLE, "lead": "",
                  "bullets": _bullets(parts[-1].get("closing")) if len(parts) >= total else []})
+    for row in rows:
+        row["bullets"] = _once(row["bullets"])
     return rows
 
 

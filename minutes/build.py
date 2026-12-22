@@ -34,6 +34,7 @@ from tools.text import (
     clean_owner,
     common_words,
     day_first,
+    drop_unsaid_deadline,
     fix_weekday_dates,
     is_duplicate,
     stems,
@@ -82,6 +83,7 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
 REACH = {"topic": 2, "action": 1, "edge": 3}   # lines either side of a cited line where a bullet's words may be found
 WINDOW_SIZE = 120   # lines in one part of a meeting that does not fit one prompt
 TASK_BEFORE, TASK_AFTER = 2, 3   # lines around a task line that the action writer also sees
+ACTION_BATCH = 6    # task lines one action call gets: with all of them at once a small model loses some
 LEAD_NEAR = 3       # the lead has to speak within this many lines of a line the topic cites
 SAME_TOPIC = 0.5    # word overlap of two titles that makes consecutive topics one
 NO_LEAD = ("", "none", "n/a", "nobody", "no one", "unknown", "not stated", "unclear", "everyone", "the group")
@@ -159,8 +161,10 @@ class Cleaner:
         mine = stems(text) - self.common
         if mine and not mine & near:
             return None
-        if need_commit and not any(ACTION_COMMIT.search(self.by_id[i]) for i in good):
-            return None
+        if need_commit:
+            if not any(ACTION_COMMIT.search(self.by_id[i]) for i in good):
+                return None
+            text = drop_unsaid_deadline(text, " ".join(self.utterances[j]["text"] for j in sorted(around)))
         return {"text": text, "ids": good}
 
     def fix_owner(self, text, ids, owner):
@@ -323,25 +327,52 @@ def write_part(passage, first, last, body, number, total, legend, num_ctx, tempe
     return data
 
 
+def action_batches(tasks):
+    """The task lines in order, in groups of at most ACTION_BATCH. Lines that are next to each other stay together."""
+    runs = []
+    for n in sorted(tasks):
+        if runs and n - runs[-1][-1] <= TASK_AFTER:
+            runs[-1].append(n)
+        else:
+            runs.append([n])
+    batches = []
+    for run in runs:
+        for at in range(0, len(run), ACTION_BATCH):
+            piece = run[at:at + ACTION_BATCH]
+            if batches and len(batches[-1]) + len(piece) <= ACTION_BATCH:
+                batches[-1] += piece
+            else:
+                batches.append(list(piece))
+    return batches
+
+
 def write_actions(toolbox, legend, num_ctx, temperature, seed, facts=""):
-    """A short model call that writes the actions from the task lines alone. None if there are no task lines or the answer
-    cannot be read: the actions of the first answer are then kept."""
-    if not toolbox.tasks:
-        return None
-    near = {n + step for n in toolbox.tasks for step in range(-TASK_BEFORE, TASK_AFTER + 1)}
-    out, previous = [], None
-    for n in sorted(near & toolbox.seen):
-        if previous is not None and n != previous + 1:
-            out.append("...")
-        out.append(toolbox.lines_text([n]))
-        previous = n
-    messages = [{"role": "system", "content": ACTION_SYSTEM + legend},
-                {"role": "user", "content": "\n".join(out) + f"\n\n{facts}Customer request: list the action items."}]
-    try:
-        found = json.loads(ask_minutes(messages, num_ctx, temperature, seed, shape=action_schema)).get("actions")
-    except (ValueError, TypeError, AttributeError):
-        return None
-    return found if isinstance(found, list) else None
+    """Short model calls that write the actions from the task lines alone, a few task lines at a time. None if there are no
+    task lines or no answer can be read: the actions of the long answer are then kept."""
+    actions, seen, read = [], set(), False
+    for batch in action_batches(toolbox.tasks):
+        near = {n + step for n in batch for step in range(-TASK_BEFORE, TASK_AFTER + 1)}
+        out, previous = [], None
+        for n in sorted(near & toolbox.seen):
+            if previous is not None and n != previous + 1:
+                out.append("...")
+            out.append(toolbox.lines_text([n]))
+            previous = n
+        messages = [{"role": "system", "content": ACTION_SYSTEM + legend},
+                    {"role": "user", "content": "\n".join(out) + f"\n\n{facts}Customer request: list the action items."}]
+        try:
+            found = json.loads(ask_minutes(messages, num_ctx, temperature, seed, shape=action_schema)).get("actions")
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if not isinstance(found, list):
+            continue
+        read = True
+        for item in found:
+            words = clean_text(item.get("text")).casefold() if isinstance(item, dict) else ""
+            if words and words not in seen:     # a model that repeats itself says each action once here
+                seen.add(words)
+                actions.append(item)
+    return actions if read else None
 
 
 def part_ranges(n_lines, num_ctx):

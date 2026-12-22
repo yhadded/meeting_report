@@ -125,6 +125,21 @@ def fix_weekday_dates(text, meeting_day, source=""):
     return WEEKDAY_DATE.sub(repair, text)
 
 
+DEADLINE = re.compile(
+    rf",?\s*\b(?:by|before|on|due)\s+(?:(?:next\s+)?(?:{'|'.join(WEEKDAYS)})(?:,?\s+{DAY}\s+(?:of\s+)?{MONTH})?|"
+    rf"{DAY}\s+(?:of\s+)?{MONTH})(?:,?\s+\d{{4}})?\b", re.IGNORECASE)
+# words that show a time was spoken. 'may' alone is left out: it is mostly the verb
+TIME_SAID = re.compile(
+    rf"\b(?:{'|'.join(WEEKDAYS)}|{'|'.join(m for m in MONTHS if m != 'May')}|today|tonight|tomorrow|weeks?|weekend|"
+    r"months?|year|days?|quarter|deadline|\d+(?:st|nd|rd|th)|\d+ may|may \d+|(?:first|second|third|\w+th) of)\b",
+    re.IGNORECASE)
+
+
+def drop_unsaid_deadline(text, source):
+    """'... by Monday 21 December' when the lines of the action speak of no time at all: the model made the date up."""
+    return text if TIME_SAID.search(source) else DEADLINE.sub("", text)
+
+
 def day_first(text):
     """'January 15th' and '15th of January' become '15 January', the style of the rest of the minutes."""
     text = MONTH_FIRST.sub(lambda m: f"{int(m.group(2))} {m.group(1)}", text)
