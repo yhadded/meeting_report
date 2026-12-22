@@ -1,82 +1,122 @@
-# Meeting Notes Helper
+# Meeting Notes Helper: workflow
 
-A local assistant for meeting transcripts. It runs on your own machine with Ollama (`qwen2.5:7b`), so no transcript leaves it.
-It is an agent: the model is told only how long the meeting is, and it asks for the lines, searches and dates it needs with tools. It writes the minutes of a meeting on the Word template of the college (header, attendees, topics, actions, closing). The minutes are editable on the page and download as `.docx`.
-
-## Run
-
-```powershell
-pip install -r requirements.txt
-ollama pull qwen2.5:7b      # once; the Ollama app must be running
-streamlit run main.py
-```
-
-In the app, upload the transcript (`.txt` or `.docx`, one line per turn like `Rose: Let's start.`, or `L0001 [A 49.7-54.0] Let's start.`) and, if you have it, the calendar invite (`.ics`). Nothing is saved on disk: upload the transcript again after a page refresh.
-`data\minutes_logo.png` is the college logo (`data\` is not in git).
-
-## Workflow
-
-The app uses one workflow: **Agent with tools**. There is no direct-transcript chatbot mode.
+The app turns a meeting transcript into minutes on the college's Word template. It runs on your own machine with Ollama (`qwen2.5:7b`), so the transcript does not leave it.
 
 ```text
-Transcript + meeting details
-          |
-          v
-Agent reads the transcript with its tool (read_lines)
-          |
-          v
-The lines it read
-          |
-          v
-Shared minutes writer
-  - writes opening, discussion, actions and closing
-  - cites transcript line IDs for each bullet
-          |
-          v
-Editable Word page
+Transcript (.txt / .docx) + calendar invite (.ics, optional)
+        |
+   1. Prepare            program: number the lines, read the invite
+        |
+   2. Start the agent    model gets meeting info and line count, no transcript
+        |
+   3. Reading loop  <--  model asks read_lines, program checks and answers
+        |
+   4. Write              new model call: the lines read -> minutes as JSON
+        |
+   5. Finish             program: digits, chair, time, leads, fallbacks
+        |
+   6. Review             you edit the page and download the .docx
 ```
 
-The agent gathers evidence; it does not create a separate document. The shared minutes writer creates the editable Word minutes from the evidence collected by the agent.
+## 1. Prepare the input (no model)
+
+**Transcript.** One line per turn, either `Rose: Let's start.` or `L0001 [A 49.7-54.0] Let's start.` A line without a speaker is joined to the one before it. In a Word file, tables are read too. At least 3 turns and at most 26 speakers. Every turn gets a number (`L0001`, `L0002`, ...) and a speaker letter.
+
+**Invite.** If there is one, the program takes the title, date, start and end time, location, organizer (used as chair) and invitees.
+
+**Attendance.** The app suggests a status for each invitee: **present** if the name matches a speaker, **excused** if they declined and did not speak, otherwise **absent**. Present people are listed as attendees and excused people as apologies. Without an invite, every speaker is an attendee.
+
+**Department.** The choice in the sidebar sets the title of the minutes and the chair's role.
+
+## 2. Start the agent
+
+`model/agent.py` sends the model:
+
+- instructions: get the transcript with the tool, read all of it, never guess a line, reply `READY` when done;
+- the meeting info: date, time, location, chair, attendees, apologies, speakers;
+- the number of lines. The transcript itself is **not** in the message.
 
 The model has one tool, defined in `tools/toolbox.py`:
 
-- `read_lines(start, end)`: read transcript lines in order.
+| Tool | Arguments | Returns |
+|---|---|---|
+| `read_lines` | `start`, `end` (line numbers) | those lines with their speakers, at most 120 per call |
 
-The program gives the model the meeting information at the start. Finding the tasks and decisions in the lines is left to the model.
+## 3. The reading loop
 
-The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. What the model writes is not checked against the transcript: read the minutes before sending them.
+```text
+model call  ->  asks read_lines(1, 120)
+                    |
+            program checks the request
+            (known tool? whole numbers? lines that exist?)
+                    |
+            sends back the lines, or an error the model can correct
+                    |
+model call  ->  asks the next range ...  ->  until everything is read
+```
 
-The **Agent activity · tool calls and evidence trail** expander below the generated minutes makes the investigation visible: it lists the tools called, their arguments, what they returned, and timing/token information when available.
+The model only asks; the program runs the request. Lines already read are not sent twice. If a small model writes the call as plain text instead of a tool call, it is still understood.
 
-## Folders
+The loop ends when one of these happens:
 
-| Folder / file | What is in it |
-|---|---|
-| `main.py`, `config.py` | Entry point. `config.py` holds the model name, context size, paths and the list of departments, labs and committees (`UNITS`). |
-| `model/llm.py` | The Ollama call (also streamed). |
-| `model/agent.py` | The agent: model call with tools, run the tool calls, send the results back, repeat, for one part of a meeting. |
-| `model/prompts.py` | What the model is asked: the agent's instructions, the minutes instructions and answer format. |
-| `tools/toolbox.py` | The model's tool (`read_lines`), its argument checks. |
-| `meeting/transcript.py` | The transcript: lines, speakers, reading an uploaded `.txt` or `.docx`. |
-| `meeting/invite.py` | Reading the calendar invite (`.ics`). |
-| `meeting/people.py` | Who attended, and the people for the "Minutes recorded by" list. |
-| `meeting/dates.py` | Dates and times: written, and the start time said in the meeting ("twelve thirteen"). |
-| `meeting/numbers.py` | Numbers said in words, written as digits. |
-| `meeting/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. |
-| `minutes/build.py` | Makes the minutes: splits a long meeting into parts, runs the agent, then the writer. |
-| `minutes/writer.py` | The model call that writes the minutes. |
-| `minutes/template.py` | Fixed titles, the header and the departments. |
-| `minutes/word.py` | The Word file. |
-| `minutes/editing.py` | The edits made on the preview page. |
-| `minutes/live.py` | The minutes filling in while the model writes. |
-| `ui/dashboard.py` | The app: the sidebar steps and the page. |
-| `ui/minutes_page.py` | The "Meeting minutes" page: header from the invite, the run, what it shows. |
-| `ui/editor.py` | The editable Word page and the download. |
-| `ui/preview.py` | The live view, drawn as HTML. |
-| `ui/activity.py` | The agent activity list under the minutes. |
-| `ui/theme.py` | Look of the app: stylesheet, icons, top bar, cards. |
-| `ui/page_assets/` | Files of the editable Word page (`index.html`, `page.css`, `page.js`). |
+- every line has been read;
+- the model says it is done. If lines are missing, it is first sent back **once** with the list of them;
+- three replies in a row bring nothing new;
+- the maximum number of calls is reached (10, plus 2 for every 120 lines).
 
-## Adding a department, lab or committee
+A reply in this stage is limited to 200 tokens. If the model read nothing at all, the run stops with an error.
 
-Add a line to `UNITS` in `config.py` (`name`, `title`, `chair_role`). It then shows in the sidebar list. "Other…" lets the user type any title.
+## 4. Writing the minutes
+
+A **new** model call (`minutes/writer.py`). It does not see the chat of the reading loop. It gets:
+
+- the writing rules (`model/prompts.py`): formal third person, past tense, one point per bullet, one topic per presenter, nothing invented;
+- who the speakers are;
+- the lines that were read.
+
+No tool and no hints from the program: the model finds the topics, decisions and tasks itself.
+
+The answer must follow a fixed JSON form:
+
+| Part | Content | Limit |
+|---|---|---|
+| `opening` | how the meeting started | 1 to 2 bullets |
+| `topics` | title, lead and bullets for each subject | 18 topics, 12 bullets each |
+| `actions` | who does what after the meeting | 30 |
+| `closing` | how the meeting ended | 0 to 2 bullets |
+
+Each bullet also names the transcript lines it came from.
+
+The answer is streamed, so the page fills in while the model writes (the **live view**). An empty answer is asked for again, up to twice. If Ollama refuses the length limits of the JSON form, the call is repeated without them.
+
+## 5. Finishing (no model)
+
+`minutes/build.py` builds the rows of the template from what the model wrote:
+
+1. Opening, the topics, **Actions and Follow-up**, Closing.
+2. Identical bullets in a row are kept once.
+3. Numbers and dates said in words become digits ("the fifteenth of January" becomes "15 January").
+4. **Chair:** from the invite, or else the speaker of most lines the opening came from.
+5. **Time:** from the invite, or else from what was said in the first 30 lines ("it's twelve thirteen", "we have forty minutes").
+6. **Leads:** the chair for opening and closing, "All / Respective Leads" for actions, and the model's choice for each topic.
+7. If there is no opening or no action, a default sentence is written.
+
+## 6. Review and download
+
+The page is editable: any text, attendee names, rows and topics. **Minutes recorded by** is chosen under the minutes (or in the top table) from the faculty list, or typed. Download gives the Word file with the edits.
+
+**Agent activity** under the minutes shows every tool call, what it returned and how long it took.
+
+Nothing is saved on disk: after a page refresh, upload the transcript again.
+
+## Long meetings
+
+Up to about 800 lines, the meeting is handled in one piece. A longer one is cut into parts of 120 lines that overlap by 10. Steps 2 to 4 run once for each part, and the results are put one after another: the opening from the first part and the closing from the last. The same topic or action can appear twice.
+
+## What is not checked
+
+The minutes are **not** compared with the transcript. A wrong owner, a missed task or an invented detail goes into the document as written. Read the minutes before sending them.
+
+## Model settings
+
+`config.py`: model `qwen2.5:7b`, context 32768 tokens, 4 CPU threads, model kept loaded for 30 minutes. Temperature and seed are 0, so the same transcript gives close to the same result.
