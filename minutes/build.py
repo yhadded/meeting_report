@@ -447,8 +447,10 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
 
     trace["removed"] = cleaner.removed
-    chair = frame["header"].get("chair") or ""
-    rows = [{"title": OPENING_TITLE, "lead": chair or cleaner.main_speaker(merged["opening"]), "bullets": merged["opening"]}]
+    # no chair from the invitation: whoever opens the meeting is chairing it
+    chair = frame["header"].get("chair") or cleaner.main_speaker(merged["opening"])
+    frame["header"]["chair"] = chair
+    rows = [{"title": OPENING_TITLE, "lead": chair, "bullets": merged["opening"]}]
     rows += [{"title": t["title"], "lead": t["lead"], "bullets": t["bullets"]} for t in merged["topics"]]
     rows += [{"title": ACTIONS_TITLE, "lead": ACTIONS_LEAD if merged["actions"] else "",
               "bullets": merged["actions"] or [{"text": NO_ACTIONS, "ids": []}]},
