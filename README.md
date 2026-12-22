@@ -36,7 +36,7 @@ Shared minutes writer
   - cites transcript line IDs for each bullet
           |
           v
-Evidence checks, merged minutes and editable Word page
+Editable Word page
 ```
 
 The agent gathers evidence; it does not create a separate document. The shared minutes writer creates the editable Word minutes from the evidence collected by the agent.
@@ -47,7 +47,7 @@ The model has one tool, defined in `tools/toolbox.py`:
 
 The program does the rest itself: it gives the model the meeting information at the start, and after the reading it finds the lines that may hold tasks or decisions and works out the date phrases from the meeting date.
 
-The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. The shared cleaner checks that bullets cite lines shown to the writer and applies the project's wording, attribution and action checks.
+The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. What the model writes is not checked against the transcript: read the minutes before sending them.
 
 The **Agent activity · tool calls and evidence trail** expander below the generated minutes makes the investigation visible: it lists the tools called, their arguments, what they returned, and timing/token information when available.
 
@@ -65,11 +65,10 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | `meeting/people.py` | Who attended, and the people for the "Minutes recorded by" list. |
 | `meeting/dates.py` | Dates and times: written, said ("next Friday", "twelve thirteen") and worked out. |
 | `meeting/numbers.py` | Numbers said in words, written as digits. |
-| `meeting/text.py` | Comparing words: duplicates, the lines that sound like a task or a decision, owners. |
+| `meeting/text.py` | The lines that sound like a task or a decision. |
 | `meeting/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. |
-| `minutes/build.py` | Makes the minutes: splits a long meeting into parts, runs the agent, then the writer and the checks. |
+| `minutes/build.py` | Makes the minutes: splits a long meeting into parts, runs the agent, then the writer. |
 | `minutes/writer.py` | The model call that writes the minutes. |
-| `minutes/cleaner.py` | The checks on what the model wrote, and merging the parts of a long meeting. |
 | `minutes/template.py` | Fixed titles, the header and the departments. |
 | `minutes/word.py` | The Word file. |
 | `minutes/editing.py` | The edits made on the preview page. |

@@ -80,67 +80,7 @@ def read_day(text):
     except ValueError:
         return None
 
-MONTH = "(?:" + "|".join(MONTHS) + ")"
-
-DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
-
-MONTH_FIRST = re.compile(rf"\b({MONTH})\s+{DAY}\b(?!:)")                       # January 15th
-
-DAY_FIRST_ORDINAL = re.compile(rf"\b(?:the\s+)?{DAY}\s+(?:of\s+)?({MONTH})\b")   # 15th January, the 15th of January
-
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-
-WEEKDAY_DATE = re.compile(rf"\b({'|'.join(WEEKDAYS)}),?\s+{DAY}\s+(?:of\s+)?({MONTH})\b")   # Monday 21 December
-
-
-
-def day_first(text):
-    """'January 15th' and '15th of January' become '15 January', the style of the rest of the minutes."""
-    text = MONTH_FIRST.sub(lambda m: f"{int(m.group(2))} {m.group(1)}", text)
-    return DAY_FIRST_ORDINAL.sub(lambda m: f"{int(m.group(1))} {m.group(2)}", text)
-
-
-
-def fix_weekday_dates(text, meeting_day, source=""):
-    """A weekday with a date that is not that weekday ('Monday 18 December', when 18 December is a Friday) is repaired from
-    the meeting date. If the speakers said the weekday (it is in `source`, the lines the bullet comes from), the date is the
-    first such weekday after the meeting. If they did not, the weekday was the model's, and only the date is kept."""
-    if meeting_day is None:
-        return text
-
-    def repair(match):
-        weekday, day, month = match.group(1), int(match.group(2)), match.group(3)
-        number = MONTHS.index(month) + 1
-        try:
-            stated = date(meeting_day.year, number, day)
-            if (stated - meeting_day).days < -60:
-                stated = date(meeting_day.year + 1, number, day)
-        except ValueError:
-            return match.group(0)
-        if stated.strftime("%A") == weekday:
-            return match.group(0)
-        if re.search(rf"\b{weekday}\b", source, re.IGNORECASE):
-            fixed = meeting_day + timedelta(days=(WEEKDAYS.index(weekday) - meeting_day.weekday() - 1) % 7 + 1)
-            return f"{weekday} {fixed.day} {MONTHS[fixed.month - 1]}"
-        return f"{day} {month}"
-
-    return WEEKDAY_DATE.sub(repair, text)
-
-DEADLINE = re.compile(
-    rf",?\s*\b(?:by|before|on|due)\s+(?:(?:next\s+)?(?:{'|'.join(WEEKDAYS)})(?:,?\s+{DAY}\s+(?:of\s+)?{MONTH})?|"
-    rf"{DAY}\s+(?:of\s+)?{MONTH})(?:,?\s+\d{{4}})?\b", re.IGNORECASE)
-
-# words that show a time was spoken. 'may' alone is left out: it is mostly the verb
-TIME_SAID = re.compile(
-    rf"\b(?:{'|'.join(WEEKDAYS)}|{'|'.join(m for m in MONTHS if m != 'May')}|today|tonight|tomorrow|weeks?|weekend|"
-    r"months?|year|days?|quarter|deadline|\d+(?:st|nd|rd|th)|\d+ may|may \d+|(?:first|second|third|\w+th) of)\b",
-    re.IGNORECASE)
-
-
-
-def drop_unsaid_deadline(text, source):
-    """'... by Monday 21 December' when the lines of the action speak of no time at all: the model made the date up."""
-    return text if TIME_SAID.search(source) else DEADLINE.sub("", text)
 
 OPENING_LINES = 30     # where a meeting says when it starts
 

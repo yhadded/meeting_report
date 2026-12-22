@@ -20,6 +20,8 @@ ACTIONS_TITLE = "Actions and Follow-up"
 
 CLOSING_TITLE = "Closing"
 
+NO_ACTIONS = "No action items were identified in the transcript."
+
 
 
 def clean_text(value):

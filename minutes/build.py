@@ -1,12 +1,11 @@
-"""Making the minutes: split a long meeting into parts, investigate, write, check."""
+"""Making the minutes: split a long meeting into parts, investigate, write."""
 import time
-from datetime import date
+from collections import Counter
 
 from meeting.dates import spoken_time
-from meeting.transcript import speaker_entries, speaker_labels, speaker_legend, speaker_name
-from minutes.cleaner import Cleaner, merge_parts, NO_ACTIONS
-from minutes.live import Live, LIVE_INTERVAL
-from minutes.template import ACTIONS_LEAD, ACTIONS_TITLE, blank_header, clean_text, CLOSING_TITLE, OPENING_TITLE
+from meeting.transcript import LINE_ID, speaker_entries, speaker_labels, speaker_legend, speaker_name
+from minutes.live import Live, live_rows, LIVE_INTERVAL
+from minutes.template import ACTIONS_LEAD, blank_header, clean_text, NO_ACTIONS
 from minutes.writer import write_part
 from model.agent import investigate, line_budget
 from model.prompts import AGENT_FACTS
@@ -76,8 +75,7 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, progress=Non
         record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
         if trace is not None:
             trace["parts"].append(record)
-        shown = {utterances[n - 1]["line_id"] for n in toolbox.seen}
-        parts.append({"data": data, "shown": shown, "first": number == 1, "last": number == len(ranges)})
+        parts.append(data)
     return parts
 
 
@@ -107,11 +105,18 @@ def minutes_frame(fields, attendance, speakers, utterances):
 
 
 
-def day_of(iso):
-    try:
-        return date.fromisoformat(iso)
-    except (TypeError, ValueError):
-        return None
+def opening_speaker(items, speakers, utterances):
+    """Who chairs: the speaker of most of the lines the opening cites."""
+    spoke = {u["line_id"]: u["speaker"] for u in utterances}
+    said = Counter()
+    for item in items:
+        ids = LINE_ID.findall(str(item.get("line_ids"))) if isinstance(item, dict) else []
+        if ids and ids[0] in spoke:
+            said[spoke[ids[0]]] += 1
+    if not said:
+        return ""
+    letter = said.most_common(1)[0][0]
+    return speaker_name(speakers[letter]) if letter in speakers else f"Speaker {letter}"
 
 
 
@@ -126,7 +131,7 @@ def meeting_info(frame, speakers, utterances):
 
 def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress=None, live=None):
     """Return the agent-generated minutes, evidence trace and editable document data.
-    The agent investigates the transcript with tools; the shared writer and evidence checks produce the minutes.
+    The agent investigates the transcript with tools; the writer produces the minutes.
     live(preview) is called while the model writes, with the minutes as far as they are written."""
     fields = fields or {}
     utterances = passage["utterances"]
@@ -139,19 +144,14 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress
     trace = {"method": "agent", "parts": []}
     parts = read_meeting_with_tools(passage, labels, legend, meeting_info(frame, speakers, utterances), num_ctx,
                                     progress, view, trace)
-    cleaner = Cleaner(utterances, speakers, labels, day_of(frame["header"].get("date_iso")))
-    merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
-
-    trace["removed"] = cleaner.removed
+    # the finished minutes are what the live view showed, with the fixed leads, the chair and the time filled in
+    opening, *rows, actions, closing = live_rows(parts, len(parts))
     # no chair from the invitation: whoever opens the meeting is chairing it
-    chair = frame["header"].get("chair") or cleaner.main_speaker(merged["opening"])
+    chair = frame["header"].get("chair") or opening_speaker(parts[0]["opening"], speakers, utterances)
     frame["header"]["chair"] = chair
     frame["header"]["time"] = frame["header"].get("time") or spoken_time([u["text"] for u in utterances])
-    rows = [{"title": OPENING_TITLE, "lead": chair, "bullets": merged["opening"]}]
-    rows += [{"title": t["title"], "lead": t["lead"], "bullets": t["bullets"]} for t in merged["topics"]]
-    rows += [{"title": ACTIONS_TITLE, "lead": ACTIONS_LEAD if merged["actions"] else "",
-              "bullets": merged["actions"] or [{"text": NO_ACTIONS, "ids": []}]},
-             {"title": CLOSING_TITLE, "lead": chair or cleaner.main_speaker(merged["closing"]), "bullets": merged["closing"]}]
-    for row in rows:
-        row["bullets"] = [b["text"] for b in row["bullets"]]
+    opening["lead"] = closing["lead"] = chair
+    actions["lead"] = ACTIONS_LEAD if actions["bullets"] else ""
+    actions["bullets"] = actions["bullets"] or [NO_ACTIONS]
+    rows = [opening, *rows, actions, closing]
     return {"passage_id": passage["passage_id"], "minutes": dict(frame, rows=rows), "trace": trace}

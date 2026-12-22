@@ -2,6 +2,7 @@
 import json
 import time
 
+from meeting.numbers import in_digits
 from minutes.template import ACTIONS_TITLE, clean_text, CLOSING_TITLE, OPENING_TITLE
 
 
@@ -64,13 +65,13 @@ def _bullets(items):
     for item in items if isinstance(items, list) else []:
         text = clean_text(item.get("text")) if isinstance(item, dict) else ""
         if text:
-            out.append(text)
+            out.append(in_digits(text))
     return out
 
 
 
 def _once(bullets):
-    """Each bullet once: the live view shows what the model writes before it is checked, and a small model can repeat itself."""
+    """Each bullet once: a small model can repeat itself."""
     found = {}
     for bullet in bullets:
         found.setdefault(bullet.casefold(), bullet)
@@ -80,7 +81,7 @@ def _once(bullets):
 
 def live_rows(parts, total=1):
     """The rows of the template from the answers read so far (one dict per part of the meeting, the last may be half written).
-    Opening comes from the first part only and closing from the last part only, as in the finished minutes."""
+    Opening comes from the first part only and closing from the last part only, and the finished minutes are these rows."""
     parts = [p if isinstance(p, dict) else {} for p in parts] or [{}]
     rows = [{"title": OPENING_TITLE, "lead": "", "bullets": _bullets(parts[0].get("opening"))}]
     for part in parts:
