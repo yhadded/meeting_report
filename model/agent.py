@@ -22,7 +22,6 @@ from tools.toolbox import MAX_READ, TOOLS, Toolbox
 NUDGES = 1       # times the loop may send the model back to work when it says it is done too early
 IDLE_LIMIT = 3   # replies in a row whose tool calls bring nothing new: the model is going round in circles
 REPLY_TOKENS = 200  # the most the model may write in one reply: a tool call is about 30 tokens, so more is prose, and prose is slow
-IDLE_DONE = 2    # the same, when the toolbox has given everything it can: more calls can only repeat
 
 
 def requested_calls(message):
@@ -113,13 +112,13 @@ def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=No
             brought_something = brought_something or record["new"]
             if on_step:
                 on_step(record)
-        # everything was read and looked for, and there is no date to work out: another call could bring nothing new
-        if toolbox.complete() and not any(s["function"]["name"] == "resolve_date" for s in toolbox.schemas):
-            stopped = "it had read everything and looked for tasks and decisions"
+        # every line was read: another call could bring nothing new
+        if toolbox.complete():
+            stopped = "it had read everything"
             break
         idle = 0 if brought_something else idle + 1
-        if idle >= (IDLE_DONE if toolbox.complete() else IDLE_LIMIT):
-            stopped = "it had everything and only repeated itself" if toolbox.complete() else "the model repeated itself"
+        if idle >= IDLE_LIMIT:
+            stopped = "the model repeated itself"
             break
     return {"messages": messages, "steps": steps, "model_calls": model_calls, "seconds": round(seconds, 1),
             "tokens": tokens, "stopped": stopped}
@@ -155,12 +154,9 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
     messages = [
         {"role": "system", "content": AGENT_SYSTEM + legend},
         {"role": "user", "content": AGENT_START.format(passage_id=passage["passage_id"], count=count, first=first, last=last,
-                                                       part=part)},
+                                                       part=part, info=toolbox.meeting_info())},
     ]
     where = f"part {number} of {total}: " if total > 1 else ""
-    if not any(s["function"]["name"] == "resolve_date" for s in toolbox.schemas):
-        messages[0]["content"] += " The date of this meeting is not known, so resolve_date is not offered: write dates as they were said."
-
     latest = [""]       # the tool the model last asked for, for the waiting label
     max_steps = 10 + 2 * math.ceil(count / MAX_READ)
 
@@ -176,6 +172,8 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
         progress(0, count, f"The agent is deciding what to read{' (' + where.strip(': ') + ')' if where else ''}")
     run = run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps=max_steps, check=toolbox.unread_message,
                     on_step=on_step, on_wait=on_wait)
+    if toolbox.seen:
+        run["steps"].append(toolbox.scan())
     trace = {"part": number, "lines": [first, last], "read": len(toolbox.seen), "of": count, "model_calls": run["model_calls"],
              "seconds": run["seconds"], "tokens": run["tokens"], "stopped": run["stopped"], "steps": run["steps"]}
     return toolbox, run, trace

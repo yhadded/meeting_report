@@ -6,8 +6,7 @@
 
 MAX_TOPICS = 18     # allow separate agenda items without forcing unrelated topics together
 MAX_BULLETS = 12    # allow detailed topics without forcing separate points together
-MAX_ACTIONS = 50
-MAX_TASK_ACTIONS = 20   # actions the action call may write: a small model that starts repeating itself stops here
+MAX_ACTIONS = 30   # a small model that starts repeating itself stops here; repeats are then removed
 MAX_EDGE = 2        # bullets for the opening and for the closing
 
 SYSTEM = (
@@ -31,6 +30,9 @@ SYSTEM = (
     "a task just because its owner or deadline is missing; use owner 'not stated' when necessary. Do not turn general "
     "suggestions into actions unless someone was asked or agreed to do them. Start each action with the responsible person "
     "or group when known, followed by 'to' and the task. Keep role labels when no person is named. "
+    "Write one action for each thing somebody has to do after the meeting; when one sentence gives different people or "
+    "groups different tasks, write one for each. Give a deadline only if one was said. How the present meeting is run, "
+    "what somebody is about to present or talk about now, and things already done are not actions. "
     "An empty list if there are none. closing: "
     "how the meeting ended (thanks, next meeting, adjourned), at most 2 bullets, an empty list if the lines show "
     "nothing of it. "
@@ -60,26 +62,6 @@ STYLE_REMINDER = ("Reminder: past tense for every bullet except the actions, dat
                   "only what the lines show.")
 
 
-# The actions are written in their own call, from the lines the agent found tasks in: in one answer with the whole meeting a
-# small model loses them.
-ACTION_SYSTEM = (
-    "You are Meeting Notes Helper. You write the action items of a meeting. You are given only the lines where somebody may "
-    "be taking on or giving a task, each with a few lines around it. A group of lines ends where '...' stands. Each line "
-    "starts with its ID and the speaker. "
-    "Write one action for each thing that somebody has to do after the meeting. When one sentence gives different people or "
-    "groups different tasks, write one action for each of them. Start with who has to do it, as the lines name them, or "
-    "'Everyone', then 'to', then exactly what is to be done, and the deadline if one was said. "
-    "Leave out ideas and opinions about the subject, how the present meeting is run, and things already done. Somebody saying what they are about to present or talk about now is not an action. "
-    "line_ids: the IDs of 1 to 4 lines the action comes from. owner: who has to do it, or 'not stated'. "
-    "Never invent a person, a task or a date. An empty list if nobody has anything to do."
-)
-
-
-def action_schema(plain=False):
-    return {"type": "object", "properties": {"actions": _list(_bullet_schema(plain, owner=True), MAX_TASK_ACTIONS, plain)},
-            "required": ["actions"]}
-
-
 def window_note(number, total):
     if total <= 1:
         return ""
@@ -100,7 +82,7 @@ def _list(item, cap, plain):
     return {"type": "array", "items": item} if plain else {"type": "array", "items": item, "maxItems": cap}
 
 
-def schema(plain=False, actions=True):
+def schema(plain=False):
     topic = {"type": "object", "properties": {
         "title": {"type": "string"} if plain else {"type": "string", "maxLength": 80},
         "lead": {"type": "string"},
@@ -110,8 +92,6 @@ def schema(plain=False, actions=True):
              "topics": _list(topic, MAX_TOPICS, plain),
              "actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain),
              "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)}
-    if not actions:     # they were written in their own call
-        del props["actions"]
     return {"type": "object", "properties": props, "required": list(props)}
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -120,22 +100,12 @@ def schema(plain=False, actions=True):
 
 AGENT_SYSTEM = (
     "You are Meeting Notes Helper, an agent that prepares the minutes of a meeting. You do not have the transcript in front "
-    "of you: you get it with tools. The tools are get_meeting_info (date, time, place, attendees and transcript size), "
-    "read_lines (read lines start to end), search_transcript (find lines containing words), find_commitments (find lines "
-    "where somebody takes on or is given a task), find_decisions (find candidate lines where a decision may have been made) "
-    "and resolve_date (work out a date phrase from the meeting date). "
-    "Work like a careful minute-taker. First call get_meeting_info. Then read the whole transcript in order with read_lines, "
-    "up to 120 lines at a time; you may ask for several ranges in one reply. Call find_commitments for the whole meeting to check that no task was missed; if more task "
-    "lines follow, call it again from the line it names. Then call find_decisions for the whole meeting; if more candidate "
-    "lines follow, call it again from the line it names. Decision matches are candidates only: inspect their context and "
-    "include only decisions actually made, never a proposal or suggestion as a decision. Call resolve_date once for each "
-    "different deadline said without a month, exactly as spoken. A date said with its day and month needs no call. Never "
-    "look up a phrase nobody said. Use search_transcript when you need to find where something was said. You know only "
-    "what the tools return: never guess what a line says. When you have everything you need, reply with the single word "
-    "READY and nothing else."
+    "of you: you get it with your tool, read_lines (read lines start to end). Read the whole transcript in order, up to 120 "
+    "lines at a time, and ask for all the ranges you need in one reply. You know only what the tool returns: never guess what "
+    "a line says. When you have read everything, reply with the single word READY and nothing else."
 )
-AGENT_START = ("Meeting {passage_id}. The transcript has {count} lines, numbered {first} to {last}. {part}You have not read "
-               "any of them yet. Prepare the minutes: use the tools to read what you need, then reply READY.")
+AGENT_START = ("Meeting {passage_id}.\n{info}\nThe transcript has {count} lines, numbered {first} to {last}. {part}You have "
+               "not read any of them yet. Read them with your tool, then reply READY.")
 AGENT_PART = "This is part {number} of {total} of the meeting: you can read lines {first} to {last}. "
 AGENT_FACTS = ("What the tools told you besides the lines. Write a date it gives next to the phrase it was worked out for "
                "and use it for that phrase only. Never add a date that nobody said:\n{facts}\n\n")

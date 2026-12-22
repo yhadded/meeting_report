@@ -3,7 +3,6 @@ import json
 import re
 import time
 from datetime import date
-from functools import partial
 
 from minutes.document import (
     ACTIONS_TITLE,
@@ -16,7 +15,6 @@ from minutes.document import (
 from model.agent import investigate, line_budget
 from model.llm import ask_model, ask_model_stream
 from model.prompts import (
-    ACTION_SYSTEM,
     AGENT_FACTS,
     MAX_ACTIONS,
     MAX_BULLETS,
@@ -25,7 +23,6 @@ from model.prompts import (
     STYLE,
     STYLE_REMINDER,
     SYSTEM,
-    action_schema,
     schema,
     window_note,
 )
@@ -82,8 +79,6 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
 
 REACH = {"topic": 2, "action": 1, "edge": 3}   # lines either side of a cited line where a bullet's words may be found
 WINDOW_SIZE = 120   # lines in one part of a meeting that does not fit one prompt
-TASK_BEFORE, TASK_AFTER = 2, 3   # lines around a task line that the action writer also sees
-ACTION_BATCH = 6    # task lines one action call gets: with all of them at once a small model loses some
 LEAD_NEAR = 3       # the lead has to speak within this many lines of a line the topic cites
 SAME_TOPIC = 0.5    # word overlap of two titles that makes consecutive topics one
 NO_LEAD = ("", "none", "n/a", "nobody", "no one", "unknown", "not stated", "unclear", "everyone", "the group")
@@ -97,18 +92,18 @@ GROUP_SUBJECT = re.compile(r"^(?:each|every|all|both|everyone|everybody|anyone|m
 LIVE_INTERVAL = 0.25  # seconds between two pictures of the live view
 
 
-def ask_minutes(messages, num_ctx, temperature, seed, on_text=None, shape=schema):
+def ask_minutes(messages, num_ctx, temperature, seed, on_text=None):
     """One call for the minutes. With on_text the answer is read while the model writes it."""
     def ask(**kwargs):
         if on_text:
             return ask_model_stream(messages, num_ctx, temperature, seed, on_text=on_text, **kwargs)
         return ask_model(messages, num_ctx, temperature, seed, **kwargs)
     try:
-        return ask(schema=shape())
+        return ask(schema=schema())
     except Exception as exc:
         if not SCHEMA_ERROR.search(str(exc)):
             raise
-        return ask(schema=shape(plain=True))
+        return ask(schema=schema(plain=True))
 
 
 def parse_answer(answer):
@@ -301,82 +296,24 @@ def merge_parts(parts):
     return merged
 
 
-def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, live, facts="",
-               actions=None):
-    """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data. With `actions`
-    (a list: they have their own calls) this call writes everything else."""
+def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, live, facts=""):
+    """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data."""
     messages = [
         {"role": "system", "content": SYSTEM + STYLE + window_note(number, total) + legend},
         {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n{facts}"
                                     "Customer request: write the minutes of this meeting."
-                                    + f"\n{STYLE_REMINDER}"
-                                    + ("" if actions is None else " The actions are written separately: leave them out.")},
+                                    + f"\n{STYLE_REMINDER}"},
     ]
     if live:
         live.part(number, total)
-    shape = schema if actions is None else partial(schema, actions=False)
-    answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None, shape=shape)
+    answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None)
     try:
         data = parse_answer(answer)
     except (ValueError, TypeError) as exc:
         raise ValueError(f"the model's answer for lines {first}-{last} could not be read ({exc})") from exc
-    if actions is not None:
-        data["actions"] = actions
     if live:
         live.finish(data)
     return data
-
-
-def action_batches(tasks):
-    """The task lines in order, in groups of at most ACTION_BATCH. Lines that are next to each other stay together."""
-    runs = []
-    for n in sorted(tasks):
-        if runs and n - runs[-1][-1] <= TASK_AFTER:
-            runs[-1].append(n)
-        else:
-            runs.append([n])
-    batches = []
-    for run in runs:
-        for at in range(0, len(run), ACTION_BATCH):
-            piece = run[at:at + ACTION_BATCH]
-            if batches and len(batches[-1]) + len(piece) <= ACTION_BATCH:
-                batches[-1] += piece
-            else:
-                batches.append(list(piece))
-    return batches
-
-
-def write_actions(toolbox, legend, num_ctx, temperature, seed, facts="", live=None):
-    """Short model calls that write the actions from the task lines alone, a few task lines at a time. None if there are no
-    task lines or no answer can be read. live shows the actions while they are written."""
-    actions, seen, read = [], set(), False
-    for batch in action_batches(toolbox.tasks):
-        near = {n + step for n in batch for step in range(-TASK_BEFORE, TASK_AFTER + 1)}
-        out, previous = [], None
-        for n in sorted(near & toolbox.seen):
-            if previous is not None and n != previous + 1:
-                out.append("...")
-            out.append(toolbox.lines_text([n]))
-            previous = n
-        messages = [{"role": "system", "content": ACTION_SYSTEM + legend},
-                    {"role": "user", "content": "\n".join(out) + f"\n\n{facts}Customer request: list the action items."}]
-        on_text = partial(live.action_text, list(actions)) if live else None
-        try:
-            answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=on_text, shape=action_schema)
-            found = json.loads(answer).get("actions")
-        except (ValueError, TypeError, AttributeError):
-            continue
-        if not isinstance(found, list):
-            continue
-        read = True
-        for item in found:
-            words = clean_text(item.get("text")).casefold() if isinstance(item, dict) else ""
-            if words and words not in seen:     # a model that repeats itself says each action once here
-                seen.add(words)
-                actions.append(item)
-        if live:
-            live.actions(actions)
-    return actions if read else None
 
 
 def part_ranges(n_lines, num_ctx):
@@ -409,20 +346,8 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
         notes = toolbox.notes()
         facts = AGENT_FACTS.format(facts="\n".join(f"- {n}" for n in notes)) if notes else ""
         writer_started = time.monotonic()
-        # the minutes first, so the live view starts at once. Actions that have task lines are written after, in their
-        # own calls, and the long call does not write them.
-        write = partial(write_part, passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx,
-                        temperature, seed, facts=facts)
-        data = write(live=live, actions=[] if toolbox.tasks else None)
-        if toolbox.tasks:
-            if progress:
-                progress(len(toolbox.seen), end - start, "Writing the action items")
-            actions = write_actions(toolbox, legend, num_ctx, temperature, seed, facts, live)
-            if actions is None:     # none could be read: ask once more for the minutes with their actions
-                actions = write(live=None)["actions"]
-            data["actions"] = actions
-            if live:
-                live.actions(actions)
+        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
+                          live, facts)
         record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
         record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
         if trace is not None:
@@ -460,7 +385,7 @@ def day_of(iso):
 
 
 def meeting_info(frame, speakers, utterances):
-    """What the get_meeting_info tool tells the model: the header of the minutes, who attended, who spoke."""
+    """What the agent is told about the meeting: the header of the minutes, who attended, who spoke."""
     header = frame["header"]
     return {"date_iso": header.get("date_iso"), "time": header.get("time"), "location": header.get("location"),
             "chair": header.get("chair"), "attendees": frame["attendees"], "apologies": frame["apologies"],

@@ -22,12 +22,10 @@ The app uses one workflow: **Agent with tools**. There is no direct-transcript c
 Transcript + meeting details
           |
           v
-Agent investigates with tools
-  - reads the transcript in order
-  - searches for relevant topics and names
-  - scans for action/commitment candidates
-  - scans for possible decision candidates
-  - resolves relative dates when the meeting date is known
+Agent reads the transcript with its tool (read_lines)
+          |
+          v
+Program finds task lines, decision candidates and dates
           |
           v
 Evidence and date notes
@@ -43,16 +41,13 @@ Evidence checks, merged minutes and editable Word page
 
 The agent gathers evidence; it does not create a separate document. The shared minutes writer creates the editable Word minutes from the evidence collected by the agent.
 
-The tools are defined in `tools/toolbox.py`:
+The model has one tool, defined in `tools/toolbox.py`:
 
-- `get_meeting_info`: meeting date, time, place, chair, attendees and transcript size.
 - `read_lines(start, end)`: read transcript lines in order.
-- `search_transcript(query)`: retrieve lines containing relevant words.
-- `find_commitments(start, end)`: scan for lines that may contain assigned or accepted tasks.
-- `find_decisions(start, end)`: scan for possible decisions, such as agreements, approvals, rejections, selections or postponements. These are candidates; the agent must inspect context and must not report a suggestion as an agreed decision.
-- `resolve_date(phrase)`: resolve a date phrase such as "next Friday" relative to the meeting date.
 
-The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. The action items are written in their own model call, from the lines the agent found tasks in. The shared cleaner checks that bullets cite lines shown to the writer and applies the project's wording, attribution and action checks.
+The program does the rest itself: it gives the model the meeting information at the start, and after the reading it finds the lines that may hold tasks or decisions and works out the date phrases from the meeting date.
+
+The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. The shared cleaner checks that bullets cite lines shown to the writer and applies the project's wording, attribution and action checks.
 
 The **Agent activity · tool calls and evidence trail** expander below the generated minutes makes the investigation visible: it lists the tools called, their arguments, what they returned, and timing/token information when available.
 
