@@ -3,6 +3,7 @@ from pathlib import Path
 MODEL = "qwen2.5:7b"
 NUM_CTX = 32768
 KEEP_ALIVE = "30m"
+NUM_THREAD = 4   # CPU cores the model may use: fewer is slower but cooler. None lets Ollama decide
 
 
 BASE = Path(__file__).resolve().parent

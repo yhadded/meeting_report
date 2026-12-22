@@ -1,7 +1,7 @@
 """Talking to the model through Ollama, with normal and streamed responses."""
 import ollama
 
-from config import KEEP_ALIVE, MODEL
+from config import KEEP_ALIVE, MODEL, NUM_THREAD
 
 EMPTY_NUDGE = "Your last reply was empty. Write your answer for the customer now."
 RESERVE = 1500
@@ -10,6 +10,8 @@ MAX_EMPTY_RETRIES = 2
 
 
 def chat(**kwargs):
+    if NUM_THREAD:
+        kwargs["options"] = {**kwargs.get("options", {}), "num_thread": NUM_THREAD}
     return ollama.chat(keep_alive=KEEP_ALIVE, **kwargs)
 
 
