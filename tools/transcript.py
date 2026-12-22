@@ -31,13 +31,6 @@ def speaker_entries(passage):
         return {}
 
 
-def parse_speakers(request):
-    parts = (request or "").split("Speakers:", 1)
-    if len(parts) < 2:
-        return {}
-    return {m.group(1): m.group(2).strip() for m in re.finditer(r"\b([A-Z])\s*=\s*([^,;]+)", parts[1])}
-
-
 def speaker_labels(speakers):
     labels = {}
     for letter, entry in (speakers or {}).items():

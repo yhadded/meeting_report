@@ -3,6 +3,6 @@ streamlit
 ollama
 python-docx
 
-# Only for scripts/scrape_faculty.py
+# Only for tools/scrape_faculty.py
 requests
 beautifulsoup4

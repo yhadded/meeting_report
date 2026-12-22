@@ -16,9 +16,15 @@ import time
 from pathlib import Path
 
 from config import MODEL, NUM_CTX
-from minutes.agent import line_budget
 from minutes.build import build_minutes, write_part
-from tools.transcript import line_text, read_upload, speaker_entries, speaker_labels, speaker_legend
+from model.agent import line_budget
+from tools.transcript import (
+    line_text,
+    read_upload,
+    speaker_entries,
+    speaker_labels,
+    speaker_legend,
+)
 
 NEAR = 2                # lines next to the noted ones that still count
 NOTE = re.compile(r"^(action|decision)\s+L?(\d+)(?:\s*-\s*L?(\d+))?\s*:\s*(.+)$", re.IGNORECASE)
@@ -45,7 +51,7 @@ def chatbot(passage):
     labels = speaker_labels(speakers) if speakers else {}
     body = "\n".join(line_text(u, labels) for u in utterances)
     data = write_part(passage, utterances[0]["line_id"], utterances[-1]["line_id"], body, 1, 1,
-                      speaker_legend(speakers, labels), NUM_CTX, 0, 0, True, None)
+                      speaker_legend(speakers, labels), NUM_CTX, 0, 0, None)
     groups = [(False, data["opening"]), (True, data["actions"]), (False, data["closing"])]
     groups += [(False, t.get("bullets") or []) for t in data["topics"] if isinstance(t, dict)]
     return [{"action": action, "text": str(b.get("text", "")), "ids": [str(i) for i in b.get("line_ids") or []]}

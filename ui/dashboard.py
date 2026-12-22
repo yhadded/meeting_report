@@ -15,7 +15,7 @@ from ui.minutes_page import (
 )
 from ui.theme import APP_NAME, apply_theme, sidebar_title, status, step, topbar
 
-MINUTES_DEFAULTS = {"num_ctx": NUM_CTX, "style": True}
+MINUTES_DEFAULTS = {"num_ctx": NUM_CTX}
 
 
 def dashboard():

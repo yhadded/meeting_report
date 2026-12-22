@@ -4,7 +4,6 @@ import re
 import time
 from datetime import date
 
-from minutes.agent import investigate, line_budget
 from minutes.document import (
     ACTIONS_TITLE,
     CLOSING_TITLE,
@@ -13,6 +12,7 @@ from minutes.document import (
     blank_header,
     clean_text,
 )
+from model.agent import investigate, line_budget
 from model.llm import ask_model, ask_model_stream
 from model.prompts import (
     AGENT_FACTS,
@@ -28,13 +28,11 @@ from model.prompts import (
 )
 from tools.text import (
     ACTION_COMMIT,
-    bullet_words,
     clean_owner,
     common_words,
     day_first,
     fix_weekday_dates,
     is_duplicate,
-    stem,
     stems,
 )
 from tools.transcript import (
@@ -68,30 +66,6 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
         ranges.pop()
         ranges[-1] = (ranges[-1][0], n_lines)
     return ranges
-
-
-ACTION_STOP = {
-    "the", "an", "to", "of", "and", "or", "will", "is", "be", "for", "in", "on", "by", "that",
-    "this", "it", "with", "as", "at", "owner", "not", "stated", "all", "from", "speaker",
-}
-
-
-def task_words(text):
-    return {stem(w) for w in bullet_words(text) if len(w) > 1 and w not in ACTION_STOP}
-
-
-def task_is_covered(task, ids, kept):
-    words = task_words(task)
-    if not words:
-        return False
-    nearby = []
-    for other in kept:
-        other_ids = set(LINE_ID.findall(other))
-        if not other_ids or ids & other_ids:
-            nearby.append(task_words(other))
-    if any(len(words & other) / len(words) >= 0.6 for other in nearby):
-        return True
-    return bool(nearby) and len(words) >= 4 and len(words & set().union(*nearby)) / len(words) >= 0.75
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -319,13 +293,13 @@ def merge_parts(parts):
     return merged
 
 
-def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, style, live, facts=""):
+def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, live, facts=""):
     """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data."""
     messages = [
-        {"role": "system", "content": SYSTEM + (STYLE if style else "") + window_note(number, total) + legend},
+        {"role": "system", "content": SYSTEM + STYLE + window_note(number, total) + legend},
         {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n{facts}"
                                     "Customer request: write the minutes of this meeting."
-                                    + (f"\n{STYLE_REMINDER}" if style else "")},
+                                    + f"\n{STYLE_REMINDER}"},
     ]
     if live:
         live.part(number, total)
@@ -351,7 +325,7 @@ def count_parts(n_lines, num_ctx):
     return len(part_ranges(n_lines, num_ctx))
 
 
-def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature, seed, progress=None, style=True, live=None,
+def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature, seed, progress=None, live=None,
                             trace=None):
     """The agent investigates the transcript with tools, then the shared writer writes minutes from its evidence."""
     utterances = passage["utterances"]
@@ -370,7 +344,7 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
         facts = AGENT_FACTS.format(facts="\n".join(f"- {n}" for n in notes)) if notes else ""
         writer_started = time.monotonic()
         data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
-                          style, live, facts)
+                          live, facts)
         record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
         record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
         if trace is not None:
@@ -417,7 +391,7 @@ def meeting_info(frame, speakers, utterances):
 
 
 def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperature=0, seed=0,
-                  progress=None, style=True, live=None):
+                  progress=None, live=None):
     """Return the agent-generated minutes, evidence trace and editable document data.
     The agent investigates the transcript with tools; the shared writer and evidence checks produce the minutes.
     live(preview) is called while the model writes, with the minutes as far as they are written."""
@@ -431,7 +405,7 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     view = Live(live, frame, LIVE_INTERVAL) if live else None
     trace = {"method": "agent", "parts": []}
     parts = read_meeting_with_tools(passage, labels, legend, meeting_info(frame, speakers, utterances), num_ctx,
-                                    temperature, seed, progress, style, view, trace)
+                                    temperature, seed, progress, view, trace)
     cleaner = Cleaner(utterances, speakers, labels, day_of(frame["header"].get("date_iso")))
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
 

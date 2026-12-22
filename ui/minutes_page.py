@@ -10,7 +10,6 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from minutes.agent import describe
 from minutes.build import build_minutes, count_parts
 from minutes.document import (
     APOLOGY_ROWS,
@@ -30,6 +29,7 @@ from minutes.document import (
     short_date,
     sync_date,
 )
+from model.agent import describe
 from tools.people import faculty_people
 from ui.theme import loading, logo_uri, minutes_empty
 
@@ -305,7 +305,7 @@ def generate_minutes(choices):
     try:
         result = build_minutes(
             choices["transcript"], fields=fields, attendance=choices["attendance"], num_ctx=choices["num_ctx"],
-            progress=on_progress, style=choices.get("style", True), live=on_live)
+            progress=on_progress, live=on_live)
         st.session_state["minutes_result"] = {"result": result, "run": time.time_ns(), "passage": choices["transcript"]["passage_id"]}
     except Exception as exc:
         st.session_state["minutes_result"] = {"error": f"{type(exc).__name__}: {exc}"}
