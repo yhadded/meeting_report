@@ -32,5 +32,5 @@ def agent_steps(result):
                 out.append(f"        the reply also held: {step['text']!r}")
         out.append("")
     with st.expander("Agent activity · tool calls and evidence trail"):
-        st.caption("This is the investigation stage: see which transcript lines the agent read, and which task lines, decision candidates and dates the program then found. The minutes are written after this stage.")
+        st.caption("This is the investigation stage: see which transcript lines the agent read. The minutes are written after this stage.")
         st.code("\n".join(out).rstrip(), language=None)

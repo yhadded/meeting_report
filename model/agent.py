@@ -172,8 +172,6 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
         progress(0, count, f"The agent is deciding what to read{' (' + where.strip(': ') + ')' if where else ''}")
     run = run_agent(messages, toolbox, num_ctx, max_steps=max_steps, check=toolbox.unread_message,
                     on_step=on_step, on_wait=on_wait)
-    if toolbox.seen:
-        run["steps"].append(toolbox.scan())
     trace = {"part": number, "lines": [first, last], "read": len(toolbox.seen), "of": count, "model_calls": run["model_calls"],
              "seconds": run["seconds"], "tokens": run["tokens"], "stopped": run["stopped"], "steps": run["steps"]}
     return toolbox, run, trace

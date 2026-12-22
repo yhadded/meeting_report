@@ -10,8 +10,7 @@ import re
 from collections.abc import Mapping
 from datetime import date
 
-from meeting.dates import DATE_SAID, long_day, resolve_phrase, UnknownPhrase
-from meeting.text import ACTION_COMMIT, DECISION_SIGNAL
+from meeting.dates import long_day
 from meeting.transcript import line_text
 
 
@@ -69,9 +68,6 @@ class Toolbox:
         self.labels, self.info, self.budget = labels or {}, info or {}, budget
         self.schemas = schemas()
         self.seen = set()          # numbers of the lines given to the model so far
-        self.facts = []            # date phrases that were said, worked out from the date of the meeting
-        self.tasks = set()         # numbers of the lines where somebody may be taking on or giving a task
-        self.decisions = set()     # numbers of the lines where a decision may have been made
 
     # -- the request, checked and run --------------------------------------------------------------------------------
 
@@ -155,17 +151,6 @@ class Toolbox:
             previous = n
         return "\n".join(out)
 
-    def notes(self):
-        """Resolved dates, task lines and candidate decision lines for the minutes writer."""
-        lines = list(self.facts)
-        if self.tasks:
-            ids = ", ".join(f"L{n:04d}" for n in sorted(self.tasks))
-            lines.append(f"Lines where somebody takes on or is given a task: {ids}. Review them and include every real task in 'actions'.")
-        if self.decisions:
-            ids = ", ".join(f"L{n:04d}" for n in sorted(self.decisions))
-            lines.append(f"Candidate decision lines: {ids}. Review context and include only decisions actually made, not suggestions.")
-        return lines
-
     def give(self, numbers):
         """Mark the lines as given, as many as the budget allows. Returns the numbers that were given."""
         fresh = [n for n in numbers if n not in self.seen][:self.room()]
@@ -183,7 +168,7 @@ class Toolbox:
                             f"Lines {start} to {end} are not in it.")
         return max(start, self.first), min(end, self.last)
 
-    # -- what the program does itself --------------------------------------------------------------------------------
+    # -- what the agent is told at the start --------------------------------------------------------------------------------
 
     def meeting_info(self):
         """The header of the meeting, for the first message of the agent."""
@@ -204,34 +189,6 @@ class Toolbox:
             return date.fromisoformat(self.info.get("date_iso") or "")
         except ValueError:
             return None
-
-    def scan(self):
-        """After the agent has read: find the task lines, the decision lines and the dates in this part of the meeting.
-        A task or decision line the agent did not read is added to what it was given. Returns a record for the trace."""
-        lines = range(self.first, self.last + 1)
-        for found, signal in ((self.tasks, ACTION_COMMIT), (self.decisions, DECISION_SIGNAL)):
-            numbers = [n for n in lines if signal.search(self.utterances[n - 1]["text"])]
-            self.give(numbers)
-            found.update(n for n in numbers if n in self.seen)
-        self.resolve_dates()
-        return {"tool": "(program)", "arguments": {}, "ok": True, "new": True, "seconds": None, "tokens": None,
-                "summary": f"found {len(self.tasks)} task lines, {len(self.decisions)} decision candidates and "
-                           f"{len(self.facts)} dates"}
-
-    def resolve_dates(self):
-        day = self.meeting_day()
-        if day is None:
-            return
-        for n in sorted(self.seen):
-            for found in DATE_SAID.finditer(self.utterances[n - 1]["text"]):
-                phrase = found.group(0)
-                try:
-                    words, _ = resolve_phrase(phrase, day)
-                except UnknownPhrase:
-                    continue
-                fact = f"'{phrase}' means {words}, counted from the meeting on {long_day(day)}."
-                if fact not in self.facts:
-                    self.facts.append(fact)
 
     # -- the tool ----------------------------------------------------------------------------------------------------
 

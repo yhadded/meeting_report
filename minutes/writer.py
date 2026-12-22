@@ -29,11 +29,11 @@ def parse_answer(answer):
 
 
 
-def write_part(passage, first, last, body, number, total, legend, num_ctx, live, facts=""):
+def write_part(passage, first, last, body, number, total, legend, num_ctx, live):
     """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data."""
     messages = [
         {"role": "system", "content": SYSTEM + STYLE + window_note(number, total) + legend},
-        {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n{facts}"
+        {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n"
                                     "Customer request: write the minutes of this meeting."
                                     + f"\n{STYLE_REMINDER}"},
     ]

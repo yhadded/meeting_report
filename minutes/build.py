@@ -8,7 +8,6 @@ from minutes.live import Live, live_rows, LIVE_INTERVAL
 from minutes.template import ACTIONS_LEAD, blank_header, clean_text, NO_ACTIONS
 from minutes.writer import write_part
 from model.agent import investigate, line_budget
-from model.prompts import AGENT_FACTS
 
 
 WINDOW_LINES = 60
@@ -67,10 +66,8 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, progress=Non
         if progress:
             progress(len(toolbox.seen), end - start, "Writing the minutes" if len(ranges) == 1 else
                      f"Writing part {number} of {len(ranges)}")
-        notes = toolbox.notes()
-        facts = AGENT_FACTS.format(facts="\n".join(f"- {n}" for n in notes)) if notes else ""
         writer_started = time.monotonic()
-        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, live, facts)
+        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, live)
         record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
         record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
         if trace is not None:

@@ -21,7 +21,7 @@ SYSTEM = (
     "Also give separate rows to distinct discussion topics even when they concern the same product. Within each topic, use one bullet for each distinct substantive point, in the order discussed. Preserve separate figures, findings, requirements, concerns, suggestions, alternatives and outcomes rather than combining them into a vague summary. Use several bullets when the discussion supports them, but never split one point merely to increase the bullet count. "
     f"Use specific titles of 2 to 7 words, not generic headings. Give each topic 1 to {MAX_BULLETS} substantive bullets; "
     f"at most {MAX_TOPICS} topics. actions: what a speaker "
-    "takes on or is given to do after the meeting. Extract every distinct task, including tasks assigned to a named person, "
+    "takes on or is given to do after the meeting. Before writing, go through the lines yourself from the first to the last and find every task and every decision; nobody has marked them for you. Extract every distinct task, including tasks assigned to a named person, "
     "the whole group, or a subset of attendees. Include explicit commitments, direct requests, collective "
     "instructions, role-based assignments, and agreed or planned tasks. Treat each distinct deliverable as a separate action, even when one speaker "
     "lists several tasks in one sentence or the tasks are spread across different topics. Capture both the coordinator's "
@@ -110,6 +110,3 @@ AGENT_SYSTEM = (
 AGENT_START = ("Meeting {passage_id}.\n{info}\nThe transcript has {count} lines, numbered {first} to {last}. {part}You have "
                "not read any of them yet. Read them with your tool, then reply READY.")
 AGENT_PART = "This is part {number} of {total} of the meeting: you can read lines {first} to {last}. "
-AGENT_FACTS = ("What the tools told you besides the lines. Write a date it gives next to the phrase it was worked out for "
-               "and use it for that phrase only. Never add a date that nobody said:\n{facts}\n\n")
-

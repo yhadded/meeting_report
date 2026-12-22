@@ -25,10 +25,7 @@ Transcript + meeting details
 Agent reads the transcript with its tool (read_lines)
           |
           v
-Program finds task lines, decision candidates and dates
-          |
-          v
-Evidence and date notes
+The lines it read
           |
           v
 Shared minutes writer
@@ -45,7 +42,7 @@ The model has one tool, defined in `tools/toolbox.py`:
 
 - `read_lines(start, end)`: read transcript lines in order.
 
-The program does the rest itself: it gives the model the meeting information at the start, and after the reading it finds the lines that may hold tasks or decisions and works out the date phrases from the meeting date.
+The program gives the model the meeting information at the start. Finding the tasks and decisions in the lines is left to the model.
 
 The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. What the model writes is not checked against the transcript: read the minutes before sending them.
 
@@ -59,13 +56,12 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | `model/llm.py` | The Ollama call (also streamed). |
 | `model/agent.py` | The agent: model call with tools, run the tool calls, send the results back, repeat, for one part of a meeting. |
 | `model/prompts.py` | What the model is asked: the agent's instructions, the minutes instructions and answer format. |
-| `tools/toolbox.py` | The model's tool (`read_lines`), its argument checks, and what the program finds after the reading. |
+| `tools/toolbox.py` | The model's tool (`read_lines`), its argument checks. |
 | `meeting/transcript.py` | The transcript: lines, speakers, reading an uploaded `.txt` or `.docx`. |
 | `meeting/invite.py` | Reading the calendar invite (`.ics`). |
 | `meeting/people.py` | Who attended, and the people for the "Minutes recorded by" list. |
-| `meeting/dates.py` | Dates and times: written, said ("next Friday", "twelve thirteen") and worked out. |
+| `meeting/dates.py` | Dates and times: written, and the start time said in the meeting ("twelve thirteen"). |
 | `meeting/numbers.py` | Numbers said in words, written as digits. |
-| `meeting/text.py` | The lines that sound like a task or a decision. |
 | `meeting/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. |
 | `minutes/build.py` | Makes the minutes: splits a long meeting into parts, runs the agent, then the writer. |
 | `minutes/writer.py` | The model call that writes the minutes. |
