@@ -77,6 +77,17 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | `ui/theme.py` | Look of the app: stylesheet, icons, top bar, cards. |
 | `ui/page_assets/` | The editable Word page (`index.html`, `page.css`, `page.js`). |
 
+## Scoring the agent
+
+Read a meeting yourself and write what you found in a text file, one item per line with its transcript line(s):
+
+```
+action 47: Lena adds the deadlines to the calendar
+decision 120-123: the remote will have no screen
+```
+
+Then run `python evaluate.py meeting.txt notes.txt`. It runs the agent and, only for comparison, a chatbot given the whole transcript, and prints what each found, missed and added. It matches by cited lines, so read the printed pairs to see that they say the same thing.
+
 ## Adding a department, lab or committee
 
 Add a line to `UNITS` in `config.py` (`name`, `title`, `chair_role`). It then shows in the sidebar list. "Other…" lets the user type any title.

@@ -14,7 +14,7 @@ from model import llm
 
 NUDGES = 1       # times the loop may send the model back to work when it says it is done too early
 IDLE_LIMIT = 3   # replies in a row whose tool calls bring nothing new: the model is going round in circles
-REPLY_TOKENS = 200  # keep tool-call replies short; transcript prefetch no longer needs large batches
+REPLY_TOKENS = 200  # the most the model may write in one reply: a tool call is about 30 tokens, so more is prose, and prose is slow
 IDLE_DONE = 2    # the same, when the toolbox has given everything it can: more calls can only repeat
 
 
@@ -106,6 +106,10 @@ def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=No
             brought_something = brought_something or record["new"]
             if on_step:
                 on_step(record)
+        # everything was read and looked for, and there is no date to work out: another call could bring nothing new
+        if toolbox.complete() and not any(s["function"]["name"] == "resolve_date" for s in toolbox.schemas):
+            stopped = "it had read everything and looked for tasks and decisions"
+            break
         idle = 0 if brought_something else idle + 1
         if idle >= (IDLE_DONE if toolbox.complete() else IDLE_LIMIT):
             stopped = "it had everything and only repeated itself" if toolbox.complete() else "the model repeated itself"
