@@ -15,6 +15,7 @@ from minutes.document import (
 from model.agent import investigate, line_budget
 from model.llm import ask_model, ask_model_stream
 from model.prompts import (
+    ACTION_SYSTEM,
     AGENT_FACTS,
     MAX_ACTIONS,
     MAX_BULLETS,
@@ -23,6 +24,7 @@ from model.prompts import (
     STYLE,
     STYLE_REMINDER,
     SYSTEM,
+    action_schema,
     schema,
     window_note,
 )
@@ -78,6 +80,7 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
 
 REACH = {"topic": 2, "action": 1, "edge": 3}   # lines either side of a cited line where a bullet's words may be found
 WINDOW_SIZE = 120   # lines in one part of a meeting that does not fit one prompt
+TASK_BEFORE, TASK_AFTER = 2, 3   # lines around a task line that the action writer also sees
 LEAD_NEAR = 3       # the lead has to speak within this many lines of a line the topic cites
 SAME_TOPIC = 0.5    # word overlap of two titles that makes consecutive topics one
 NO_LEAD = ("", "none", "n/a", "nobody", "no one", "unknown", "not stated", "unclear", "everyone", "the group")
@@ -91,18 +94,18 @@ GROUP_SUBJECT = re.compile(r"^(?:each|every|all|both|everyone|everybody|anyone|m
 LIVE_INTERVAL = 0.25  # seconds between two pictures of the live view
 
 
-def ask_minutes(messages, num_ctx, temperature, seed, on_text=None):
+def ask_minutes(messages, num_ctx, temperature, seed, on_text=None, shape=schema):
     """One call for the minutes. With on_text the answer is read while the model writes it."""
     def ask(**kwargs):
         if on_text:
             return ask_model_stream(messages, num_ctx, temperature, seed, on_text=on_text, **kwargs)
         return ask_model(messages, num_ctx, temperature, seed, **kwargs)
     try:
-        return ask(schema=schema())
+        return ask(schema=shape())
     except Exception as exc:
         if not SCHEMA_ERROR.search(str(exc)):
             raise
-        return ask(schema=schema(plain=True))
+        return ask(schema=shape(plain=True))
 
 
 def parse_answer(answer):
@@ -313,6 +316,27 @@ def write_part(passage, first, last, body, number, total, legend, num_ctx, tempe
     return data
 
 
+def write_actions(toolbox, legend, num_ctx, temperature, seed, facts=""):
+    """A short model call that writes the actions from the task lines alone. None if there are no task lines or the answer
+    cannot be read: the actions of the first answer are then kept."""
+    if not toolbox.tasks:
+        return None
+    near = {n + step for n in toolbox.tasks for step in range(-TASK_BEFORE, TASK_AFTER + 1)}
+    out, previous = [], None
+    for n in sorted(near & toolbox.seen):
+        if previous is not None and n != previous + 1:
+            out.append("...")
+        out.append(toolbox.lines_text([n]))
+        previous = n
+    messages = [{"role": "system", "content": ACTION_SYSTEM + legend},
+                {"role": "user", "content": "\n".join(out) + f"\n\n{facts}Customer request: list the action items."}]
+    try:
+        found = json.loads(ask_minutes(messages, num_ctx, temperature, seed, shape=action_schema)).get("actions")
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return found if isinstance(found, list) else None
+
+
 def part_ranges(n_lines, num_ctx):
     """Return overlapping transcript windows sized for the agent's tool-call context."""
     fits = n_lines <= line_budget(num_ctx)
@@ -345,6 +369,11 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
         writer_started = time.monotonic()
         data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
                           live, facts)
+        if toolbox.tasks and progress:
+            progress(len(toolbox.seen), end - start, "Writing the action items")
+        actions = write_actions(toolbox, legend, num_ctx, temperature, seed, facts)
+        if actions is not None:
+            data["actions"] = actions
         record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
         record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
         if trace is not None:

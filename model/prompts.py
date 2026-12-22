@@ -59,6 +59,26 @@ STYLE_REMINDER = ("Reminder: past tense for every bullet except the actions, dat
                   "only what the lines show.")
 
 
+# The actions are written in their own call, from the lines the agent found tasks in: in one answer with the whole meeting a
+# small model loses them.
+ACTION_SYSTEM = (
+    "You are Meeting Notes Helper. You write the action items of a meeting. You are given only the lines where somebody may "
+    "be taking on or giving a task, each with a few lines around it. A group of lines ends where '...' stands. Each line "
+    "starts with its ID and the speaker. "
+    "Write one action for each thing that somebody has to do after the meeting. When one sentence gives different people or "
+    "groups different tasks, write one action for each of them. Start with who has to do it, as the lines name them, or "
+    "'Everyone', then 'to', then exactly what is to be done, and the deadline if one was said. "
+    "Leave out ideas and opinions about the subject, how the present meeting is run, and things already done. "
+    "line_ids: the IDs of 1 to 4 lines the action comes from. owner: who has to do it, or 'not stated'. "
+    "Never invent a person, a task or a date. An empty list if nobody has anything to do."
+)
+
+
+def action_schema(plain=False):
+    return {"type": "object", "properties": {"actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain)},
+            "required": ["actions"]}
+
+
 def window_note(number, total):
     if total <= 1:
         return ""

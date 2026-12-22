@@ -52,7 +52,7 @@ The tools are defined in `tools/toolbox.py`:
 - `find_decisions(start, end)`: scan for possible decisions, such as agreements, approvals, rejections, selections or postponements. These are candidates; the agent must inspect context and must not report a suggestion as an agreed decision.
 - `resolve_date(phrase)`: resolve a date phrase such as "next Friday" relative to the meeting date.
 
-The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. The shared cleaner checks that bullets cite lines shown to the writer and applies the project's wording, attribution and action checks.
+The agent loop (`model/agent.py`) validates tool requests and returns tool results to the model until it is ready. Long meetings are handled in parts. The action items are written in their own model call, from the lines the agent found tasks in. The shared cleaner checks that bullets cite lines shown to the writer and applies the project's wording, attribution and action checks.
 
 The **Agent activity · tool calls and evidence trail** expander below the generated minutes makes the investigation visible: it lists the tools called, their arguments, what they returned, and timing/token information when available.
 
