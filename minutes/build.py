@@ -1,6 +1,7 @@
 """Investigate a meeting with the agent, write evidence-based minutes, and check the result."""
 import json
 import re
+from collections import Counter
 import time
 from datetime import date
 
@@ -33,6 +34,7 @@ from meeting.text import (
     day_first,
     drop_unsaid_deadline,
     fix_weekday_dates,
+    in_digits,
     is_duplicate,
     stems,
 )
@@ -79,6 +81,12 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
 
 REACH = {"topic": 2, "action": 1, "edge": 3}   # lines either side of a cited line where a bullet's words may be found
 WINDOW_SIZE = 120   # lines in one part of a meeting that does not fit one prompt
+EDGE_LINES = 40     # an opening or closing bullet that cites lines this near the start or end is kept whatever its wording
+# titles of topics that are really one of the fixed rows: their bullets are moved there
+ACTION_TOPIC = re.compile(r"^(?:actions?(?: items?| points?)?(?: and follow[- ]?ups?)?|follow[- ]?ups?|next steps|"
+                          r"(?:assigned )?tasks(?: assigned)?|task (?:allocation|assignments?))$", re.I)
+OPENING_TOPIC = re.compile(r"^(?:opening(?: and welcome| remarks)?|welcome(?: and introductions?)?)$", re.I)
+CLOSING_TOPIC = re.compile(r"^(?:(?:meeting )?closing(?: remarks)?|adjournment|conclusion of (?:the )?meeting)$", re.I)
 LEAD_NEAR = 3       # the lead has to speak within this many lines of a line the topic cites
 SAME_TOPIC = 0.5    # word overlap of two titles that makes consecutive topics one
 NO_LEAD = ("", "none", "n/a", "nobody", "no one", "unknown", "not stated", "unclear", "everyone", "the group")
@@ -125,6 +133,7 @@ class Cleaner:
         self.words = [stems(u["text"]) for u in utterances]
         self.common = common_words(self.words, utterances)
         self.speakers, self.labels = speakers or {}, labels or {}
+        self.removed = []   # what the checks took out, and why: shown with the agent activity
         # every word of the meeting and every name of the people in it: a person named outside these was made up
         self.known = set(re.findall(r"[a-z]+", " ".join(u["text"] for u in utterances).lower()))
         for name in [speaker_name(entry) for entry in self.speakers.values()] + list(self.labels.values()):
@@ -137,15 +146,21 @@ class Cleaner:
         names = [w for w in names if w not in TITLES]
         return bool(names) and not any(w in self.known for w in names)
 
-    def bullet(self, item, shown, need_commit=False, reach=REACH["topic"]):
+    def drop(self, text, why):
+        if text:
+            self.removed.append({"text": text, "why": why})
+
+    def bullet(self, item, shown, need_commit=False, reach=REACH["topic"], edge=None):
         if not isinstance(item, dict):
             return None
         text = day_first(clean_text(item.get("text")))
         raw = item.get("line_ids") or []
         ids = list(dict.fromkeys(LINE_ID.findall(" ".join(map(str, raw)) if isinstance(raw, list) else str(raw))))
         good = [i for i in ids if i in shown]
-        if not text or not good or self.made_up_person(text):
-            return None
+        if not text or not good:
+            return self.drop(text, "it cites no line that was read")
+        if self.made_up_person(text):
+            return self.drop(text, "it names somebody who is not in the meeting")
         near, around = set(), set()
         for i in good:
             at = self.index[i]
@@ -154,13 +169,20 @@ class Cleaner:
                 around.add(j)
         text = fix_weekday_dates(text, self.meeting_day, " ".join(self.utterances[j]["text"] for j in sorted(around)))
         mine = stems(text) - self.common
-        if mine and not mine & near:
-            return None
+        at_edge = (edge == "opening" and all(self.index[i] < EDGE_LINES for i in good)
+                   or edge == "closing" and all(self.index[i] >= len(self.utterances) - EDGE_LINES for i in good))
+        if mine and not mine & near and not at_edge:
+            return self.drop(text, "its words are not in the lines it cites")
         if need_commit:
-            if not any(ACTION_COMMIT.search(self.by_id[i]) for i in good):
-                return None
+            if not any(ACTION_COMMIT.search(self.utterances[j]["text"]) for j in around):
+                return self.drop(text, "nobody takes on or gives a task in the lines it cites")
             text = drop_unsaid_deadline(text, " ".join(self.utterances[j]["text"] for j in sorted(around)))
-        return {"text": text, "ids": good}
+        return {"text": in_digits(text), "ids": good}
+
+    def main_speaker(self, bullets):
+        """Who leads a fixed row: the speaker of most of the lines its bullets start from."""
+        said = Counter(self.utterances[self.index[b["ids"][0]]]["speaker"] for b in bullets if b["ids"])
+        return self.display(said.most_common(1)[0][0]) if said else ""
 
     def fix_owner(self, text, ids, owner):
         """'Grace Liu to put the deadlines in the calendar', when the lines it cites are Lena saying 'I'll put them in the
@@ -235,7 +257,7 @@ class Cleaner:
         for key, allowed in (("opening", first), ("closing", last)):
             given = [i for i in data[key][:MAX_EDGE]]
             if allowed:
-                edges[key] = [b for b in (self.bullet(i, shown, reach=REACH["edge"]) for i in given) if b]
+                edges[key] = [b for b in (self.bullet(i, shown, reach=REACH["edge"], edge=key) for i in given) if b]
             else:
                 edges[key] = []
         topics = []
@@ -256,7 +278,18 @@ class Cleaner:
                 kept["text"], owner = self.fix_owner(kept["text"], kept["ids"], item.get("owner"))
                 kept["text"] = self.owner_note(owner, kept["text"])
                 actions.append(kept)
-        return {"opening": edges["opening"], "topics": topics, "actions": actions, "closing": edges["closing"]}
+        kept_topics = []
+        for topic in topics:
+            title = topic["title"]
+            row = (actions if ACTION_TOPIC.match(title) else edges["opening"] if OPENING_TOPIC.match(title)
+                   else edges["closing"] if CLOSING_TOPIC.match(title) else None)
+            if row is None:
+                kept_topics.append(topic)
+                continue
+            for bullet in topic["bullets"]:     # nothing is lost: what the row does not have yet moves into it
+                if not is_duplicate(bullet["text"], [b["text"] for b in row], loose=True):
+                    row.append(bullet)
+        return {"opening": edges["opening"], "topics": kept_topics, "actions": actions, "closing": edges["closing"]}
 
 
 def same_topic(first, second):
@@ -412,10 +445,12 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     cleaner = Cleaner(utterances, speakers, labels, day_of(frame["header"].get("date_iso")))
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
 
-    rows = [{"title": OPENING_TITLE, "lead": "", "bullets": merged["opening"]}]
+    trace["removed"] = cleaner.removed
+    rows = [{"title": OPENING_TITLE, "lead": cleaner.main_speaker(merged["opening"]), "bullets": merged["opening"]}]
     rows += [{"title": t["title"], "lead": t["lead"], "bullets": t["bullets"]} for t in merged["topics"]]
-    rows += [{"title": ACTIONS_TITLE, "lead": "", "bullets": merged["actions"] or [{"text": NO_ACTIONS, "ids": []}]},
-             {"title": CLOSING_TITLE, "lead": "", "bullets": merged["closing"]}]
+    rows += [{"title": ACTIONS_TITLE, "lead": cleaner.main_speaker(merged["actions"]),
+              "bullets": merged["actions"] or [{"text": NO_ACTIONS, "ids": []}]},
+             {"title": CLOSING_TITLE, "lead": cleaner.main_speaker(merged["closing"]), "bullets": merged["closing"]}]
     # each bullet with the lines it came from, for evaluate.py
     cited = [{"action": row["title"] == ACTIONS_TITLE, "text": b["text"], "ids": b["ids"]}
              for row in rows for b in row["bullets"] if b["ids"]]
