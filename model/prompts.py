@@ -13,7 +13,7 @@ SYSTEM = (
     "You are Meeting Notes Helper. You write the minutes of a meeting, as a careful minute-taker would. You know the "
     "meeting only from the lines in the customer's message. Each line starts with its ID and the speaker. "
     "Write these parts. opening: how the meeting started (called to order, welcome, purpose or agenda), at most 2 "
-    "bullets, an empty list if the lines show nothing of it. topics: the subjects discussed, in the order they came up. "
+    "bullets and always at least 1, from the first lines. topics: the subjects discussed, in the order they came up. "
     "Talk about the same subject that follows on is one topic, but keep distinct agenda items separate. "
     "CRITICAL PRESENTATION RULE: every presentation by a different speaker MUST be its own topic/agenda item, "
     "with that speaker as lead and a summary of that presentation only. Never combine multiple presenters into one "
@@ -91,7 +91,10 @@ def schema(plain=False):
         "lead": {"type": "string"},
         "bullets": _list(_bullet_schema(plain), MAX_BULLETS, plain)},
         "required": ["title", "lead", "bullets"]}
-    props = {"opening": _list(_bullet_schema(plain), MAX_EDGE, plain),
+    opening = _list(_bullet_schema(plain), MAX_EDGE, plain)
+    if not plain:
+        opening["minItems"] = 1
+    props = {"opening": opening,
              "topics": _list(topic, MAX_TOPICS, plain),
              "actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain),
              "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)}

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from config import LOGO
 from meeting.dates import long_date, short_date
-from minutes.template import clean_text, footer_title, numbered, ORGANISATION, second_title, TITLE
+from minutes.template import clean_text, footer_title, numbered, second_title, TITLE
 
 
 COLUMNS = 3          # names per row in the Attendees and Apologies grids
@@ -259,18 +259,13 @@ def _discussion_table(doc, rows, m):
 
 
 
-def _prepared_by(doc, header, m):
-    """The sign-off under the table: who recorded the minutes and where they work. Left out when no name was given."""
-    name = clean_text(header.get("recorded_by"))
-    if not name:
-        return
-    unit = clean_text(header.get("title"))
-    place = f"{ORGANISATION}, {unit.removesuffix(' Meeting')}" if unit.endswith("Department Meeting") else ORGANISATION
+def _recorded_by(doc, header, m):
+    """The line under the table. It is part of the template: there also when no name has been chosen yet."""
     _gap(doc, m, 28)
-    for number, text in enumerate(("Minutes Prepared By:", name, place)):
-        paragraph = doc.add_paragraph()
-        _spacing(paragraph, m)
-        _write(paragraph, text, m, bold=not number)
+    paragraph = doc.add_paragraph()
+    _spacing(paragraph, m)
+    _write(paragraph, "Minutes recorded by: ", m, bold=True)
+    _write(paragraph, clean_text(header.get("recorded_by")), m)
 
 
 
@@ -332,7 +327,7 @@ def build_minutes_docx(minutes, target, logo=LOGO):
     _attendee_table(doc, minutes.get("attendees") or [], minutes.get("apologies") or [], m)
     _gap(doc, m, 14)
     _discussion_table(doc, minutes.get("rows") or [], m)
-    _prepared_by(doc, minutes["header"], m)
+    _recorded_by(doc, minutes["header"], m)
     _gap(doc, m, 6)
     doc.core_properties.title = f"{minutes['header'].get('title') or TITLE} - {second_title(minutes['header'].get('date_iso'))}"
     doc.core_properties.author = "Meeting Notes Helper"

@@ -61,6 +61,10 @@ HONORIFIC = re.compile(r"^(?:prof|dr|mr|mrs|ms|miss)\.?\s+", re.IGNORECASE)
 
 
 
+TEACHES = re.compile(r"professor|lecturer|faculty", re.IGNORECASE)   # not the engineers and office staff
+
+
+
 def faculty_people():
     """[{'name', 'role', 'group'}] sorted by name (the title is not counted). An unreadable file gives an empty list."""
     try:
@@ -70,7 +74,8 @@ def faculty_people():
     people = []
     for item in data.get("people", []) if isinstance(data, dict) else []:
         name = " ".join(str(item.get("name") or "").split())
-        if name:
-            people.append({"name": name, "role": " ".join(str(item.get("role") or "").split()),
+        role = " ".join(str(item.get("role") or "").split())
+        if name and TEACHES.search(role):
+            people.append({"name": name, "role": role,
                            "group": " ".join(str(item.get("department") or "").split())})
     return sorted(people, key=lambda p: HONORIFIC.sub("", p["name"]).casefold())

@@ -54,8 +54,10 @@
 .wp-edit .wp-add { display: block; margin: 0.8em 0 0; padding: 0.6em 1em; border-style: dashed; }
 
 /* the list under "Minutes recorded by" */
-.wp-edit td.wp-has-menu { position: relative; }
-.wp-edit td.wp-has-menu .wp-cell { padding-right: 1.9em; }
+.wp-recorded { display: flex; align-items: baseline; gap: 0.4em; margin: 1.8em 0 0; }
+.wp-recorded .wp-pick { position: relative; min-width: 15em; }
+.wp-edit .wp-has-menu { position: relative; }
+.wp-edit .wp-has-menu .wp-cell { padding-right: 1.9em; }
 .wp-edit .wp-caret { position: absolute; right: 0.2em; top: 50%; transform: translateY(-50%); min-width: 16px; min-height: 16px; width: 1.5em;
   height: 1.5em; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #64748b; cursor: pointer; font: 700 0.85em/1 system-ui, sans-serif; }
 .wp-edit .wp-caret:hover { background: #eef3ff; color: #1d4ed8; }

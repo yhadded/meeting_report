@@ -14,11 +14,11 @@ OPENING_TITLE = "Opening and Welcome"
 
 ACTIONS_LEAD = "All / Respective Leads"
 
-ORGANISATION = "Khalifa University"
-
 ACTIONS_TITLE = "Actions and Follow-up"
 
 CLOSING_TITLE = "Closing"
+
+NO_OPENING = "The meeting was called to order."
 
 NO_ACTIONS = "No action items were identified in the transcript."
 

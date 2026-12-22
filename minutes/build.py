@@ -5,7 +5,7 @@ from collections import Counter
 from meeting.dates import spoken_time
 from meeting.transcript import LINE_ID, speaker_entries, speaker_labels, speaker_legend, speaker_name
 from minutes.live import Live, live_rows, LIVE_INTERVAL
-from minutes.template import ACTIONS_LEAD, blank_header, clean_text, NO_ACTIONS
+from minutes.template import ACTIONS_LEAD, blank_header, clean_text, NO_ACTIONS, NO_OPENING
 from minutes.writer import write_part
 from model.agent import investigate, line_budget
 
@@ -148,6 +148,7 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress
     frame["header"]["chair"] = chair
     frame["header"]["time"] = frame["header"].get("time") or spoken_time([u["text"] for u in utterances])
     opening["lead"] = closing["lead"] = chair
+    opening["bullets"] = opening["bullets"] or [NO_OPENING]
     actions["lead"] = ACTIONS_LEAD if actions["bullets"] else ""
     actions["bullets"] = actions["bullets"] or [NO_ACTIONS]
     rows = [opening, *rows, actions, closing]

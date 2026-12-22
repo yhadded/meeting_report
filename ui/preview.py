@@ -86,6 +86,7 @@ def live_html(minutes):
                     f"<div>{lines}</div><div class='wp-after'></div></td>{_field(row.get('lead'))}</tr>")
     out.append("<table class='wp-tbl wp-disc'>" + _cols([74.64, 25.36])
                + f"<tr>{_label('Meeting discussion')}{_label('Lead')}</tr>" + "".join(body) + "</table>")
+    out.append(f"<div class='wp-recorded'><b>Minutes recorded by:</b> {_esc(h.get('recorded_by'))}</div>")
     out.append(f"<div class='wp-foot'><div>{_esc(footer_title(iso, h.get('title')))}</div><div>{_esc(short_date(iso))}</div></div>")
     out.append("</div></div></div>")
     return "".join(out)

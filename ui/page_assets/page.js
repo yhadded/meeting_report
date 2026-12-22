@@ -167,7 +167,7 @@
     td.appendChild(box);
     return td;
   }
-  /* ---- the list under "Minutes recorded by": the meeting's attendees first, then the people of the college ---- */
+  /* ---- the list under "Minutes recorded by": the faculty of the college ---- */
   var menu = null, menuBox = null, menuIndex = -1;
   function peopleOptions() {
     var seen = {}, out = [];
@@ -177,7 +177,6 @@
       seen[key] = true;
       out.push({name: clean(name), note: note || ""});
     }
-    gridValues("attendees").forEach(function (n) { add(n, "Attendee"); });
     (P.people || []).forEach(function (p) { add(p.name, p.group); });
     return out;
   }
@@ -202,8 +201,22 @@
     closeMenu();
     if (!box) return;
     box.textContent = name;
+    sameName(box);
     focusAt(box, name.length);
     flush();
+  }
+  /* the name is in the header table and under the minutes: both always show the same one */
+  function sameName(box) {
+    Array.prototype.forEach.call(sheet.querySelectorAll('[data-f="recorded_by"]'), function (n) {
+      if (n !== box) n.textContent = box.textContent;
+    });
+  }
+  function recordedLine(name) {
+    var line = make("div", "wp-recorded"), label = make("b");
+    label.textContent = "Minutes recorded by:";
+    line.appendChild(label);
+    line.appendChild(peopleField(make("div", "wp-pick"), "recorded_by", "Name", name));
+    return line;
   }
   function highlight(i) {
     if (!menu) return;
@@ -424,6 +437,7 @@
     renderGrids();
     sheet.appendChild(make("div", "wp-gap"));
     sheet.appendChild(discussionTable(page.rows || []));
+    sheet.appendChild(recordedLine(page.header.recorded_by));
     var add = make("button", "wp-add");
     add.type = "button";
     add.setAttribute("data-act", "addtopic");
@@ -577,7 +591,7 @@
   function onInput(e) {
     var t = e.target;
     if (t.classList && t.classList.contains("wp-ed") && t.innerHTML === "<br>") t.innerHTML = "";
-    if (t.getAttribute && t.getAttribute("data-f") === "recorded_by") openMenu(t, false);
+    if (t.getAttribute && t.getAttribute("data-f") === "recorded_by") { sameName(t); openMenu(t, false); }
     if (t.getAttribute && t.getAttribute("data-f") === "title" && footTitle) updateDerived();
     schedule();
   }
