@@ -1,4 +1,4 @@
-/* Dates the way minutes/document.py read and write them, so the page and the Word file agree. */
+/* Dates the way meeting/dates.py reads and writes them, so the page and the Word file agree. */
 (function (root) {
   "use strict";
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",

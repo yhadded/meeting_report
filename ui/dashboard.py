@@ -1,18 +1,12 @@
 import streamlit as st
 
 from config import NUM_CTX, UNITS
-from minutes.document import OTHER, unit_fields
-from meeting.people import clean_rows, parse_ics, passage_speakers, suggest_status
+from minutes.template import OTHER, unit_fields
+from meeting.invite import parse_ics
+from meeting.people import clean_rows, passage_speakers, suggest_status
 from meeting.transcript import decode, read_upload
-from ui.minutes_page import (
-    FILL_BUTTON,
-    GATE_KEY,
-    Gate,
-    generate_minutes,
-    minutes_header,
-    minutes_note,
-    show_minutes,
-)
+from ui.editor import Gate, GATE_KEY
+from ui.minutes_page import FILL_BUTTON, generate_minutes, minutes_header, minutes_note, show_minutes
 from ui.theme import APP_NAME, apply_theme, sidebar_title, status, step, topbar
 
 MINUTES_DEFAULTS = {"num_ctx": NUM_CTX}

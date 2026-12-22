@@ -62,15 +62,26 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | `model/prompts.py` | What the model is asked: the agent's instructions, the minutes instructions and answer format. |
 | `tools/toolbox.py` | The model's tool (`read_lines`), its argument checks, and what the program finds after the reading. |
 | `meeting/transcript.py` | The transcript: lines, speakers, reading an uploaded `.txt` or `.docx`. |
-| `meeting/people.py` | The calendar invite, who attended, and the people for the "Minutes recorded by" list. |
-| `meeting/text.py` | Checks on generated text: evidence matching, duplicate bullets, decision/action cues, dates and owners. |
+| `meeting/invite.py` | Reading the calendar invite (`.ics`). |
+| `meeting/people.py` | Who attended, and the people for the "Minutes recorded by" list. |
+| `meeting/dates.py` | Dates and times: written, said ("next Friday", "twelve thirteen") and worked out. |
+| `meeting/numbers.py` | Numbers said in words, written as digits. |
+| `meeting/text.py` | Comparing words: duplicates, the lines that sound like a task or a decision, owners. |
 | `meeting/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. `scripts/scrape_faculty.py` reads only the department pages and replaces this file, so check its `--show` output before using it. |
-| `minutes/build.py` | Investigates with the agent, writes minutes from evidence, and checks the generated content. |
-| `minutes/document.py` | The minutes as a document: template, edits, live preview, Word file. |
+| `minutes/build.py` | Makes the minutes: splits a long meeting into parts, runs the agent, then the writer and the checks. |
+| `minutes/writer.py` | The model call that writes the minutes. |
+| `minutes/cleaner.py` | The checks on what the model wrote, and merging the parts of a long meeting. |
+| `minutes/template.py` | Fixed titles, the header and the departments. |
+| `minutes/word.py` | The Word file. |
+| `minutes/editing.py` | The edits made on the preview page. |
+| `minutes/live.py` | The minutes filling in while the model writes. |
 | `ui/dashboard.py` | The app: the sidebar steps and the page. |
-| `ui/minutes_page.py` | The minutes page: the editable Word page, the live view, the download. |
+| `ui/minutes_page.py` | The "Meeting minutes" page: header from the invite, the run, what it shows. |
+| `ui/editor.py` | The editable Word page and the download. |
+| `ui/preview.py` | The live view, drawn as HTML. |
+| `ui/activity.py` | The agent activity list under the minutes. |
 | `ui/theme.py` | Look of the app: stylesheet, icons, top bar, cards. |
-| `ui/page_assets/` | The editable Word page (`index.html`, `page.css`, `page.js`). |
+| `ui/page_assets/` | Files of the editable Word page (`index.html`, `page.css`, `page.js`). |
 
 ## Scoring the agent
 

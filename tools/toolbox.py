@@ -7,14 +7,16 @@ missing or wrong argument, lines that do not exist) comes back as an error messa
 The transcript is not in the prompt of the agent. Every line it knows, it got from one of these tools."""
 import json
 import re
-from calendar import monthrange
 from collections.abc import Mapping
-from datetime import date, timedelta
+from datetime import date
 
+from meeting.dates import DATE_SAID, long_day, resolve_phrase, UnknownPhrase
 from meeting.text import ACTION_COMMIT, DECISION_SIGNAL
 from meeting.transcript import line_text
 
+
 MAX_READ = 120    # lines one read_lines call returns
+
 # name -> what the model is told, and its arguments: {name: (type, what it is, required)}
 TOOLS = {
     "read_lines": {
@@ -25,8 +27,10 @@ TOOLS = {
 }
 
 
+
 class ToolError(Exception):
     """A request of the model that cannot be run. The message goes back to the model."""
+
 
 
 def schemas():
@@ -38,6 +42,7 @@ def schemas():
                        "properties": {arg: {"type": kind, "description": what} for arg, (kind, what, _) in spec["args"].items()},
                        "required": [arg for arg, (_, _, required) in spec["args"].items() if required]},
     }} for name, spec in TOOLS.items()]
+
 
 
 def whole_number(value, arg):
@@ -53,143 +58,6 @@ def whole_number(value, arg):
             return int(found.group(1))
     raise ToolError(f"'{arg}' must be a whole number, like 12 (a line number), not {value!r}.")
 
-
-# ----------------------------------------------------------------------------------------------------------------------
-# Dates: 'next Friday' counted from the date of the meeting.
-# ----------------------------------------------------------------------------------------------------------------------
-
-WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
-               "december"]
-NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
-                "nine": 9, "ten": 10, "twelve": 12}
-ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9,
-            "tenth": 10, "eleventh": 11, "twelfth": 12, "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16,
-            "seventeenth": 17, "eighteenth": 18, "nineteenth": 19, "twentieth": 20, "thirtieth": 30}
-ORDINAL_WORDS = r"(?:(?:twenty|thirty) (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|" + "|".join(ORDINALS) + ")"
-MONTH_WORDS = "|".join(m[:3] + r"[a-z]*" for m in MONTH_NAMES)
-SUPPORTED = ("today, tomorrow, yesterday, a weekday (Friday, next Friday), next week, end of the week / month / year, "
-             "the end of a month (end of January), in N days / weeks / months, or a date like 15 January or "
-             "the thirty first of January")
-
-
-def ordinal_number(words):
-    """'thirty first' -> 31, 'ninth' -> 9"""
-    parts = words.split()
-    return {"twenty": 20, "thirty": 30}[parts[0]] + ORDINALS[parts[1]] if len(parts) == 2 else ORDINALS[parts[0]]
-
-
-def spoken_numbers(text):
-    """A day said in words next to a month becomes digits: 'thirty first of january' -> '31 of january'."""
-    text = re.sub(rf"\b({ORDINAL_WORDS}) (?=(?:of )?(?:{MONTH_WORDS})\b)", lambda m: f"{ordinal_number(m.group(1))} ", text)
-    return re.sub(rf"\b({MONTH_WORDS}) ({ORDINAL_WORDS})\b", lambda m: f"{m.group(1)} {ordinal_number(m.group(2))}", text)
-
-
-def phrase_key(text):
-    """A date phrase or a line of the meeting, so that 'the fifteenth of January' and '15 January' are the same words."""
-    text = spoken_numbers(re.sub(r"[^a-z0-9 ]", " ", text.lower()))
-    text = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", text)
-    return " ".join(w for w in text.split() if w not in ("the", "on", "by", "before", "until", "till", "at", "of", "coming", "upcoming"))
-
-
-def month_end(month_number, today):
-    """The last day of that month, in the year in which it is next (or just was: up to 60 days ago)."""
-    found = date(today.year, month_number, monthrange(today.year, month_number)[1])
-    return found if (found - today).days >= -60 else date(today.year + 1, month_number, monthrange(today.year + 1, month_number)[1])
-
-
-# date phrases said without a day and month, which are worked out from the date of the meeting
-DATE_SAID = re.compile(
-    rf"\b(?:(?:next\s+)?(?:{'|'.join(WEEKDAYS)})|day after tomorrow|tomorrow|next week|end of (?:the )?(?:week|month|year)|"
-    r"in (?:\d+|a|one|two|three|four|five|six) (?:days?|weeks?|months?))\b", re.IGNORECASE)
-
-
-def long_day(day):
-    return f"{day.strftime('%A')} {day.day} {day.strftime('%B %Y')}"
-
-
-def add_months(day, months):
-    index = day.month - 1 + months
-    year, month = day.year + index // 12, index % 12 + 1
-    return date(year, month, min(day.day, monthrange(year, month)[1]))
-
-
-def resolve_phrase(phrase, today):
-    """(what the phrase means in words, ISO date or '') counted from the day `today`."""
-    text = re.sub(r"[^a-z0-9 ]", " ", phrase.lower())
-    text = re.sub(r"\b(?:the|on|by|before|until|till|at|coming|upcoming)\b", " ", text)
-    text = spoken_numbers(" ".join(text.split()))
-    monday = today - timedelta(days=today.weekday())
-    exact = lambda day: (long_day(day), day.isoformat())
-
-    if text in ("today", "tonight", "this morning", "this afternoon", "this evening"):
-        return exact(today)
-    if text == "tomorrow":
-        return exact(today + timedelta(days=1))
-    if text == "yesterday":
-        return exact(today - timedelta(days=1))
-    if text == "day after tomorrow":
-        return exact(today + timedelta(days=2))
-    weekday = re.fullmatch(r"(?:(next|this|last) )?(" + "|".join(WEEKDAYS) + ")", text)
-    if weekday:
-        which, target = weekday.group(1), WEEKDAYS.index(weekday.group(2))
-        if which == "next":
-            return exact(monday + timedelta(days=7 + target))      # the weekday of next week
-        if which == "last":
-            return exact(today - timedelta(days=(today.weekday() - target - 1) % 7 + 1))      # the last one before today
-        return exact(today + timedelta(days=(target - today.weekday() - 1) % 7 + 1))   # the next one after today
-    if text == "next week":
-        following = monday + timedelta(days=7)
-        return f"the week of Monday {following.day} {following.strftime('%B %Y')}", following.isoformat()
-    if text in ("end of week", "end of this week", "this week"):
-        return exact(monday + timedelta(days=4))
-    if text == "end of next week":
-        return exact(monday + timedelta(days=11))
-    if text in ("end of month", "end of this month"):
-        return exact(date(today.year, today.month, monthrange(today.year, today.month)[1]))
-    if text == "end of next month":
-        later = add_months(today, 1)
-        return exact(date(later.year, later.month, monthrange(later.year, later.month)[1]))
-    if text == "next month":
-        later = add_months(today, 1)
-        return f"{later.strftime('%B %Y')} (no day given)", ""
-    if text in ("end of year", "end of this year"):
-        return exact(date(today.year, 12, 31))
-    if text == "next year":
-        return f"{today.year + 1} (no day given)", ""
-    ahead = re.fullmatch(r"in (\d+|" + "|".join(NUMBER_WORDS) + r") (day|week|month)s?", text) or \
-        re.fullmatch(r"(\d+|" + "|".join(NUMBER_WORDS) + r") (day|week|month)s? (?:from now|later)", text)
-    if ahead:
-        count = int(ahead.group(1)) if ahead.group(1).isdigit() else NUMBER_WORDS[ahead.group(1)]
-        unit = ahead.group(2)
-        return exact(today + timedelta(days=count * (1 if unit == "day" else 7)) if unit != "month" else add_months(today, count))
-    month = MONTH_WORDS
-    end_of = re.fullmatch(r"end of (" + month + ")", text)
-    if end_of:
-        return exact(month_end([m[:3] for m in MONTH_NAMES].index(end_of.group(1)[:3]) + 1, today))
-    alone = re.fullmatch(r"(?:in )?(" + month + ")", text)
-    if alone:
-        last_day = month_end([m[:3] for m in MONTH_NAMES].index(alone.group(1)[:3]) + 1, today)
-        return f"{last_day.strftime('%B %Y')} (no day given)", ""
-    explicit = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)? (?:of )?(" + month + ")", text) or \
-        re.fullmatch(r"(" + month + r") (\d{1,2})(?:st|nd|rd|th)?", text)
-    if explicit:
-        parts = explicit.groups()
-        day_text, month_text = (parts[0], parts[1]) if parts[0].isdigit() else (parts[1], parts[0])
-        month_number = [m[:3] for m in MONTH_NAMES].index(month_text[:3]) + 1
-        try:
-            found = date(today.year, month_number, int(day_text))
-        except ValueError:
-            raise ToolError(f"'{phrase}' is not a real date.")
-        if (found - today).days < -60:
-            found = date(today.year + 1, month_number, int(day_text))
-        return exact(found)
-    raise ToolError(f"I cannot work out '{phrase}'. I understand: {SUPPORTED}.")
-
-
-# ----------------------------------------------------------------------------------------------------------------------
-# The toolbox of one reading of a meeting.
-# ----------------------------------------------------------------------------------------------------------------------
 
 
 class Toolbox:
@@ -359,7 +227,7 @@ class Toolbox:
                 phrase = found.group(0)
                 try:
                     words, _ = resolve_phrase(phrase, day)
-                except ToolError:
+                except UnknownPhrase:
                     continue
                 fact = f"'{phrase}' means {words}, counted from the meeting on {long_day(day)}."
                 if fact not in self.facts:
