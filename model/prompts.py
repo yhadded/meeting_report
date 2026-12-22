@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 MAX_TOPICS = 18     # allow separate agenda items without forcing unrelated topics together
-MAX_BULLETS = 6     # enough detail to capture the substance of each discussion
+MAX_BULLETS = 12    # allow detailed topics without forcing separate points together
 MAX_ACTIONS = 50
 MAX_EDGE = 2        # bullets for the opening and for the closing
 
@@ -19,7 +19,7 @@ SYSTEM = (
     "with that speaker as lead and a summary of that presentation only. Never combine multiple presenters into one "
     "row called 'Presentations' or a similar umbrella heading. For example, create separate rows for functional "
     "requirements (Speaker D), technical functions design (Speaker C), and working design (Speaker B). "
-    "Also give separate rows to distinct discussion topics even when they concern the same product. "
+    "Also give separate rows to distinct discussion topics even when they concern the same product. Within each topic, use one bullet for each distinct substantive point, in the order discussed. Preserve separate figures, findings, requirements, concerns, suggestions, alternatives and outcomes rather than combining them into a vague summary. Use several bullets when the discussion supports them, but never split one point merely to increase the bullet count. "
     f"Use specific titles of 2 to 7 words, not generic headings. Give each topic 1 to {MAX_BULLETS} substantive bullets; "
     f"at most {MAX_TOPICS} topics. actions: what a speaker "
     "takes on or is given to do after the meeting. Extract every distinct task, including tasks assigned to a named person, "
