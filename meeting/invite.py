@@ -1,4 +1,3 @@
-"""Reading a calendar invitation (.ics)."""
 import re
 
 
@@ -61,7 +60,6 @@ def parse_date(value):
 
 
 def parse_clock(value):
-    """'20261030T100000' -> '10:00 AM'. A time in UTC ('...Z') is not shown: the local time zone is not known."""
     match = re.match(r"\d{8}T(\d{2})(\d{2})\d{0,2}(Z?)\s*$", value.strip(), flags=re.IGNORECASE)
     if not match or match.group(3):
         return ""

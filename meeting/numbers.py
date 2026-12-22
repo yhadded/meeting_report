@@ -1,4 +1,3 @@
-"""Numbers that were said in words."""
 import re
 
 
@@ -14,7 +13,6 @@ _UNDER_100 = rf"(?:(?:{_TEN})(?:[\s-](?:{_UNIT}))?|{_TEEN})"
 
 _MEASURE = r"(?=[\s-]+(?:per\s?cent|%|euros?|pounds?|dollars?|million|years?|months?|weeks?|days?|hours?|minutes?)\b)"
 
-# 'sixty five', 'a hundred', 'two hundred and fifty', 'twelve point five'; one to nine only before a unit ('five euros')
 NUMBER_SAID = re.compile(
     rf"\b(?:(?:a|{_UNIT})\s+hundred(?:\s+(?:and\s+)?(?:{_UNDER_100}|{_UNIT}))?|"
     rf"(?:{_UNDER_100}|{_UNIT})\s+point\s+(?:zero|{_UNIT})|{_UNDER_100}|(?:{_UNIT}){_MEASURE})\b(?![\s-]+(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)\b)", re.IGNORECASE)
@@ -47,7 +45,6 @@ _DAY = rf"(?:(?:twenty|thirty)[\s-](?:{_FIRST_NINE})|{'|'.join(ORDINALS)})"
 
 _MONTH = "January|February|March|April|May|June|July|August|September|October|November|December"
 
-# 'the fifteenth of January', 'the fifth to the ninth of January'
 DATE_IN_WORDS = re.compile(rf"\b(?:[Tt]he\s+)?({_DAY})(?:(\s+(?:to|and)\s+)(?:the\s+)?({_DAY}))?\s+(?:of\s+)?({_MONTH})\b")
 
 
@@ -55,7 +52,7 @@ DATE_IN_WORDS = re.compile(rf"\b(?:[Tt]he\s+)?({_DAY})(?:(\s+(?:to|and)\s+)(?:th
 def _day(words):
     words = re.split(r"[\s-]+", words.lower())
     last = ORDINALS.index(words[-1])
-    number = {20: 29}.get(last, last) + 1     # 'twentieth' is 20, 'thirtieth' is 30
+    number = {20: 29}.get(last, last) + 1
     return number + (_value(words[:-1]) if len(words) > 1 else 0)
 
 
@@ -67,7 +64,6 @@ def _date(match):
 
 
 def in_digits(text):
-    """Numbers written as words become digits, the way minutes write them."""
     text = DATE_IN_WORDS.sub(_date, text)
     def digits(match):
         words = re.split(r"[\s-]+", match.group(0).lower())

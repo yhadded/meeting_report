@@ -1,4 +1,3 @@
-/* Dates the way meeting/dates.py reads and writes them, so the page and the Word file agree. */
 (function (root) {
   "use strict";
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -35,7 +34,6 @@
     return validDate(y, m, d) ? {y: y, m: m, d: d} : null;
   }
 
-  /* The date as YYYY-MM-DD from what a person types, or null (the same rules as read_day in minutes/edit.py). */
   function readDay(text) {
     text = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
     if (!text) return null;
@@ -79,9 +77,6 @@
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WPDates = api;
 })(typeof window !== "undefined" ? window : this);
-/* The editable minutes page. Streamlit hands in the minutes (args.page); every change the user makes is sent back as one
-   value (header, names, topics) that the app turns into the Word file. The page edits itself, so typing never waits for
-   the app. */
 (function () {
   "use strict";
   var D = window.WPDates;
@@ -91,7 +86,6 @@
   var seed = 0, timer = null, lastSent = null, goodIso = "", observer = null, rebuilding = false;
   var DEBOUNCE = 700;
 
-  /* ---- the Streamlit component protocol ---- */
   function post(type, data) {
     var message = {isStreamlitMessage: true, type: type};
     for (var k in data) message[k] = data[k];
@@ -102,7 +96,6 @@
   }
   function send(value) { post("streamlit:setComponentValue", {value: value, dataType: "json"}); }
 
-  /* ---- small helpers ---- */
   function make(tag, cls) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -159,7 +152,6 @@
     }
   }
 
-  /* ---- building the page ---- */
   function cellField(td, field, placeholder, text) {
     var box = editable(make("div", "wp-cell"), placeholder);
     box.setAttribute("data-f", field);
@@ -167,7 +159,6 @@
     td.appendChild(box);
     return td;
   }
-  /* ---- the list under "Minutes recorded by": the faculty of the college ---- */
   var menu = null, menuBox = null, menuIndex = -1;
   function peopleOptions() {
     var seen = {}, out = [];
@@ -205,7 +196,6 @@
     focusAt(box, name.length);
     flush();
   }
-  /* the name is in the header table and under the minutes: both always show the same one */
   function sameName(box) {
     Array.prototype.forEach.call(sheet.querySelectorAll('[data-f="recorded_by"]'), function (n) {
       if (n !== box) n.textContent = box.textContent;
@@ -254,7 +244,9 @@
     sheet.appendChild(menu);
     var s = sheet.getBoundingClientRect(), b = box.parentNode.getBoundingClientRect();
     menu.style.left = Math.round(b.left - s.left) + "px";
-    menu.style.top = Math.round(b.bottom - s.top + 2) + "px";
+    var below = b.bottom - s.top + 2;
+    var room = root.getBoundingClientRect().bottom - b.bottom - 8;
+    menu.style.top = Math.round(menu.offsetHeight > room ? b.top - s.top - menu.offsetHeight - 2 : below) + "px";
     menu.style.minWidth = Math.max(220, Math.round(b.width)) + "px";
     menuIndex = -1;
   }
@@ -322,7 +314,7 @@
       fresh.push(head);
       gridRows(name).forEach(function (tr) { fresh.push(tr); });
     });
-    rebuilding = true;   // taking a focused cell out of the page fires a blur: that one must not start another rebuild
+    rebuilding = true;
     try {
       while (table.lastChild && table.lastChild.tagName !== "COLGROUP") table.removeChild(table.lastChild);
     } finally {
@@ -464,7 +456,6 @@
     setHeight();
   }
 
-  /* ---- what goes back to the app ---- */
   function collect() {
     var header = {};
     Array.prototype.forEach.call(sheet.querySelectorAll("[data-f]"), function (n) { header[n.getAttribute("data-f")] = textOf(n); });
@@ -489,7 +480,6 @@
     timer = window.setTimeout(flush, DEBOUNCE);
   }
 
-  /* ---- editing ---- */
   function neighbour(node, step) {
     var list = allEditable(), i = list.indexOf(node);
     return i < 0 ? null : list[i + step] || null;

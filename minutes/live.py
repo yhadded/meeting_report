@@ -1,4 +1,3 @@
-"""The minutes filling in while the model is still writing."""
 import json
 import time
 
@@ -6,20 +5,18 @@ from meeting.numbers import in_digits
 from minutes.template import ACTIONS_TITLE, clean_text, CLOSING_TITLE, OPENING_TITLE
 
 
-MAX_CUTS = 14       # places where a text that cannot be closed as it is gets cut back to
+MAX_CUTS = 14
 
 
 
 def partial_json(text):
-    """The JSON value in a text that may stop anywhere. An open string, list or object is closed, and a key that has
-    no value yet is left out. None when nothing can be read yet."""
     text = text or ""
     start = next((i for i, ch in enumerate(text) if ch in "{["), None)
     if start is None:
         return None
     text = text[start:]
     stack, in_string, escaped, hex_left = [], False, False, 0
-    cuts = []   # (text kept, what closes it) at every place the text could end and still make sense
+    cuts = []
     for i, ch in enumerate(text):
         if in_string:
             if hex_left:
@@ -47,7 +44,7 @@ def partial_json(text):
     tail = text
     if in_string:
         if hex_left:
-            tail = tail[:len(tail) - (4 - hex_left) - 2]    # a \uXXXX that is not finished
+            tail = tail[:len(tail) - (4 - hex_left) - 2]
         elif escaped:
             tail = tail[:-1]
         tail += '"'
@@ -71,7 +68,6 @@ def _bullets(items):
 
 
 def _once(bullets):
-    """Each bullet once: a small model can repeat itself."""
     found = {}
     for bullet in bullets:
         found.setdefault(bullet.casefold(), bullet)
@@ -80,8 +76,6 @@ def _once(bullets):
 
 
 def live_rows(parts, total=1):
-    """The rows of the template from the answers read so far (one dict per part of the meeting, the last may be half written).
-    Opening comes from the first part only and closing from the last part only, and the finished minutes are these rows."""
     parts = [p if isinstance(p, dict) else {} for p in parts] or [{}]
     rows = [{"title": OPENING_TITLE, "lead": "", "bullets": _bullets(parts[0].get("opening"))}]
     for part in parts:
@@ -102,8 +96,6 @@ def live_rows(parts, total=1):
 
 
 class Live:
-    """Gives the page a preview of the minutes while the model writes. frame holds what is already known: header, attendees,
-    apologies. callback(preview) draws it; calls come at most every `interval` seconds."""
 
     def __init__(self, callback, frame, interval=0.25, clock=time.monotonic):
         self.callback, self.frame, self.interval, self.clock = callback, frame, interval, clock
@@ -131,4 +123,4 @@ class Live:
         self.sent = self.clock()
         self.callback(dict(self.frame, rows=live_rows(parts, self.total)))
 
-LIVE_INTERVAL = 0.25  # seconds between two pictures of the live view
+LIVE_INTERVAL = 0.25

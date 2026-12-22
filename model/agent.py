@@ -1,13 +1,3 @@
-"""The agent loop: the model asks for tools, the program checks and runs them, the results go back, and the model is called
-again until it stops asking.
-
-    model call (with tools=)  ->  tool_calls?  ->  toolbox.call(...) for each  ->  "tool" messages  ->  model call ...
-
-The loop knows nothing about meetings. It needs a toolbox with `.schemas`, `.call(name, arguments)` -> (text, record) and
-whatever the caller wants to check when the model says it is done.
-
-investigate() runs that loop for one part of a meeting. What the model was given is what the minutes are written from.
-"""
 import json
 import math
 import re
@@ -19,14 +9,12 @@ from model.llm import RESERVE, TOKENS_PER_LINE
 from model.prompts import AGENT_PART, AGENT_START, AGENT_SYSTEM
 from tools.toolbox import MAX_READ, TOOLS, Toolbox
 
-NUDGES = 1       # times the loop may send the model back to work when it says it is done too early
-IDLE_LIMIT = 3   # replies in a row whose tool calls bring nothing new: the model is going round in circles
-REPLY_TOKENS = 200  # the most the model may write in one reply: a tool call is about 30 tokens, so more is prose, and prose is slow
+NUDGES = 1
+IDLE_LIMIT = 3
+REPLY_TOKENS = 200
 
 
 def requested_calls(message):
-    """[(name, arguments, from_text)] the model asked for. Some small models write the call as JSON in their text instead of
-    using the tool-call format; that text is read as a call too, and marked."""
     calls = [(call.function.name, call.function.arguments, False) for call in (getattr(message, "tool_calls", None) or [])]
     if calls:
         return calls
@@ -48,14 +36,6 @@ def requested_calls(message):
 
 
 def run_agent(messages, toolbox, num_ctx, max_steps, check=None, on_step=None, on_wait=None):
-    """Let the model use the toolbox until it stops asking for tools.
-
-    messages: the conversation so far (system and first user message).
-    max_steps: the most model calls. check(): called when the model stops asking; it returns a message to send the model back
-    to work, or None to accept that it is done. on_step(record): called after every tool call. on_wait(n): called before
-    model call n. Every record has 'seconds' and 'tokens': what the model call that asked for it took and wrote (on the first
-    call of a reply only). Returns {'messages': the whole conversation, 'steps': the records, 'model_calls': n, 'seconds':
-    the time the model calls took in all, 'tokens': what it wrote in all, 'stopped': why it ended}."""
     messages, steps, model_calls, nudges, idle, seconds, tokens = list(messages), [], 0, 0, 0, 0.0, 0
     stopped = "step limit"
     while model_calls < max_steps:
@@ -97,7 +77,7 @@ def run_agent(messages, toolbox, num_ctx, max_steps, check=None, on_step=None, o
         asked, content = set(), (message.content or "").strip()
         for name, arguments, was_text in calls:
             key = (name, json.dumps(arguments, sort_keys=True, default=str))
-            if key in asked:      # the same call again in one reply: a model that repeats itself, run once
+            if key in asked:
                 messages.append({"role": "tool", "tool_name": name, "content": "Same call as one above in this reply: not run again."})
                 continue
             asked.add(key)
@@ -106,13 +86,12 @@ def run_agent(messages, toolbox, num_ctx, max_steps, check=None, on_step=None, o
             first = len(asked) == 1
             record["seconds"], record["tokens"] = (took, written) if first else (None, None)
             if first and (written or 0) >= REPLY_TOKENS // 2 and content:
-                record["text"] = content[:160]       # what a long reply held, to see why it was long
+                record["text"] = content[:160]
             steps.append(record)
             messages.append({"role": "tool", "tool_name": name, "content": text})
             brought_something = brought_something or record["new"]
             if on_step:
                 on_step(record)
-        # every line was read: another call could bring nothing new
         if toolbox.complete():
             stopped = "it had read everything"
             break
@@ -124,16 +103,14 @@ def run_agent(messages, toolbox, num_ctx, max_steps, check=None, on_step=None, o
             "tokens": tokens, "stopped": stopped}
 
 
-CONTEXT_FOR_TOOLS = 2200    # tokens kept for the tool schemas, the prompt and the calls, besides the lines
+CONTEXT_FOR_TOOLS = 2200
 
 
 def line_budget(num_ctx):
-    """The most lines an agent can be given: they stay in its context, next to the tools and the answer it has to write."""
     return max(40, (num_ctx - RESERVE - CONTEXT_FOR_TOOLS) // TOKENS_PER_LINE)
 
 
 def describe(record):
-    """'read_lines(start=1, end=60)': the arguments in the order the tool lists them."""
     arguments = record.get("arguments")
     if isinstance(arguments, dict):
         order = list(TOOLS.get(record["tool"], {}).get("args", {}))
@@ -145,9 +122,8 @@ def describe(record):
 
 
 def investigate(passage, start, end, number, total, labels, legend, info, num_ctx, progress=None):
-    """One agent reads the lines start..end-1 (counted from 0) of the meeting. Returns (toolbox, run, trace of the part)."""
     utterances = passage["utterances"]
-    first, last = start + 1, end                      # line numbers, from 1
+    first, last = start + 1, end
     count = last - first + 1
     toolbox = Toolbox(utterances, first, last, labels, info, line_budget(num_ctx))
     part = AGENT_PART.format(number=number, total=total, first=first, last=last) if total > 1 else ""
@@ -157,7 +133,7 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
                                                        part=part, info=toolbox.meeting_info())},
     ]
     where = f"part {number} of {total}: " if total > 1 else ""
-    latest = [""]       # the tool the model last asked for, for the waiting label
+    latest = [""]
     max_steps = 10 + 2 * math.ceil(count / MAX_READ)
 
     def on_step(record):

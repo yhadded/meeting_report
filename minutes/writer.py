@@ -1,4 +1,3 @@
-"""The call to the model that writes the minutes."""
 import json
 import re
 
@@ -6,12 +5,11 @@ from model.llm import ask_model
 from model.prompts import schema, STYLE, STYLE_REMINDER, SYSTEM, window_note
 
 
-SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)   # Ollama refused the length limits in the schema
+SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)
 
 
 
 def ask_minutes(messages, num_ctx, on_text=None):
-    """One call for the minutes. With on_text the answer can be watched while the model writes it."""
     try:
         return ask_model(messages, num_ctx, schema=schema(), on_text=on_text)
     except Exception as exc:
@@ -30,7 +28,6 @@ def parse_answer(answer):
 
 
 def write_part(passage, first, last, body, number, total, legend, num_ctx, live):
-    """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data."""
     messages = [
         {"role": "system", "content": SYSTEM + STYLE + window_note(number, total) + legend},
         {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n"

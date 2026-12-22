@@ -1,11 +1,9 @@
-"""What the minutes are made of: fixed titles, the header and the departments."""
 import re
 
 from config import UNITS
 from meeting.dates import year_of
 
 
-# What is used when no department, lab or committee was chosen. The real ones are UNITS in config.py.
 TITLE = "Meeting"
 
 CHAIR_ROLE = "Chair"
@@ -47,14 +45,13 @@ def blank_header(**given):
               "time": "", "location": ""}
     for key, value in given.items():
         value = clean_text(value)
-        if key in header and (value or key not in ("title", "chair_role")):   # a blank title or role keeps the default
+        if key in header and (value or key not in ("title", "chair_role")):
             header[key] = value
     return header
 
 
 
 def numbered(rows):
-    """Number every row of the discussion table in order, as the template's '9. Actions and Follow-up' does."""
     return [dict(row, number=i) for i, row in enumerate(rows, 1)]
 
 OTHER = "Other\u2026"
@@ -62,7 +59,6 @@ OTHER = "Other\u2026"
 
 
 def unit_fields(choice, typed_title=""):
-    """The title and the chair's role of the minutes for the unit that was chosen (or for a title that was typed)."""
     for unit in UNITS:
         if unit["name"] == choice:
             return {"title": unit["title"], "chair_role": unit["chair_role"]}

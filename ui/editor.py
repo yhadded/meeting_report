@@ -1,4 +1,3 @@
-"""The editable preview and the Word download."""
 import threading
 import time
 
@@ -18,7 +17,6 @@ _component = components.declare_component("word_page", path=str(ASSETS))
 
 
 def page_args(state):
-    """What the page is drawn from: the user's edits so far, plus the fixed parts of the template."""
     return {"page": dict(page_value(state), logo=logo_uri(),
                          title_default=TITLE, columns=COLUMNS, min_attendees=ATTENDEE_ROWS, min_apologies=APOLOGY_ROWS,
                          people=faculty_people())}
@@ -26,20 +24,17 @@ def page_args(state):
 
 
 def word_page(state, key):
-    """Draws the editable page. Returns what the page last sent back (None until the user has changed something)."""
     return _component(key=key, default=None, **page_args(state))
 
 GATE_KEY = "minutes_gate"
 
-SETTLE = 0.2      # seconds to let a page update that the same click set off begin
+SETTLE = 0.2
 
-PATIENCE = 4.0    # longest wait for that update to end
+PATIENCE = 4.0
 
 
 
 class Gate:
-    """Tells the download thread whether the page is being redrawn: the script marks when a draw starts and when it ends.
-    A draw can sit inside another (the editing page redraws alone when the user types), so draws are counted."""
 
     def __init__(self):
         self.depth = 0
@@ -59,7 +54,6 @@ class Gate:
 
 
 def file_builder(minutes, state, gate, settle=None, patience=None):
-    """The function that makes the Word file when the download is clicked, from the newest edits."""
     def build():
         time.sleep(SETTLE if settle is None else settle)
         deadline = time.monotonic() + (PATIENCE if patience is None else patience)
@@ -71,17 +65,15 @@ def file_builder(minutes, state, gate, settle=None, patience=None):
 
 
 def download_button(label, builder, fallback, file_name, mime, icon=None):
-    """A download button whose file is made when it is clicked. If this Streamlit cannot do that, the file made while the
-    page was drawn (`fallback()`) is used, as before."""
     options = dict(file_name=file_name, mime=mime, type="primary")
     if icon:
         options["icon"] = icon
     for attempt in range(2):
         try:
             return st.download_button(label, data=builder, **options)
-        except TypeError:       # this Streamlit does not know the icon
+        except TypeError:
             options.pop("icon", None)
-        except Exception:       # or cannot make the file at the click
+        except Exception:
             break
     return st.download_button(label, data=fallback(), **options)
 
@@ -92,8 +84,6 @@ RUN_COUNT_KEY = "minutes_edit_runs"
 
 
 def current_state(res):
-    """The edits for this run. They live in the session, not in the page, so they survive a change of view or a rerun.
-    A new run starts again from what the program wrote."""
     stamp = res["run"]
     state = st.session_state.get(EDIT_KEY)
     if not state or state["stamp"] != stamp:
@@ -106,8 +96,6 @@ def current_state(res):
 
 
 def _undo(res):
-    """Back to the program's minutes. The same state object is refilled, not replaced: the download made at the click
-    holds that object."""
     old = st.session_state[EDIT_KEY]
     fresh = new_state(res["result"]["minutes"], old["stamp"], old["id"], old["epoch"] + 1)
     old.clear()
@@ -116,8 +104,6 @@ def _undo(res):
 
 
 def _own_redraw(function):
-    """The page redraws alone while the user types, so the rest of the screen, the download button above all, keeps the
-    link it was given. A Streamlit without fragments or without downloads made on click redraws everything instead."""
     from streamlit.runtime.media_file_manager import MediaFileManager
     fragment = getattr(st, "fragment", None)
     return fragment(function) if fragment and hasattr(MediaFileManager, "add_deferred") else function
@@ -126,8 +112,6 @@ def _own_redraw(function):
 
 @_own_redraw
 def editable_minutes(res):
-    """Draws the editable page. The page has its own key for each run and each undo, so it starts again from the state
-    after either."""
     gate = st.session_state.setdefault(GATE_KEY, Gate())
     gate.begin()
     try:
@@ -154,7 +138,6 @@ def _draw(res):
 
 
 def icon_button(label, **options):
-    """st.button with an icon. A Streamlit that does not know the icon or the quiet button type draws it without."""
     try:
         return st.button(label, **options)
     except TypeError:

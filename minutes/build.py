@@ -1,4 +1,3 @@
-"""Making the minutes: split a long meeting into parts, investigate, write."""
 import time
 from collections import Counter
 
@@ -33,12 +32,11 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
         ranges[-1] = (ranges[-1][0], n_lines)
     return ranges
 
-WINDOW_SIZE = 120   # lines in one part of a meeting that does not fit one prompt
+WINDOW_SIZE = 120
 
 
 
 def part_ranges(n_lines, num_ctx):
-    """Return overlapping transcript windows sized for the agent's tool-call context."""
     fits = n_lines <= line_budget(num_ctx)
     size = max(WINDOW_FOLD, min(WINDOW_SIZE, line_budget(num_ctx) - WINDOW_FOLD))
     return [(0, n_lines)] if fits else window_ranges(n_lines, size, WINDOW_OVERLAP)
@@ -46,14 +44,12 @@ def part_ranges(n_lines, num_ctx):
 
 
 def count_parts(n_lines, num_ctx):
-    """How many agent investigation parts are needed for this meeting."""
     return len(part_ranges(n_lines, num_ctx))
 
 
 
 def read_meeting_with_tools(passage, labels, legend, info, num_ctx, progress=None, live=None,
                             trace=None):
-    """The agent investigates the transcript with tools, then the shared writer writes minutes from its evidence."""
     utterances = passage["utterances"]
     ranges = part_ranges(len(utterances), num_ctx)
     parts = []
@@ -78,7 +74,6 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, progress=Non
 
 
 def speaking(speakers, utterances):
-    """The names of everybody who speaks."""
     return [speaker_name(speakers[x]) if x in speakers else f"Speaker {x}" for x in sorted({u["speaker"] for u in utterances})]
 
 
@@ -93,7 +88,6 @@ def people(attendance, speakers, utterances):
 
 
 def minutes_frame(fields, attendance, speakers, utterances):
-    """Everything in the minutes that does not come from the model: header, attendees, apologies."""
     attendees, apologies = people(attendance, speakers, utterances)
     iso = clean_text(fields.get("date_iso")) or clean_text((attendance or {}).get("date"))
     header = blank_header(title=fields.get("title"), chair_role=fields.get("chair_role"), chair=fields.get("chair"),
@@ -103,7 +97,6 @@ def minutes_frame(fields, attendance, speakers, utterances):
 
 
 def opening_speaker(items, speakers, utterances):
-    """Who chairs: the speaker of most of the lines the opening cites."""
     spoke = {u["line_id"]: u["speaker"] for u in utterances}
     said = Counter()
     for item in items:
@@ -118,7 +111,6 @@ def opening_speaker(items, speakers, utterances):
 
 
 def meeting_info(frame, speakers, utterances):
-    """What the agent is told about the meeting: the header of the minutes, who attended, who spoke."""
     header = frame["header"]
     return {"date_iso": header.get("date_iso"), "time": header.get("time"), "location": header.get("location"),
             "chair": header.get("chair"), "attendees": frame["attendees"], "apologies": frame["apologies"],
@@ -127,9 +119,6 @@ def meeting_info(frame, speakers, utterances):
 
 
 def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress=None, live=None):
-    """Return the agent-generated minutes, evidence trace and editable document data.
-    The agent investigates the transcript with tools; the writer produces the minutes.
-    live(preview) is called while the model writes, with the minutes as far as they are written."""
     fields = fields or {}
     utterances = passage["utterances"]
     speakers = speaker_entries(passage)
@@ -141,9 +130,7 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress
     trace = {"method": "agent", "parts": []}
     parts = read_meeting_with_tools(passage, labels, legend, meeting_info(frame, speakers, utterances), num_ctx,
                                     progress, view, trace)
-    # the finished minutes are what the live view showed, with the fixed leads, the chair and the time filled in
     opening, *rows, actions, closing = live_rows(parts, len(parts))
-    # no chair from the invitation: whoever opens the meeting is chairing it
     chair = frame["header"].get("chair") or opening_speaker(parts[0]["opening"], speakers, utterances)
     frame["header"]["chair"] = chair
     frame["header"]["time"] = frame["header"].get("time") or spoken_time([u["text"] for u in utterances])

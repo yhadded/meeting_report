@@ -1,4 +1,3 @@
-"""The minutes drawn as HTML on the page."""
 import html
 import math
 import re
@@ -23,7 +22,6 @@ def _css():
 
 
 def page_style():
-    """The page's stylesheet as one line (a blank line would end the HTML block in markdown), with the logo."""
     logo = f".wp-logo{{background-image:url({logo_uri()});}}" if logo_uri() else ""
     return f"<style>{_css()}{logo}</style>"
 
@@ -59,8 +57,6 @@ def _grid(title, names, minimum):
 
 
 def live_html(minutes):
-    """The minutes as the page looks, read only, with a cursor after the newest word. The box keeps its bottom edge in
-    view, so the newest text never scrolls away."""
     h = minutes["header"]
     iso = h.get("date_iso")
     out = ["<div class='wp-livebox'><div class='wp-wrap wp-live'><div class='wp-sheet'><div class='wp-logo'></div>",
@@ -74,7 +70,6 @@ def live_html(minutes):
                + _grid("Apologies", minutes.get("apologies") or [], APOLOGY_ROWS) + "</table><div class='wp-gap'></div>")
     rows = minutes.get("rows") or []
     shown = [[_esc(b) for b in (row.get("bullets") or []) if _esc(b)] for row in rows]
-    # the cursor stands in the row that holds the newest text, not in the empty rows of the template below it
     filled = [i for i, bullets in enumerate(shown) if bullets]
     cursor_row = filled[-1] if filled else (0 if rows else -1)
     body = []

@@ -1,4 +1,3 @@
-"""What the agent did, step by step, under the minutes."""
 import streamlit as st
 
 from model.agent import describe
@@ -7,14 +6,12 @@ from model.agent import describe
 
 
 def spent(seconds, tokens, text):
-    """What the model call took, as measured: 'text' with {} for '31 s, 42 tokens written'. '' when it was not measured."""
     parts = ([f"{round(seconds)} s"] if seconds is not None else []) + ([f"{tokens} tokens written"] if tokens else [])
     return text.format(", ".join(parts)) if parts else ""
 
 
 
 def agent_steps(result):
-    """What the agent did, step by step: which tool it asked for, with which arguments, and what came back."""
     trace = result.get("trace") or {}
     if trace.get("method") != "agent" or not trace.get("parts"):
         return

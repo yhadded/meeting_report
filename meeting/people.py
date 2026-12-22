@@ -1,4 +1,3 @@
-"""Who attended, and the faculty list behind 'Minutes recorded by'."""
 import json
 import re
 
@@ -61,12 +60,11 @@ HONORIFIC = re.compile(r"^(?:prof|dr|mr|mrs|ms|miss)\.?\s+", re.IGNORECASE)
 
 
 
-TEACHES = re.compile(r"professor|lecturer|faculty", re.IGNORECASE)   # not the engineers and office staff
+TEACHES = re.compile(r"professor|lecturer|faculty", re.IGNORECASE)
 
 
 
 def faculty_people():
-    """[{'name', 'role', 'group'}] sorted by name (the title is not counted). An unreadable file gives an empty list."""
     try:
         data = json.loads(FACULTY_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):

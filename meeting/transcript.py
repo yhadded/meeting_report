@@ -1,11 +1,7 @@
-"""The transcript: its lines, who spoke, and reading an uploaded file (.txt or .docx)."""
 import io
 import re
 from collections import Counter
 
-# ----------------------------------------------------------------------------------------------------------------------
-# Lines of a transcript.
-# ----------------------------------------------------------------------------------------------------------------------
 
 LINE_ID = re.compile(r"\bL\d{4}\b")
 UPLOAD_PREFIX = "upload-"
@@ -17,12 +13,8 @@ def line_text(u, labels=None):
     who = (labels or {}).get(u["speaker"], u["speaker"])
     return f"{u['line_id']} [{who}{stamp}] {u['text']}"
 
-# ----------------------------------------------------------------------------------------------------------------------
-# Who spoke: the names and roles of the speakers.
-# ----------------------------------------------------------------------------------------------------------------------
 
 def speaker_entries(passage):
-    """{letter: 'Name'} of an uploaded transcript."""
     try:
         rows = passage.get("speakers") or {}
         return {letter: re.sub(r"\s+", " ", str(name)).strip() for letter, name in sorted(rows.items())
@@ -68,14 +60,10 @@ def speaker_legend(speakers, labels):
         text += " When you name an owner, write the name."
     return text
 
-# ----------------------------------------------------------------------------------------------------------------------
-# Uploaded transcripts (.txt and .docx).
-# ----------------------------------------------------------------------------------------------------------------------
 
 TIME_STAMP = re.compile(r"^\[?\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\]?\s*[-\u2013]?\s*")
 TIME_ONLY = re.compile(r"^\[?\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\]?$")
 SPEAKER_LINE = re.compile(r"^([A-Z][\w.'\u2019-]*(?: [A-Za-z][\w.'\u2019-]*){0,3})\s*:\s*(\S.*)$")
-# the form the program shows lines in: 'L0001 [A 49.7-54.0] text' (the line number and the seconds are optional)
 BRACKET_LINE = re.compile(r"^(?:L\d{1,6}\s+)?\[([^\]\d][^\]]*?)(?:\s+\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?)?\]\s*(\S.*)$")
 SPEAKER_WORD = re.compile(r"Speaker ([A-Z])")
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -92,8 +80,6 @@ def decode(data):
 
 
 def docx_text(data):
-    """The text of a Word file, in the order of the page: one line per paragraph, and one line per table row (a row of two
-    cells, 'Rose' and 'Let's start', becomes 'Rose: Let's start'; a first cell that is only a time is dropped)."""
     from docx import Document
     from docx.table import Table
     from docx.text.paragraph import Paragraph
@@ -110,7 +96,7 @@ def docx_text(data):
                 cells = []
                 for cell in row.cells:
                     text = " ".join(cell.text.split())
-                    if text and (not cells or cells[-1] != text):   # a merged cell comes back once for each column it spans
+                    if text and (not cells or cells[-1] != text):
                         cells.append(text)
                 if cells and TIME_ONLY.match(cells[0]):
                     cells = cells[1:]
@@ -119,7 +105,6 @@ def docx_text(data):
 
 
 def read_transcript(filename, data):
-    """The text of an uploaded transcript, whether it is a .txt or a Word file."""
     if (filename or "").lower().endswith(".docx"):
         return docx_text(data)
     return decode(data)
@@ -142,7 +127,7 @@ def parse_transcript(text):
     names = list(dict.fromkeys(row["name"] for row in rows))
     if len(names) > len(LETTERS):
         raise ValueError(f"I found {len(names)} different names before a colon. The most I can read is {len(LETTERS)} speakers.")
-    letters = {name: SPEAKER_WORD.fullmatch(name).group(1) for name in names if SPEAKER_WORD.fullmatch(name)}   # 'Speaker B' stays B
+    letters = {name: SPEAKER_WORD.fullmatch(name).group(1) for name in names if SPEAKER_WORD.fullmatch(name)}
     spare = iter(letter for letter in LETTERS if letter not in letters.values())
     letters = {name: letters.get(name) or next(spare) for name in names}
     utterances = [{"line_id": f"L{n:04d}", "speaker": letters[row["name"]], "text": row["text"]}
@@ -157,7 +142,6 @@ def passage_id_for(filename):
 
 
 def read_upload(filename, data):
-    """The transcript as the minutes read it, and a short summary of it for the page. Nothing is saved."""
     utterances, speakers = parse_transcript(read_transcript(filename, data))
     transcript = {"passage_id": passage_id_for(filename), "source": f"uploaded file {filename}", "speakers": speakers,
                   "utterances": utterances}

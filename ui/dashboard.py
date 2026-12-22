@@ -13,7 +13,6 @@ MINUTES_DEFAULTS = {"num_ctx": NUM_CTX}
 
 
 def dashboard():
-    """One draw of the page. The gate tells a Word download that is being made whether this draw is still going on."""
     gate = st.session_state.setdefault(GATE_KEY, Gate())
     gate.begin()
     try:
@@ -32,7 +31,6 @@ def draw():
 
 
 def transcript_upload():
-    """The transcript is the meeting. Returns it as the minutes read it, or None when there is none or it cannot be read."""
     file = st.file_uploader("Upload a transcript (.txt or Word)", type=["txt", "docx"], key="transcript_file",
                             help="A text file or a Word file (.docx), one line per turn: 'Name: text' (or 'L0001 [A 49.7-54.0] text'). "
                                  "Lines without a name continue the line before. In a Word table, put the name in the first cell and the text in the next.")
@@ -50,7 +48,6 @@ def transcript_upload():
 
 
 def calendar_upload():
-    """The calendar invitation sits next to the transcript. Returns the parsed invitation, or None."""
     st.session_state["calendar_emails"] = {}
     st.session_state["calendar_extra"] = {}
     file = st.file_uploader("Upload meeting invite (.ics)", type=["ics"], key="calendar_file",
@@ -72,8 +69,6 @@ def calendar_upload():
 
 
 def attendance_rows(calendar, transcript):
-    """Who was present, excused or absent, from the invitation and the transcript: anyone who speaks is present, a declined
-    invite is excused, everyone else is absent. The names are changed afterwards on the preview of the minutes."""
     if calendar is None or transcript is None:
         return None
     rows = clean_rows(suggest_status(calendar["attendees"], passage_speakers(transcript)))
@@ -83,8 +78,6 @@ def attendance_rows(calendar, transcript):
 
 
 def unit_choice():
-    """Which department, lab or committee the minutes are for: its title and the chair's role. Every field can still be
-    changed on the preview afterwards."""
     names = [u["name"] for u in UNITS]
     choice = st.selectbox("Department, lab or committee", names + [OTHER], key="unit")
     typed = ""
@@ -95,7 +88,6 @@ def unit_choice():
 
 
 def sidebar():
-    """Two cards: the files, and the details of the minutes. The button that starts the run is under them."""
     with st.sidebar:
         sidebar_title()
         with st.container(key="mn_step1"):

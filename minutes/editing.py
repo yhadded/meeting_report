@@ -1,4 +1,3 @@
-"""The edits the user makes on the preview page."""
 import re
 
 from meeting.dates import long_date, read_day
@@ -19,14 +18,12 @@ def bullets_to_text(bullets):
 
 
 def bullets_from_text(text):
-    """One bullet per line; a typed '-' or '•' at the start of a line is dropped, empty lines are skipped."""
     lines = (clean_text(BULLET_MARK.sub("", line)) for line in str(text or "").splitlines())
     return [line for line in lines if line]
 
 
 
 def new_state(minutes, stamp, ident=0, epoch=0):
-    """What the page starts from: the minutes as the program wrote them."""
     header = minutes["header"]
     state_header = {key: header.get(key) or "" for key in HEADER_TEXT}
     state_header["date_iso"] = header.get("date_iso") or ""
@@ -40,8 +37,6 @@ def new_state(minutes, stamp, ident=0, epoch=0):
 
 
 def sync_date(state):
-    """Reads the date box. An empty box empties the date; a date that cannot be read keeps the last good one.
-    Returns True when the box can be read (or is empty)."""
     header = state["header"]
     text = clean_text(header.get("date_text"))
     if not text:
@@ -56,7 +51,6 @@ def sync_date(state):
 
 
 def edited_minutes(minutes, state):
-    """The minutes with the user's edits: what the Word file is built from. Empty names and empty topics are left out."""
     sync_date(state)
     header = dict(minutes["header"])
     for key in HEADER_TEXT:
@@ -74,14 +68,12 @@ def edited_minutes(minutes, state):
 
 
 def is_edited(minutes, state):
-    """True when the user changed anything: the edited minutes differ from the program's own, read the same way."""
     base = new_state(minutes, state["stamp"], state["id"], state["epoch"])
     return edited_minutes(minutes, state) != edited_minutes(minutes, base)
 
 
 
 def page_value(state):
-    """The edits as the page takes them in: header text, names and topics with their bullets as a list."""
     header = state["header"]
     return {"header": {key: header.get(key) or "" for key in (*HEADER_TEXT, "date_text")}, "date_iso": header.get("date_iso") or "",
             "attendees": list(state["attendees"]), "apologies": list(state["apologies"]),
@@ -102,8 +94,6 @@ def _texts(values, limit):
 
 
 def apply_page(state, value):
-    """Takes what the page sends back into the state. The page is the user's browser, so nothing is trusted: anything that
-    is not the expected shape is left out. Returns True when the value could be read."""
     if not isinstance(value, dict) or not isinstance(value.get("header"), dict):
         return False
     for key in (*HEADER_TEXT, "date_text"):

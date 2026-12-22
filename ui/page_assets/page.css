@@ -1,5 +1,3 @@
-/* The minutes drawn as the Word template: US Letter, 1 em = 1/51 of the page width (16 px on a 8.5 in page), so the page
-   keeps its proportions at any width. The sizes are the ones of minutes/docx_export.py: 1 in = 6 em, 1 pt = 0.0833 em. */
 .wp-wrap { container-type: inline-size; width: 100%; max-width: 816px; margin: 0 auto; }
 .wp-sheet { --u: calc(100cqw / 51); font-size: var(--u); position: relative; box-sizing: border-box; width: 100%;
   min-height: 66em; padding: 7.2em 2.1em 6.6em 7.5em; background: #fff; color: #000; line-height: 1.15;
@@ -30,10 +28,8 @@
 .wp-sheet .wp-cursor { color: #c53948; animation: wp-blink 1s steps(1) infinite; }
 @keyframes wp-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wp-sheet .wp-cursor { animation: none; } }
-/* while the model writes, the box keeps its bottom edge in view so the newest text never scrolls away */
 .wp-livebox { max-height: 72vh; overflow-y: auto; display: flex; flex-direction: column-reverse; padding: 0.4rem; }
 .wp-livebox > .wp-wrap { flex: 0 0 auto; }
-/* what only the editing page has: it is never written to the Word file */
 .wp-edit .wp-ed { cursor: text; border-radius: 2px; }
 .wp-edit .wp-ed:hover { background: rgba(37, 99, 235, 0.06); }
 .wp-edit .wp-ed:focus { background: rgba(37, 99, 235, 0.1); box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.65); }
@@ -53,7 +49,6 @@
 .wp-edit .wp-ctl button.wp-del:hover { background: #fdecee; border-color: #c53948; color: #9b1c2b; }
 .wp-edit .wp-add { display: block; margin: 0.8em 0 0; padding: 0.6em 1em; border-style: dashed; }
 
-/* the list under "Minutes recorded by" */
 .wp-recorded { display: flex; align-items: baseline; gap: 0.4em; margin: 1.8em 0 0; }
 .wp-recorded .wp-pick { position: relative; min-width: 15em; }
 .wp-edit .wp-has-menu { position: relative; }

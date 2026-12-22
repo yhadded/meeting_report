@@ -1,4 +1,3 @@
-"""The 'Meeting minutes' page: the header from the invitation, the run and what it shows."""
 import re
 import time
 
@@ -19,8 +18,6 @@ FILL_BUTTON = "Generate minutes\u00a0\u2192"
 
 
 def minutes_header(calendar, unit=None):
-    """The header of the template, from the calendar invitation when there is one. Nothing is asked for before the run:
-    every field is changed on the preview afterwards."""
     calendar = calendar or {}
     time_hint = f"{calendar['start']} \u2013 {calendar['end']}" if calendar.get("start") and calendar.get("end") else ""
     date = (calendar.get("date") or "").strip()

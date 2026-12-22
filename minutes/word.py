@@ -1,4 +1,3 @@
-"""Drawing the minutes as a Word file."""
 import io
 from pathlib import Path
 
@@ -7,9 +6,9 @@ from meeting.dates import long_date, short_date
 from minutes.template import clean_text, footer_title, numbered, second_title, TITLE
 
 
-COLUMNS = 3          # names per row in the Attendees and Apologies grids
+COLUMNS = 3
 
-ATTENDEE_ROWS = 9    # rows the template has; more are added when the list is longer
+ATTENDEE_ROWS = 9
 
 APOLOGY_ROWS = 2
 
@@ -21,9 +20,9 @@ BODY_SIZE, SMALL_SIZE, TITLE_SIZE = 11.5, 10.5, 13
 
 BULLET_NUM = 90
 
-PAGE_LEFT, PAGE_RIGHT, TABLE_WIDTH = 1.25, 0.35, 6.9     # inches: the template's tables run a little past the text
+PAGE_LEFT, PAGE_RIGHT, TABLE_WIDTH = 1.25, 0.35, 6.9
 
-TITLE_RIGHT_INDENT = 0.9   # keeps the title centred on the page although the tables run past the right margin
+TITLE_RIGHT_INDENT = 0.9
 
 
 
@@ -200,7 +199,6 @@ def _header_table(doc, header, m):
 
 
 def _name_grid(table, title, names, minimum_rows, m):
-    """A shaded title row, then the names laid out across COLUMNS columns, row by row."""
     start = len(table.rows)
     row = table.add_row()
     cell = row.cells[0].merge(row.cells[-1])
@@ -260,7 +258,6 @@ def _discussion_table(doc, rows, m):
 
 
 def _recorded_by(doc, header, m):
-    """The line under the table. It is part of the template: there also when no name has been chosen yet."""
     _gap(doc, m, 28)
     paragraph = doc.add_paragraph()
     _spacing(paragraph, m)
@@ -310,14 +307,12 @@ def _gap(doc, m, points=10):
 
 
 def build_minutes_docx(minutes, target, logo=LOGO):
-    """minutes = {header, attendees, apologies, rows: [{title, lead, bullets}]}."""
     m = _imports()
     doc = m["Document"]()
     normal = doc.styles["Normal"]
     normal.font.name, normal.font.size = BODY_FONT, m["Pt"](BODY_SIZE)
     _add_bullet_style(doc, m)
     _page_setup(doc, minutes, m, logo)
-    # the first paragraph of a new document is empty; the title takes its place
     for empty in list(doc.paragraphs):
         if not empty.text:
             doc.element.body.remove(empty._p)

@@ -1,4 +1,3 @@
-"""Dates and times: written, said and worked out."""
 import re
 from datetime import date
 
@@ -44,7 +43,6 @@ NUMERIC_DAY_FIRST = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$")
 
 
 def _month(word):
-    """Month number from a name or its start (Dec, Sept, december), None when it is not one."""
     word = word.lower()
     if len(word) >= 3:
         for number, name in enumerate(MONTHS, 1):
@@ -55,8 +53,6 @@ def _month(word):
 
 
 def read_day(text):
-    """The date as YYYY-MM-DD, from what a person types: 2026-12-17, 17 December 2026, December 17th 2026, 17/12/2026
-    (day first). None when it cannot be read."""
     text = re.sub(r"\s+", " ", str(text or "")).strip()
     if not text:
         return None
@@ -79,7 +75,7 @@ def read_day(text):
     except ValueError:
         return None
 
-OPENING_LINES = 30     # where a meeting says when it starts
+OPENING_LINES = 30
 
 _HOUR = rf"(?:{'|'.join(UNITS_WORDS[1:] + TEENS[:3])}|1[0-2]|0?[1-9])"
 
@@ -94,7 +90,6 @@ LENGTH_SAID = re.compile(rf"\b(?:we have|we've got|we got)(?:\s+(?:about|only))?
 
 
 def spoken_time(lines):
-    """'12:13 – 12:53' from what is said as the meeting opens, or ''. Morning or afternoon is not said, so not written."""
     first = lines[:OPENING_LINES]
     said = next((m for line in first if re.search(r"\b(?:time|start\w*|begin\w*)\b", line, re.IGNORECASE)
                  for m in [CLOCK_SAID.search(line)] if m), None)

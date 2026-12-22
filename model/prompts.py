@@ -1,13 +1,7 @@
-"""Instructions and JSON answer format for the agent and the shared minutes writer."""
-
-# ----------------------------------------------------------------------------------------------------------------------
-# The minutes writer: one call turns the agent's gathered lines into the opening, topics, actions and closing.
-# ----------------------------------------------------------------------------------------------------------------------
-
-MAX_TOPICS = 18     # allow separate agenda items without forcing unrelated topics together
-MAX_BULLETS = 12    # allow detailed topics without forcing separate points together
-MAX_ACTIONS = 30   # a small model that starts repeating itself stops here; repeats are then removed
-MAX_EDGE = 2        # bullets for the opening and for the closing
+MAX_TOPICS = 18
+MAX_BULLETS = 12
+MAX_ACTIONS = 30
+MAX_EDGE = 2
 
 SYSTEM = (
     "You are Meeting Notes Helper. You write the minutes of a meeting, as a careful minute-taker would. You know the "
@@ -100,9 +94,6 @@ def schema(plain=False):
              "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)}
     return {"type": "object", "properties": props, "required": list(props)}
 
-# ----------------------------------------------------------------------------------------------------------------------
-# The agent: it is not given the meeting. It is told how big it is and asks for what it needs with tools.
-# ----------------------------------------------------------------------------------------------------------------------
 
 AGENT_SYSTEM = (
     "You are Meeting Notes Helper, an agent that prepares the minutes of a meeting. You do not have the transcript in front "
