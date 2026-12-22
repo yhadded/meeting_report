@@ -176,10 +176,9 @@ def spoken_time(lines):
     end = hour * 60 + minute + number(length.group(1))
     return f"{start} \u2013 {(end // 60 - 1) % 12 + 1}:{end % 60:02d}"
 
-WEEKDAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+WEEKDAY_NAMES = [day.lower() for day in WEEKDAYS]
 
-MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
-               "december"]
+MONTH_NAMES = [month.lower() for month in MONTHS]
 
 NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
                 "nine": 9, "ten": 10, "twelve": 12}
@@ -214,14 +213,6 @@ def spoken_numbers(text):
     """A day said in words next to a month becomes digits: 'thirty first of january' -> '31 of january'."""
     text = re.sub(rf"\b({ORDINAL_WORDS}) (?=(?:of )?(?:{MONTH_WORDS})\b)", lambda m: f"{ordinal_number(m.group(1))} ", text)
     return re.sub(rf"\b({MONTH_WORDS}) ({ORDINAL_WORDS})\b", lambda m: f"{m.group(1)} {ordinal_number(m.group(2))}", text)
-
-
-
-def phrase_key(text):
-    """A date phrase or a line of the meeting, so that 'the fifteenth of January' and '15 January' are the same words."""
-    text = spoken_numbers(re.sub(r"[^a-z0-9 ]", " ", text.lower()))
-    text = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", text)
-    return " ".join(w for w in text.split() if w not in ("the", "on", "by", "before", "until", "till", "at", "of", "coming", "upcoming"))
 
 
 

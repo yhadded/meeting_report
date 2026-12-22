@@ -2,7 +2,3 @@
 streamlit
 ollama
 python-docx
-
-# Only for tools/scrape_faculty.py
-requests
-beautifulsoup4

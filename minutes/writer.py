@@ -2,7 +2,7 @@
 import json
 import re
 
-from model.llm import ask_model, ask_model_stream
+from model.llm import ask_model
 from model.prompts import schema, STYLE, STYLE_REMINDER, SYSTEM, window_note
 
 
@@ -10,19 +10,14 @@ SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)   # Ollama re
 
 
 
-def ask_minutes(messages, num_ctx, temperature, seed, on_text=None):
-    """One call for the minutes. With on_text the answer is read while the model writes it."""
-    def ask(**kwargs):
-        if on_text:
-            return ask_model_stream(messages, num_ctx, temperature, seed, on_text=on_text, **kwargs)
-        return ask_model(messages, num_ctx, temperature, seed, **kwargs)
+def ask_minutes(messages, num_ctx, on_text=None):
+    """One call for the minutes. With on_text the answer can be watched while the model writes it."""
     try:
-        return ask(schema=schema())
+        return ask_model(messages, num_ctx, schema=schema(), on_text=on_text)
     except Exception as exc:
         if not SCHEMA_ERROR.search(str(exc)):
             raise
-        return ask(schema=schema(plain=True))
-
+        return ask_model(messages, num_ctx, schema=schema(plain=True), on_text=on_text)
 
 
 def parse_answer(answer):
@@ -34,7 +29,7 @@ def parse_answer(answer):
 
 
 
-def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, live, facts=""):
+def write_part(passage, first, last, body, number, total, legend, num_ctx, live, facts=""):
     """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data."""
     messages = [
         {"role": "system", "content": SYSTEM + STYLE + window_note(number, total) + legend},
@@ -44,7 +39,7 @@ def write_part(passage, first, last, body, number, total, legend, num_ctx, tempe
     ]
     if live:
         live.part(number, total)
-    answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None)
+    answer = ask_minutes(messages, num_ctx, on_text=live.text if live else None)
     try:
         data = parse_answer(answer)
     except (ValueError, TypeError) as exc:

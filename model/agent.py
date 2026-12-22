@@ -47,7 +47,7 @@ def requested_calls(message):
             found.append((data["name"], data["arguments"], True))
 
 
-def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=None, on_step=None, on_wait=None):
+def run_agent(messages, toolbox, num_ctx, max_steps, check=None, on_step=None, on_wait=None):
     """Let the model use the toolbox until it stops asking for tools.
 
     messages: the conversation so far (system and first user message).
@@ -64,7 +64,7 @@ def run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps, check=No
         began = time.monotonic()
         try:
             reply = llm.chat(model=MODEL, messages=messages, tools=toolbox.schemas,
-                             options={"num_ctx": num_ctx, "temperature": temperature, "seed": seed,
+                             options={"num_ctx": num_ctx, **llm.SAMPLING,
                                       "num_predict": REPLY_TOKENS})
         except Exception as exc:
             if "support tools" in str(exc).lower():
@@ -144,7 +144,7 @@ def describe(record):
     return f"{record['tool']}({inside})"
 
 
-def investigate(passage, start, end, number, total, labels, legend, info, num_ctx, temperature, seed, progress=None):
+def investigate(passage, start, end, number, total, labels, legend, info, num_ctx, progress=None):
     """One agent reads the lines start..end-1 (counted from 0) of the meeting. Returns (toolbox, run, trace of the part)."""
     utterances = passage["utterances"]
     first, last = start + 1, end                      # line numbers, from 1
@@ -170,7 +170,7 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
 
     if progress:
         progress(0, count, f"The agent is deciding what to read{' (' + where.strip(': ') + ')' if where else ''}")
-    run = run_agent(messages, toolbox, num_ctx, temperature, seed, max_steps=max_steps, check=toolbox.unread_message,
+    run = run_agent(messages, toolbox, num_ctx, max_steps=max_steps, check=toolbox.unread_message,
                     on_step=on_step, on_wait=on_wait)
     if toolbox.seen:
         run["steps"].append(toolbox.scan())

@@ -56,7 +56,6 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | Folder / file | What is in it |
 |---|---|
 | `main.py`, `config.py` | Entry point. `config.py` holds the model name, context size, paths and the list of departments, labs and committees (`UNITS`). |
-| `evaluate.py` | Scores the minutes against your own notes, next to a plain chatbot. Not used by the app. |
 | `model/llm.py` | The Ollama call (also streamed). |
 | `model/agent.py` | The agent: model call with tools, run the tool calls, send the results back, repeat, for one part of a meeting. |
 | `model/prompts.py` | What the model is asked: the agent's instructions, the minutes instructions and answer format. |
@@ -67,7 +66,7 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | `meeting/dates.py` | Dates and times: written, said ("next Friday", "twelve thirteen") and worked out. |
 | `meeting/numbers.py` | Numbers said in words, written as digits. |
 | `meeting/text.py` | Comparing words: duplicates, the lines that sound like a task or a decision, owners. |
-| `meeting/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. `scripts/scrape_faculty.py` reads only the department pages and replaces this file, so check its `--show` output before using it. |
+| `meeting/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. |
 | `minutes/build.py` | Makes the minutes: splits a long meeting into parts, runs the agent, then the writer and the checks. |
 | `minutes/writer.py` | The model call that writes the minutes. |
 | `minutes/cleaner.py` | The checks on what the model wrote, and merging the parts of a long meeting. |
@@ -82,17 +81,6 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | `ui/activity.py` | The agent activity list under the minutes. |
 | `ui/theme.py` | Look of the app: stylesheet, icons, top bar, cards. |
 | `ui/page_assets/` | Files of the editable Word page (`index.html`, `page.css`, `page.js`). |
-
-## Scoring the agent
-
-Read a meeting yourself and write what you found in a text file, one item per line with its transcript line(s):
-
-```
-action 47: Lena adds the deadlines to the calendar
-decision 120-123: the remote will have no screen
-```
-
-Then run `python evaluate.py meeting.txt notes.txt`. It runs the agent and, only for comparison, a chatbot given the whole transcript, and prints what each found, missed and added. It matches by cited lines, so read the printed pairs to see that they say the same thing.
 
 ## Adding a department, lab or committee
 

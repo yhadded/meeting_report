@@ -53,7 +53,7 @@ def count_parts(n_lines, num_ctx):
 
 
 
-def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature, seed, progress=None, live=None,
+def read_meeting_with_tools(passage, labels, legend, info, num_ctx, progress=None, live=None,
                             trace=None):
     """The agent investigates the transcript with tools, then the shared writer writes minutes from its evidence."""
     utterances = passage["utterances"]
@@ -61,7 +61,7 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
     parts = []
     for number, (start, end) in enumerate(ranges, 1):
         toolbox, run, record = investigate(passage, start, end, number, len(ranges), labels, legend, info, num_ctx,
-                                           temperature, seed, progress)
+                                           progress)
         if not toolbox.seen:
             raise ValueError("The agent did not read any transcript lines. Check that the model supports tool calling in your Ollama version, then try again.")
         first, last = utterances[start]["line_id"], utterances[end - 1]["line_id"]
@@ -71,8 +71,7 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
         notes = toolbox.notes()
         facts = AGENT_FACTS.format(facts="\n".join(f"- {n}" for n in notes)) if notes else ""
         writer_started = time.monotonic()
-        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
-                          live, facts)
+        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, live, facts)
         record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
         record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
         if trace is not None:
@@ -83,6 +82,11 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
 
 
 
+def speaking(speakers, utterances):
+    """The names of everybody who speaks."""
+    return [speaker_name(speakers[x]) if x in speakers else f"Speaker {x}" for x in sorted({u["speaker"] for u in utterances})]
+
+
 def people(attendance, speakers, utterances):
     if attendance and attendance.get("rows"):
         names = {"present": [], "excused": []}
@@ -90,9 +94,7 @@ def people(attendance, speakers, utterances):
             if row.get("status") in names:
                 names[row["status"]].append(row["name"])
         return names["present"], names["excused"]
-    letters = sorted({u["speaker"] for u in utterances})
-    return [speaker_name(speakers[x]) if x in speakers else f"Speaker {x}" for x in letters], []
-
+    return speaking(speakers, utterances), []
 
 
 def minutes_frame(fields, attendance, speakers, utterances):
@@ -118,13 +120,11 @@ def meeting_info(frame, speakers, utterances):
     header = frame["header"]
     return {"date_iso": header.get("date_iso"), "time": header.get("time"), "location": header.get("location"),
             "chair": header.get("chair"), "attendees": frame["attendees"], "apologies": frame["apologies"],
-            "speakers": [speaker_name(speakers[x]) if x in speakers else f"Speaker {x}"
-                         for x in sorted({u["speaker"] for u in utterances})]}
+            "speakers": speaking(speakers, utterances)}
 
 
 
-def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperature=0, seed=0,
-                  progress=None, live=None):
+def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress=None, live=None):
     """Return the agent-generated minutes, evidence trace and editable document data.
     The agent investigates the transcript with tools; the shared writer and evidence checks produce the minutes.
     live(preview) is called while the model writes, with the minutes as far as they are written."""
@@ -138,7 +138,7 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     view = Live(live, frame, LIVE_INTERVAL) if live else None
     trace = {"method": "agent", "parts": []}
     parts = read_meeting_with_tools(passage, labels, legend, meeting_info(frame, speakers, utterances), num_ctx,
-                                    temperature, seed, progress, view, trace)
+                                    progress, view, trace)
     cleaner = Cleaner(utterances, speakers, labels, day_of(frame["header"].get("date_iso")))
     merged = merge_parts([cleaner.part(p["data"], p["shown"], p["first"], p["last"]) for p in parts])
 
@@ -152,9 +152,6 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     rows += [{"title": ACTIONS_TITLE, "lead": ACTIONS_LEAD if merged["actions"] else "",
               "bullets": merged["actions"] or [{"text": NO_ACTIONS, "ids": []}]},
              {"title": CLOSING_TITLE, "lead": chair or cleaner.main_speaker(merged["closing"]), "bullets": merged["closing"]}]
-    # each bullet with the lines it came from, for evaluate.py
-    cited = [{"action": row["title"] == ACTIONS_TITLE, "text": b["text"], "ids": b["ids"]}
-             for row in rows for b in row["bullets"] if b["ids"]]
     for row in rows:
         row["bullets"] = [b["text"] for b in row["bullets"]]
-    return {"passage_id": passage["passage_id"], "minutes": dict(frame, rows=rows), "trace": trace, "cited": cited}
+    return {"passage_id": passage["passage_id"], "minutes": dict(frame, rows=rows), "trace": trace}
