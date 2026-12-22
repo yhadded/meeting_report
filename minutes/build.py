@@ -304,13 +304,13 @@ def merge_parts(parts):
 def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, live, facts="",
                actions=None):
     """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data. With `actions`
-    (written before, in their own call) this call writes everything else."""
+    (a list: they have their own calls) this call writes everything else."""
     messages = [
         {"role": "system", "content": SYSTEM + STYLE + window_note(number, total) + legend},
         {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n{facts}"
                                     "Customer request: write the minutes of this meeting."
                                     + f"\n{STYLE_REMINDER}"
-                                    + ("" if actions is None else " The actions are already written: leave them out.")},
+                                    + ("" if actions is None else " The actions are written separately: leave them out.")},
     ]
     if live:
         live.part(number, total)
@@ -346,9 +346,9 @@ def action_batches(tasks):
     return batches
 
 
-def write_actions(toolbox, legend, num_ctx, temperature, seed, facts=""):
+def write_actions(toolbox, legend, num_ctx, temperature, seed, facts="", live=None):
     """Short model calls that write the actions from the task lines alone, a few task lines at a time. None if there are no
-    task lines or no answer can be read: the actions of the long answer are then kept."""
+    task lines or no answer can be read. live shows the actions while they are written."""
     actions, seen, read = [], set(), False
     for batch in action_batches(toolbox.tasks):
         near = {n + step for n in batch for step in range(-TASK_BEFORE, TASK_AFTER + 1)}
@@ -360,8 +360,10 @@ def write_actions(toolbox, legend, num_ctx, temperature, seed, facts=""):
             previous = n
         messages = [{"role": "system", "content": ACTION_SYSTEM + legend},
                     {"role": "user", "content": "\n".join(out) + f"\n\n{facts}Customer request: list the action items."}]
+        on_text = partial(live.action_text, list(actions)) if live else None
         try:
-            found = json.loads(ask_minutes(messages, num_ctx, temperature, seed, shape=action_schema)).get("actions")
+            answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=on_text, shape=action_schema)
+            found = json.loads(answer).get("actions")
         except (ValueError, TypeError, AttributeError):
             continue
         if not isinstance(found, list):
@@ -372,6 +374,8 @@ def write_actions(toolbox, legend, num_ctx, temperature, seed, facts=""):
             if words and words not in seen:     # a model that repeats itself says each action once here
                 seen.add(words)
                 actions.append(item)
+        if live:
+            live.actions(actions)
     return actions if read else None
 
 
@@ -405,12 +409,20 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
         notes = toolbox.notes()
         facts = AGENT_FACTS.format(facts="\n".join(f"- {n}" for n in notes)) if notes else ""
         writer_started = time.monotonic()
-        # the actions first: if they can be written from the task lines, the long call does not write them again
-        if toolbox.tasks and progress:
-            progress(len(toolbox.seen), end - start, "Writing the action items")
-        actions = write_actions(toolbox, legend, num_ctx, temperature, seed, facts)
-        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
-                          live, facts, actions)
+        # the minutes first, so the live view starts at once. Actions that have task lines are written after, in their
+        # own calls, and the long call does not write them.
+        write = partial(write_part, passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx,
+                        temperature, seed, facts=facts)
+        data = write(live=live, actions=[] if toolbox.tasks else None)
+        if toolbox.tasks:
+            if progress:
+                progress(len(toolbox.seen), end - start, "Writing the action items")
+            actions = write_actions(toolbox, legend, num_ctx, temperature, seed, facts, live)
+            if actions is None:     # none could be read: ask once more for the minutes with their actions
+                actions = write(live=None)["actions"]
+            data["actions"] = actions
+            if live:
+                live.actions(actions)
         record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
         record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
         if trace is not None:

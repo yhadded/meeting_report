@@ -347,6 +347,17 @@ class Live:
         if self.sent is None or now - self.sent >= self.interval:
             self.send()
 
+    def action_text(self, before, text):
+        """An action call is writing: `before` are the actions of the earlier calls, `text` is its answer so far."""
+        found = (partial_json(text) or {}).get("actions")
+        self.done[-1]["actions"] = before + (found if isinstance(found, list) else [])
+        if self.clock() - self.sent >= self.interval:
+            self.send()
+
+    def actions(self, items):
+        self.done[-1]["actions"] = list(items)
+        self.send()
+
     def finish(self, data):
         self.done.append(data)
         self.current = None
