@@ -36,6 +36,7 @@ from meeting.text import (
     drop_unsaid_deadline,
     fix_weekday_dates,
     in_digits,
+    spoken_time,
     is_duplicate,
     stems,
 )
@@ -450,6 +451,7 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, temperat
     # no chair from the invitation: whoever opens the meeting is chairing it
     chair = frame["header"].get("chair") or cleaner.main_speaker(merged["opening"])
     frame["header"]["chair"] = chair
+    frame["header"]["time"] = frame["header"].get("time") or spoken_time([u["text"] for u in utterances])
     rows = [{"title": OPENING_TITLE, "lead": chair, "bullets": merged["opening"]}]
     rows += [{"title": t["title"], "lead": t["lead"], "bullets": t["bullets"]} for t in merged["topics"]]
     rows += [{"title": ACTIONS_TITLE, "lead": ACTIONS_LEAD if merged["actions"] else "",
