@@ -7,7 +7,7 @@ Transcript (.txt / .docx) + calendar invite (.ics, optional)
         |
    1. Prepare            program: number the lines, read the invite
         |
-   2. Start the agent    model gets meeting info and line count, no transcript
+   2. Start the agent    model gets meeting info, line count and one tool
         |
    3. Reading loop  <--  model asks read_lines, program checks and answers
         |
@@ -28,34 +28,55 @@ Transcript (.txt / .docx) + calendar invite (.ics, optional)
 
 **Department.** The choice in the sidebar sets the title of the minutes and the chair's role.
 
-## 2. Start the agent
+## 2. The agent: how the model gets the transcript
 
-`model/agent.py` sends the model:
+### Who does what
 
-- instructions: get the transcript with the tool, read all of it, never guess a line, reply `READY` when done;
+| | The model (`qwen2.5:7b`) | The program (Python) |
+|---|---|---|
+| Can see | only the text it is sent | the whole transcript |
+| Does | decides what to ask for, reads, writes the minutes | checks each request, copies the lines, sends them back |
+| Never does | open a file or run code | choose lines for the model or judge what matters |
+
+A model cannot open a file. It can only **ask**, in a fixed format, and the program answers. That request is a **tool call**, and a model that works this way, asking in a loop until it has what it needs, is the **agent**.
+
+### What the model is sent first
+
+`model/agent.py` sends:
+
+- instructions: get the transcript with your tool, read all of it, never guess what a line says, reply `READY` when done;
 - the meeting info: date, time, location, chair, attendees, apologies, speakers;
-- the number of lines. The transcript itself is **not** in the message.
+- the number of lines, for example "439 lines, numbered 1 to 439";
+- the description of its one tool, `read_lines`, from `tools/toolbox.py`.
 
-The model has one tool, defined in `tools/toolbox.py`:
+The transcript itself is **not** in this message.
 
 | Tool | Arguments | Returns |
 |---|---|---|
 | `read_lines` | `start`, `end` (line numbers) | those lines with their speakers, at most 120 per call |
 
-## 3. The reading loop
+## 3. The reading loop, step by step
+
+Example for a meeting of 439 lines:
 
 ```text
-model call  ->  asks read_lines(1, 120)
-                    |
-            program checks the request
-            (known tool? whole numbers? lines that exist?)
-                    |
-            sends back the lines, or an error the model can correct
-                    |
-model call  ->  asks the next range ...  ->  until everything is read
+Model    ->  read_lines(start=1, end=120)
+Program  ->  Lines 1 to 120:
+             L0001 [A] Good morning everyone...
+             ...
+             You have read 120 of 439 lines.
+Model    ->  read_lines(start=121, end=240)
+Program  ->  Lines 121 to 240: ...
+Model    ->  read_lines(start=241, end=360)
+Program  ->  Lines 241 to 360: ...
+Model    ->  read_lines(start=361, end=439)
+Program  ->  Lines 361 to 439: ...
+All lines read: the loop stops.
 ```
 
-The model only asks; the program runs the request. Lines already read are not sent twice. If a small model writes the call as plain text instead of a tool call, it is still understood.
+The model may also ask for several ranges in one reply.
+
+On each request the program checks: does the tool exist, are `start` and `end` whole numbers, are those lines in the meeting? If not, it sends back an error in words, and the model can ask again correctly. A request for more than 120 lines gets the first 120. Lines already read are not sent twice. If the model writes the request as plain text instead of a tool call, it is still understood.
 
 The loop ends when one of these happens:
 
@@ -64,11 +85,13 @@ The loop ends when one of these happens:
 - three replies in a row bring nothing new;
 - the maximum number of calls is reached (10, plus 2 for every 120 lines).
 
-A reply in this stage is limited to 200 tokens. If the model read nothing at all, the run stops with an error.
+A reply in this stage is limited to 200 tokens, so it stays short and fast. If the model read nothing at all, the run stops with an error.
+
+**How much the model really decides:** it chooses the ranges and when to stop. Because minutes need the whole meeting, the usual result is reading from start to end.
 
 ## 4. Writing the minutes
 
-A **new** model call (`minutes/writer.py`). It does not see the chat of the reading loop. It gets:
+A **new** model call (`minutes/writer.py`). The reading loop only collected the lines; this call does the actual work. It does not see the chat of the loop. It gets:
 
 - the writing rules (`model/prompts.py`): formal third person, past tense, one point per bullet, one topic per presenter, nothing invented;
 - who the speakers are;
