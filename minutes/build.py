@@ -3,6 +3,7 @@ import json
 import re
 import time
 from datetime import date
+from functools import partial
 
 from minutes.document import (
     ACTIONS_TITLE,
@@ -296,21 +297,27 @@ def merge_parts(parts):
     return merged
 
 
-def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, live, facts=""):
-    """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data."""
+def write_part(passage, first, last, body, number, total, legend, num_ctx, temperature, seed, live, facts="",
+               actions=None):
+    """One model call that writes the minutes from the lines in `body`. Returns what the model wrote, as data. With `actions`
+    (written before, in their own call) this call writes everything else."""
     messages = [
         {"role": "system", "content": SYSTEM + STYLE + window_note(number, total) + legend},
         {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n{facts}"
                                     "Customer request: write the minutes of this meeting."
-                                    + f"\n{STYLE_REMINDER}"},
+                                    + f"\n{STYLE_REMINDER}"
+                                    + ("" if actions is None else " The actions are already written: leave them out.")},
     ]
     if live:
         live.part(number, total)
-    answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None)
+    shape = schema if actions is None else partial(schema, actions=False)
+    answer = ask_minutes(messages, num_ctx, temperature, seed, on_text=live.text if live else None, shape=shape)
     try:
         data = parse_answer(answer)
     except (ValueError, TypeError) as exc:
         raise ValueError(f"the model's answer for lines {first}-{last} could not be read ({exc})") from exc
+    if actions is not None:
+        data["actions"] = actions
     if live:
         live.finish(data)
     return data
@@ -367,13 +374,12 @@ def read_meeting_with_tools(passage, labels, legend, info, num_ctx, temperature,
         notes = toolbox.notes()
         facts = AGENT_FACTS.format(facts="\n".join(f"- {n}" for n in notes)) if notes else ""
         writer_started = time.monotonic()
-        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
-                          live, facts)
+        # the actions first: if they can be written from the task lines, the long call does not write them again
         if toolbox.tasks and progress:
             progress(len(toolbox.seen), end - start, "Writing the action items")
         actions = write_actions(toolbox, legend, num_ctx, temperature, seed, facts)
-        if actions is not None:
-            data["actions"] = actions
+        data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, temperature, seed,
+                          live, facts, actions)
         record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
         record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
         if trace is not None:

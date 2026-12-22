@@ -7,6 +7,7 @@
 MAX_TOPICS = 18     # allow separate agenda items without forcing unrelated topics together
 MAX_BULLETS = 12    # allow detailed topics without forcing separate points together
 MAX_ACTIONS = 50
+MAX_TASK_ACTIONS = 20   # actions the action call may write: a small model that starts repeating itself stops here
 MAX_EDGE = 2        # bullets for the opening and for the closing
 
 SYSTEM = (
@@ -75,7 +76,7 @@ ACTION_SYSTEM = (
 
 
 def action_schema(plain=False):
-    return {"type": "object", "properties": {"actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain)},
+    return {"type": "object", "properties": {"actions": _list(_bullet_schema(plain, owner=True), MAX_TASK_ACTIONS, plain)},
             "required": ["actions"]}
 
 
@@ -99,18 +100,19 @@ def _list(item, cap, plain):
     return {"type": "array", "items": item} if plain else {"type": "array", "items": item, "maxItems": cap}
 
 
-def schema(plain=False):
+def schema(plain=False, actions=True):
     topic = {"type": "object", "properties": {
         "title": {"type": "string"} if plain else {"type": "string", "maxLength": 80},
         "lead": {"type": "string"},
         "bullets": _list(_bullet_schema(plain), MAX_BULLETS, plain)},
         "required": ["title", "lead", "bullets"]}
-    return {"type": "object", "properties": {
-        "opening": _list(_bullet_schema(plain), MAX_EDGE, plain),
-        "topics": _list(topic, MAX_TOPICS, plain),
-        "actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain),
-        "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)},
-        "required": ["opening", "topics", "actions", "closing"]}
+    props = {"opening": _list(_bullet_schema(plain), MAX_EDGE, plain),
+             "topics": _list(topic, MAX_TOPICS, plain),
+             "actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain),
+             "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)}
+    if not actions:     # they were written in their own call
+        del props["actions"]
+    return {"type": "object", "properties": props, "required": list(props)}
 
 # ----------------------------------------------------------------------------------------------------------------------
 # The agent: it is not given the meeting. It is told how big it is and asks for what it needs with tools.
