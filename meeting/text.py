@@ -2,7 +2,7 @@
 import re
 from datetime import date, timedelta
 
-from tools.transcript import LINE_ID, with_role
+from meeting.transcript import LINE_ID, with_role
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Word-level comparisons: whether two bullets say the same thing.

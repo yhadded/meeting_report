@@ -26,7 +26,7 @@ from model.prompts import (
     schema,
     window_note,
 )
-from tools.text import (
+from meeting.text import (
     ACTION_COMMIT,
     clean_owner,
     common_words,
@@ -36,7 +36,7 @@ from tools.text import (
     is_duplicate,
     stems,
 )
-from tools.transcript import (
+from meeting.transcript import (
     LINE_ID,
     speaker_entries,
     speaker_labels,

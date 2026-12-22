@@ -1,9 +1,9 @@
-"""Rebuilds tools/faculty.json from the People lists of the KU department pages.
+"""Rebuilds meeting/faculty.json from the People lists of the KU department pages.
 
 Run it by hand, from the repository folder, when the lists change (the app itself never goes on the web):
     pip install requests beautifulsoup4
-    python tools/scrape_faculty.py          # writes tools/faculty.json
-    python tools/scrape_faculty.py --show   # only prints what it found
+    python scripts/scrape_faculty.py          # writes meeting/faculty.json
+    python scripts/scrape_faculty.py --show   # only prints what it found
 
 On the department pages each person is a link to /college-people/<name>, and its text is the name with the title,
 then the role line. Check the result before you commit it: the pages are not always consistent (a link text that
@@ -20,7 +20,7 @@ PAGES = {
     "Computer Science": "https://www.ku.ac.ae/department/department-of-computer-science/",
     "Mathematics": "https://www.ku.ac.ae/department/department-of-mathematics/",
 }
-OUT = Path(__file__).resolve().parent / "faculty.json"
+OUT = Path(__file__).resolve().parent.parent / "meeting" / "faculty.json"
 ROLE_START = re.compile(r"\s+(?=(?:Associate Professor|Assistant Professor|Professor|Senior Lecturer|Lecturer|"
                         r"Senior Lab Engineer|Lab Engineer|Administrative Assistant|Chair|Dean|Visiting|Adjunct)\b)")
 
@@ -56,7 +56,7 @@ def main():
             print(" ", p["name"], "|", p["role"], "|", p["department"])
         return
     OUT.write_text(json.dumps({"about": "People of the College of Computing and Mathematical Sciences, made by "
-                               "tools/scrape_faculty.py.", "people": people}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+                               "scripts/scrape_faculty.py.", "people": people}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print("written", OUT)
 
 

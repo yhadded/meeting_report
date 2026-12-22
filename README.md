@@ -60,11 +60,11 @@ The **Agent activity · tool calls and evidence trail** expander below the gener
 | `model/llm.py` | The Ollama call (also streamed). |
 | `model/agent.py` | The agent: model call with tools, run the tool calls, send the results back, repeat, for one part of a meeting. |
 | `model/prompts.py` | What the model is asked: the agent's instructions, the minutes instructions and answer format. |
-| `tools/toolbox.py` | The tools the model can call: schemas, argument checks, the functions. |
-| `tools/transcript.py` | The transcript: lines, speakers, reading an uploaded `.txt` or `.docx`. |
-| `tools/people.py` | The calendar invite, who attended, and the people for the "Minutes recorded by" list. |
-| `tools/text.py` | Checks on generated text: evidence matching, duplicate bullets, decision/action cues, dates and owners. |
-| `tools/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. `tools/scrape_faculty.py` reads only the department pages and replaces this file, so check its `--show` output before using it. |
+| `tools/toolbox.py` | The model's tool (`read_lines`), its argument checks, and what the program finds after the reading. |
+| `meeting/transcript.py` | The transcript: lines, speakers, reading an uploaded `.txt` or `.docx`. |
+| `meeting/people.py` | The calendar invite, who attended, and the people for the "Minutes recorded by" list. |
+| `meeting/text.py` | Checks on generated text: evidence matching, duplicate bullets, decision/action cues, dates and owners. |
+| `meeting/faculty.json` | The people of the college (Computer Science, Computer and Information Engineering, Mathematics), from the KU faculty directory and the department pages. `scripts/scrape_faculty.py` reads only the department pages and replaces this file, so check its `--show` output before using it. |
 | `minutes/build.py` | Investigates with the agent, writes minutes from evidence, and checks the generated content. |
 | `minutes/document.py` | The minutes as a document: template, edits, live preview, Word file. |
 | `ui/dashboard.py` | The app: the sidebar steps and the page. |

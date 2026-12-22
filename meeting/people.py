@@ -3,7 +3,7 @@ import json
 import re
 
 from config import FACULTY_FILE
-from tools.transcript import speaker_entries, speaker_name
+from meeting.transcript import speaker_entries, speaker_name
 
 # ----------------------------------------------------------------------------------------------------------------------
 # The calendar invite and who attended.
@@ -153,7 +153,7 @@ def clean_rows(rows):
     return cleaned
 
 # ----------------------------------------------------------------------------------------------------------------------
-# The people the 'Minutes recorded by' list offers besides the meeting's own attendees (tools/faculty.json).
+# The people the 'Minutes recorded by' list offers besides the meeting's own attendees (meeting/faculty.json).
 # ----------------------------------------------------------------------------------------------------------------------
 
 TITLE = re.compile(r"^(?:prof|dr|mr|mrs|ms|miss)\.?\s+", re.IGNORECASE)

@@ -18,7 +18,7 @@ from pathlib import Path
 from config import MODEL, NUM_CTX
 from minutes.build import build_minutes, write_part
 from model.agent import line_budget
-from tools.transcript import (
+from meeting.transcript import (
     line_text,
     read_upload,
     speaker_entries,

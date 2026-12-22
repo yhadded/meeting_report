@@ -10,7 +10,7 @@ BASE = Path(__file__).resolve().parent
 LOGO = BASE / "data" / "minutes_logo.png"   # the college logo, in the page and in the Word file
 
 
-FACULTY_FILE = BASE / "tools" / "faculty.json"   # made by tools/scrape_faculty.py
+FACULTY_FILE = BASE / "meeting" / "faculty.json"   # made by scripts/scrape_faculty.py
 
 # The departments, labs and committees the minutes can be made for. "name" is what the list shows (keep it under about
 # 19 characters, or the sidebar cuts it off), "title" is the title of the meeting and "chair_role" is the role written next

@@ -30,7 +30,7 @@ from minutes.document import (
     sync_date,
 )
 from model.agent import describe
-from tools.people import faculty_people
+from meeting.people import faculty_people
 from ui.theme import loading, logo_uri, minutes_empty
 
 # ----------------------------------------------------------------------------------------------------------------------

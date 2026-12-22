@@ -11,8 +11,8 @@ from calendar import monthrange
 from collections.abc import Mapping
 from datetime import date, timedelta
 
-from tools.text import ACTION_COMMIT, DECISION_SIGNAL
-from tools.transcript import line_text
+from meeting.text import ACTION_COMMIT, DECISION_SIGNAL
+from meeting.transcript import line_text
 
 MAX_READ = 120    # lines one read_lines call returns
 # name -> what the model is told, and its arguments: {name: (type, what it is, required)}
