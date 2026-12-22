@@ -35,12 +35,8 @@ def passage_speakers(passage):
 def suggest_status(attendees, spoken):
     rows = []
     for person in attendees:
-        if any(same_person(person["name"], name) for name in spoken):
-            status = "present"
-        elif person["rsvp"] == "DECLINED":
-            status = "excused"
-        else:
-            status = "absent"
+        spoke = any(same_person(person["name"], name) for name in spoken)
+        status = "excused" if person["rsvp"] == "DECLINED" and not spoke else "present"
         rows.append({"name": person["name"], "status": status})
     return rows
 

@@ -24,7 +24,7 @@ Transcript (.txt / .docx) + calendar invite (.ics, optional)
 
 **Invite.** If there is one, the program takes the title, date, start and end time, location, organizer (used as chair) and invitees.
 
-**Attendance.** The app suggests a status for each invitee: **present** if the name matches a speaker, **excused** if they declined and did not speak, otherwise **absent**. Present people are listed as attendees and excused people as apologies. Without an invite, every speaker is an attendee.
+**Attendance.** The app suggests a status for each invitee: **excused** if they declined and did not speak, otherwise **present**, because someone can attend without saying anything. Present people are listed as attendees and excused people as apologies. Remove anyone who did not come on the page. Without an invite, every speaker is an attendee.
 
 **Department.** The choice in the sidebar sets the title of the minutes and the chair's role.
 
