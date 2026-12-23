@@ -95,6 +95,10 @@ If the transcript only says `Speaker A`, `Speaker B`, ..., a separate model call
 
 ## 4. Writing the minutes
 
+**In blocks.** The writer gets the lines about 120 at a time (a last block under 40 lines is joined to the one before), so it has less to condense in one go. Only the first block can write the opening and only the last the closing. Each block is told the topic titles already written; topics with the same title are merged and identical bullets are removed. A meeting of 439 lines takes 4 writing calls. Similar tasks written by two blocks can both remain, so check the actions.
+
+**Time.** A clock runs while the minutes are generated, and each finished step is listed with its time. Afterwards the total and the list stay under the minutes.
+
 A **new** model call (`minutes/writer.py`). The reading loop only collected the lines; this call does the actual work. It does not see the chat of the loop. It gets:
 
 - the writing rules (`model/prompts.py`): formal third person, past tense, one point per bullet, one topic per presenter, nothing invented;
@@ -138,7 +142,7 @@ Nothing is saved on disk: after a page refresh, upload the transcript again.
 
 ## Long meetings
 
-Up to about 800 lines, the meeting is handled in one piece. A longer one is cut into parts of 120 lines that overlap by 10. Steps 2 to 4 run once for each part, and the results are put one after another: the opening from the first part and the closing from the last. The same topic or action can appear twice.
+Up to about 800 lines, the agent reads the meeting in one go. A longer one is read in parts of 120 lines that overlap by 10, with step 2, step 3 and the naming call run for each part. The writing is done in blocks over all the lines read, as above.
 
 ## What is not checked
 

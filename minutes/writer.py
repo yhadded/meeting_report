@@ -9,13 +9,13 @@ SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)
 
 
 
-def ask_minutes(messages, num_ctx, on_text=None):
+def ask_minutes(messages, num_ctx, on_text=None, number=1, total=1):
     try:
-        return ask_model(messages, num_ctx, schema=schema(), on_text=on_text)
+        return ask_model(messages, num_ctx, schema=schema(number=number, total=total), on_text=on_text)
     except Exception as exc:
         if not SCHEMA_ERROR.search(str(exc)):
             raise
-        return ask_model(messages, num_ctx, schema=schema(plain=True), on_text=on_text)
+        return ask_model(messages, num_ctx, schema=schema(True, number, total), on_text=on_text)
 
 
 def parse_answer(answer):
@@ -27,16 +27,16 @@ def parse_answer(answer):
 
 
 
-def write_part(passage, first, last, body, number, total, legend, num_ctx, live):
+def write_part(passage, first, last, body, number, total, legend, num_ctx, live, titles=()):
     messages = [
-        {"role": "system", "content": SYSTEM + STYLE + window_note(number, total) + legend},
+        {"role": "system", "content": SYSTEM + STYLE + window_note(number, total, titles) + legend},
         {"role": "user", "content": f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n"
                                     "Customer request: write the minutes of this meeting."
                                     + f"\n{STYLE_REMINDER}"},
     ]
     if live:
         live.part(number, total)
-    answer = ask_minutes(messages, num_ctx, on_text=live.text if live else None)
+    answer = ask_minutes(messages, num_ctx, live.text if live else None, number, total)
     try:
         data = parse_answer(answer)
     except (ValueError, TypeError) as exc:

@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 
 from model.agent import describe
 
@@ -8,6 +9,38 @@ from model.agent import describe
 def spent(seconds, tokens, text):
     parts = ([f"{round(seconds)} s"] if seconds is not None else []) + ([f"{tokens} tokens written"] if tokens else [])
     return text.format(", ".join(parts)) if parts else ""
+
+
+
+def duration(seconds):
+    minutes, rest = divmod(round(seconds), 60)
+    return f"{minutes} min {rest:02d} s" if minutes else f"{rest} s"
+
+
+
+def timing_lines(timings):
+    return "\n".join(f"{duration(t['seconds']):>10}  {t['step']}" for t in timings)
+
+
+
+def time_spent(result):
+    trace = result.get("trace") or {}
+    if trace.get("total_seconds") is None:
+        return
+    with st.expander(f"Generated in {duration(trace['total_seconds'])} · time per step"):
+        st.code(timing_lines(trace.get("timings") or []), language=None)
+
+
+
+def elapsed_clock():
+    page = ("<div id='t' style='font:600 15px sans-serif;color:#475569'>Time elapsed: 0:00</div>"
+            "<script>const s=Date.now();setInterval(()=>{const n=Math.floor((Date.now()-s)/1000);"
+            "document.getElementById('t').textContent='Time elapsed: '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},500)"
+            "</script>")
+    if hasattr(st, "iframe"):
+        st.iframe(page, height=32)
+    else:
+        components.html(page, height=32)
 
 
 

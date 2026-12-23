@@ -50,6 +50,17 @@ def whole_number(value, arg):
 
 
 
+def evidence_text(utterances, numbers, labels=None):
+    out, previous = [], None
+    for n in sorted(numbers):
+        if previous is not None and n != previous + 1:
+            out.append("...")
+        out.append(line_text(utterances[n - 1], labels))
+        previous = n
+    return "\n".join(out)
+
+
+
 class Toolbox:
 
     def __init__(self, utterances, first, last, labels=None, info=None, budget=10**9):
@@ -125,13 +136,7 @@ class Toolbox:
         return None
 
     def evidence(self):
-        out, previous = [], None
-        for n in sorted(self.seen):
-            if previous is not None and n != previous + 1:
-                out.append("...")
-            out.append(line_text(self.utterances[n - 1], self.labels))
-            previous = n
-        return "\n".join(out)
+        return evidence_text(self.utterances, self.seen, self.labels)
 
     def give(self, numbers):
         fresh = [n for n in numbers if n not in self.seen][:self.room()]

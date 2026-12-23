@@ -59,11 +59,15 @@ STYLE_REMINDER = ("Reminder: past tense for every bullet except the actions, dat
                   "only what the lines show.")
 
 
-def window_note(number, total):
+def window_note(number, total, titles=()):
     if total <= 1:
         return ""
-    return (f" These lines are part {number} of {total} of the meeting. Write opening only if they include the start "
-            f"of the meeting and closing only if they include its end.")
+    note = (f" These lines are part {number} of {total} of the meeting. Write only what these lines show, with every "
+            f"point, figure and task in them.")
+    if titles:
+        note += (f" Topics already written from earlier lines: {'; '.join(titles)}. If these lines continue one of them, "
+                 f"use exactly the same title and add only the new points.")
+    return note
 
 
 def _bullet_schema(plain, owner=False):
@@ -79,7 +83,7 @@ def _list(item, cap, plain):
     return {"type": "array", "items": item} if plain else {"type": "array", "items": item, "maxItems": cap}
 
 
-def schema(plain=False):
+def schema(plain=False, number=1, total=1):
     topic = {"type": "object", "properties": {
         "title": {"type": "string"} if plain else {"type": "string", "maxLength": 80},
         "lead": {"type": "string"},
@@ -92,6 +96,10 @@ def schema(plain=False):
              "topics": _list(topic, MAX_TOPICS, plain),
              "actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain),
              "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)}
+    if number > 1:
+        del props["opening"]
+    if number < total:
+        del props["closing"]
     return {"type": "object", "properties": props, "required": list(props)}
 
 

@@ -7,7 +7,7 @@ from meeting.dates import parse_day
 from minutes.build import build_minutes, count_parts
 from minutes.editing import edited_minutes
 from minutes.word import minutes_docx_bytes
-from ui.activity import agent_steps
+from ui.activity import agent_steps, elapsed_clock, time_spent, timing_lines
 from ui.editor import current_state, DOCX_TYPE, download_button, editable_minutes, file_builder, Gate, GATE_KEY
 from ui.preview import live_html, page_style
 from ui.theme import loading, minutes_empty
@@ -37,7 +37,7 @@ def minutes_note(transcript, num_ctx):
 
 
 def generate_minutes(choices):
-    style, note, bar, picture = st.empty(), st.empty(), st.empty(), st.empty()
+    style, note, bar, clock, log, picture = (st.empty() for _ in range(6))
     style.markdown(page_style(), unsafe_allow_html=True)
     note.markdown(loading("Starting the minutes workflow. The agent may investigate the transcript before writing."), unsafe_allow_html=True)
 
@@ -48,17 +48,27 @@ def generate_minutes(choices):
     def on_live(preview):
         picture.markdown(live_html(preview), unsafe_allow_html=True)
 
+    timings = []
+
+    def on_timed(entry):
+        timings.append(entry)
+        log.code(timing_lines(timings), language=None)
+
+    with clock:
+        elapsed_clock()
     fields = choices["minutes"]
     try:
         result = build_minutes(
             choices["transcript"], fields=fields, attendance=choices["attendance"], num_ctx=choices["num_ctx"],
-            progress=on_progress, live=on_live)
+            progress=on_progress, live=on_live, timed=on_timed)
         st.session_state["minutes_result"] = {"result": result, "run": time.time_ns(), "passage": choices["transcript"]["passage_id"]}
     except Exception as exc:
         st.session_state["minutes_result"] = {"error": f"{type(exc).__name__}: {exc}"}
     style.empty()
     note.empty()
     bar.empty()
+    clock.empty()
+    log.empty()
     picture.empty()
 
 
@@ -80,4 +90,5 @@ def show_minutes(res):
     with st.container(key="mn_download"):
         download_button("Download Word", file_builder(minutes, state, gate), lambda: minutes_docx_bytes(edited),
                         f"{stem}.docx", DOCX_TYPE, icon=":material/download:")
+    time_spent(res["result"])
     agent_steps(res["result"])

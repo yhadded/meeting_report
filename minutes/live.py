@@ -78,14 +78,23 @@ def _once(bullets):
 def live_rows(parts, total=1):
     parts = [p if isinstance(p, dict) else {} for p in parts] or [{}]
     rows = [{"title": OPENING_TITLE, "lead": "", "bullets": _bullets(parts[0].get("opening"))}]
+    named = {}
     for part in parts:
         topics = part.get("topics")
         for topic in topics if isinstance(topics, list) else []:
             if not isinstance(topic, dict):
                 continue
             title, bullets = clean_text(topic.get("title")), _bullets(topic.get("bullets"))
-            if title or bullets:
-                rows.append({"title": title or "…", "lead": clean_text(topic.get("lead")), "bullets": bullets})
+            if not (title or bullets):
+                continue
+            row, lead = named.get(title.casefold()), clean_text(topic.get("lead"))
+            if row:
+                row["bullets"] += bullets
+                row["lead"] = row["lead"] or lead
+                continue
+            rows.append({"title": title or "…", "lead": lead, "bullets": bullets})
+            if title:
+                named[title.casefold()] = rows[-1]
     rows.append({"title": ACTIONS_TITLE, "lead": "", "bullets": [b for part in parts for b in _bullets(part.get("actions"))]})
     rows.append({"title": CLOSING_TITLE, "lead": "",
                  "bullets": _bullets(parts[-1].get("closing")) if len(parts) >= total else []})
