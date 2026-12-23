@@ -75,7 +75,7 @@ def _once(bullets):
 
 
 
-def live_rows(parts, total=1):
+def live_rows(parts):
     parts = [p if isinstance(p, dict) else {} for p in parts] or [{}]
     rows = [{"title": OPENING_TITLE, "lead": "", "bullets": _bullets(parts[0].get("opening"))}]
     named = {}
@@ -96,8 +96,8 @@ def live_rows(parts, total=1):
             if title:
                 named[title.casefold()] = rows[-1]
     rows.append({"title": ACTIONS_TITLE, "lead": "", "bullets": [b for part in parts for b in _bullets(part.get("actions"))]})
-    rows.append({"title": CLOSING_TITLE, "lead": "",
-                 "bullets": _bullets(parts[-1].get("closing")) if len(parts) >= total else []})
+    closing = next((part["closing"] for part in reversed(parts) if part.get("closing")), [])
+    rows.append({"title": CLOSING_TITLE, "lead": "", "bullets": _bullets(closing)})
     for row in rows:
         row["bullets"] = _once(row["bullets"])
     return rows
@@ -130,6 +130,6 @@ class Live:
         if self.current is not None:
             parts.append(partial_json(self.current) or {})
         self.sent = self.clock()
-        self.callback(dict(self.frame, rows=live_rows(parts, self.total)))
+        self.callback(dict(self.frame, rows=live_rows(parts)))
 
 LIVE_INTERVAL = 0.25

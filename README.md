@@ -91,11 +91,15 @@ A reply in this stage is limited to 200 tokens, so it stays short and fast. If t
 
 ## Who is speaking (model)
 
-If the transcript only says `Speaker A`, `Speaker B`, ..., a separate model call comes after the reading loop. The model gets the lines it read, the invitees and the chair, and works out each name from what is said: people introducing themselves, being called by name, being thanked, or accepting a task. It gives its clue before each name. With an invite it can only answer with an invited person or `unknown`; without one, the name must be said in the meeting. A name given to two speakers is dropped. The names then go into the lines the writer reads. A speaker the model cannot place keeps the letter.
+If the transcript only says `Speaker A`, `Speaker B`, ..., a separate model call comes after the reading loop. The model gets the lines it read, the invitees and the chair, and works out each name from what is said: people introducing themselves, being called by name, being thanked, or accepting a task. It gives its clue before each name. With an invite it can only answer with an invited person or `unknown`; without one, the name must be said in the meeting. A name given to two speakers is dropped, and so is a name the speaker says about somebody else (introducing oneself does not count). The names then go into the lines the writer reads. A speaker the model cannot place keeps the letter.
 
 ## 4. Writing the minutes
 
-**In blocks.** The writer gets the lines about 120 at a time (a last block under 40 lines is joined to the one before), so it has less to condense in one go. Only the first block can write the opening and only the last the closing. Each block is told the topic titles already written; topics with the same title are merged and identical bullets are removed. A meeting of 439 lines takes 4 writing calls. Similar tasks written by two blocks can both remain, so check the actions.
+**Discussion in blocks.** The writer gets the lines about 120 at a time (a last block under 40 lines is joined to the one before), so it has less to condense in one go. These calls write only the opening, the topics and the closing: the first block alone can write the opening and the last alone the closing. Each block is told the topic titles and points already written and not to repeat them. Topics with the same title are merged and identical bullets are removed.
+
+**Actions in their own call.** After the blocks, one more call reads all the lines together and writes only the action items. A very long meeting is split for this call too.
+
+A meeting of 439 lines takes 4 discussion calls and 1 actions call. Reworded repeats can still happen.
 
 **Time.** A clock runs while the minutes are generated, and each finished step is listed with its time. Afterwards the total and the list stay under the minutes.
 
@@ -142,7 +146,7 @@ Nothing is saved on disk: after a page refresh, upload the transcript again.
 
 ## Long meetings
 
-Up to about 800 lines, the agent reads the meeting in one go. A longer one is read in parts of 120 lines that overlap by 10, with step 2, step 3 and the naming call run for each part. The writing is done in blocks over all the lines read, as above.
+Up to about 800 lines, the agent reads the meeting in one go. A longer one is read in parts of 120 lines that overlap by 10, with step 2, step 3 and the naming call run for each part. The writing is done as above, over all the lines read.
 
 ## What is not checked
 

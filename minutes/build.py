@@ -5,7 +5,7 @@ from meeting.dates import spoken_time
 from meeting.transcript import LINE_ID, speaker_entries, speaker_labels, speaker_legend, speaker_name
 from minutes.live import Live, live_rows, LIVE_INTERVAL
 from minutes.template import ACTIONS_LEAD, blank_header, clean_text, NO_ACTIONS, NO_OPENING
-from minutes.writer import write_part
+from minutes.writer import write_actions, write_part
 from meeting.people import same_person
 from model.agent import investigate, line_budget
 from model.speakers import find_names, unnamed_letters, UNNAMED
@@ -104,22 +104,37 @@ def write_blocks(passage, seen, speakers, num_ctx, progress, live, trace, timed)
     blocks = [block for block in blocks if block]
     labels = speaker_labels(speakers)
     legend = speaker_legend(speakers, labels)
-    parts, titles = [], []
-    for number, block in enumerate(blocks, 1):
-        of_block = "" if len(blocks) == 1 else f", block {number} of {len(blocks)}"
-        step = f"Writing the minutes{of_block} (lines {block[0]}-{block[-1]})"
+    chunks = [sorted(n for n in seen if start < n <= end)
+              for start, end in window_ranges(len(utterances), line_budget(num_ctx), 0, BLOCK_FOLD)]
+    chunks = [chunk for chunk in chunks if chunk]
+    total = len(blocks) + len(chunks)
+    parts, titles, points = [], [], []
+
+    def write(step, block, ask):
         if progress:
-            progress(number - 1, len(blocks), step)
+            progress(len(parts), total, step)
         started = time.monotonic()
         first, last = utterances[block[0] - 1]["line_id"], utterances[block[-1] - 1]["line_id"]
-        data = write_part(passage, first, last, evidence_text(utterances, block, labels), number, len(blocks), legend,
-                          num_ctx, live, list(titles))
-        lap(trace, timed, step, started)
+        data = ask(first, last, evidence_text(utterances, block, labels))
+        lap(trace, timed, f"{step} (lines {block[0]}-{block[-1]})", started)
+        parts.append(data)
+        return data
+
+    for number, block in enumerate(blocks, 1):
+        of_block = "" if len(blocks) == 1 else f", block {number} of {len(blocks)}"
+        data = write(f"Writing the discussion{of_block}", block, lambda first, last, body: write_part(
+            passage, first, last, body, number, len(blocks), legend, num_ctx, live, list(titles), list(points)))
         for topic in data.get("topics") or []:
-            title = clean_text(topic.get("title")) if isinstance(topic, dict) else ""
+            if not isinstance(topic, dict):
+                continue
+            title = clean_text(topic.get("title"))
             if title and title not in titles:
                 titles.append(title)
-        parts.append(data)
+            points += [clean_text(b.get("text")) for b in topic.get("bullets") or [] if isinstance(b, dict)]
+    for number, chunk in enumerate(chunks, 1):
+        of_chunk = "" if len(chunks) == 1 else f", part {number} of {len(chunks)}"
+        write(f"Writing the actions{of_chunk}", chunk, lambda first, last, body: write_actions(
+            passage, first, last, body, legend, num_ctx, live, len(blocks) + number, total))
     return parts
 
 
@@ -189,7 +204,7 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress
     view = Live(live, frame, LIVE_INTERVAL) if live else None
     trace = {"method": "agent", "parts": [], "timings": []}
     parts = read_meeting_with_tools(passage, speakers, frame, attendance, num_ctx, progress, view, trace, timed)
-    opening, *rows, actions, closing = with_names(live_rows(parts, len(parts)), speakers)
+    opening, *rows, actions, closing = with_names(live_rows(parts), speakers)
     chair = frame["header"].get("chair") or opening_speaker(parts[0]["opening"], speakers, utterances)
     frame["header"]["chair"] = chair
     frame["header"]["time"] = frame["header"].get("time") or spoken_time([u["text"] for u in utterances])

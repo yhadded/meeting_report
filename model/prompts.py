@@ -14,23 +14,10 @@ SYSTEM = (
     "row called 'Presentations' or a similar umbrella heading. "
     "Also give separate rows to distinct discussion topics even when they concern the same product. Within each topic, use one bullet for each distinct substantive point, in the order discussed. Preserve separate figures, findings, requirements, concerns, suggestions, alternatives and outcomes rather than combining them into a vague summary. Use several bullets when the discussion supports them, but never split one point merely to increase the bullet count. "
     f"Use specific titles of 2 to 7 words, not generic headings. Give each topic 1 to {MAX_BULLETS} substantive bullets; "
-    f"at most {MAX_TOPICS} topics. actions: what a speaker "
-    "takes on or is given to do after the meeting. Before writing, go through the lines yourself from the first to the last and find every task and every decision; nobody has marked them for you. Extract every distinct task, including tasks assigned to a named person, "
-    "the whole group, or a subset of attendees. Include explicit commitments, direct requests, collective "
-    "instructions, role-based assignments, and agreed or planned tasks. Treat each distinct deliverable as a separate action, even when one speaker "
-    "lists several tasks in one sentence or the tasks are spread across different topics. Capture both the coordinator's "
-    "shared upload and each participant's own upload when both are requested. Include follow-up work such as summaries, "
-    "questionnaires, monitoring, research and preparation only when the transcript assigns or requests it. Do not omit "
-    "a task just because its owner or deadline is missing; use owner 'not stated' when necessary. Do not turn general "
-    "suggestions into actions unless someone was asked or agreed to do them. Start each action with the responsible person "
-    "or group when known, followed by 'to' and the task. Keep role labels when no person is named. "
-    "Write one action for each thing somebody has to do after the meeting; when one sentence gives different people or "
-    "groups different tasks, write one for each. Give a deadline only if one was said. How the present meeting is run, "
-    "what somebody is about to present or talk about now, and things already done are not actions. "
-    "A speaker letter is not a job role: when the lines give a task to a role or a group, write that role or group as the "
-    "owner and do not guess which speaker holds it. Never make a topic for the action items, the opening or the closing: "
-    "they have their own fields. Write numbers, ages, prices and percentages in digits. "
-    "An empty list if there are none. closing: "
+    f"at most {MAX_TOPICS} topics. "
+    "Never make a topic for tasks, action items, follow-up, the opening or the closing: tasks are written "
+    "separately, and the opening and closing have their own fields. Write numbers, ages, prices and percentages in digits. "
+    "closing: "
     "how the meeting ended (thanks, next meeting, adjourned), at most 2 bullets, an empty list if the lines show "
     "nothing of it. "
     "Write in the style of official department minutes: formal, neutral, third person. One point per bullet, usually one "
@@ -50,23 +37,41 @@ SYSTEM = (
     "lead: for each topic, the speaker who introduced or presented it, written as the name that starts their lines. "
     "Leave it empty when nobody led the topic or you cannot tell. "
     "line_ids: for each bullet the IDs of 1 to 4 lines it comes from. "
+    "Write 'agreed' or 'decided' only when the lines show the group agreeing; otherwise write that it was suggested "
+    "or discussed. State each point once: never repeat or reword a point you have already written. "
     "Never invent names, numbers, dates or decisions. Write only what the lines show."
 )
+
+ACTIONS_SYSTEM = (
+    "You are Meeting Notes Helper. You write the action items of a meeting, as a careful minute-taker would. You get "
+    "the whole meeting; each line starts with its ID and the speaker. An action is something a person or group is asked, "
+    "told or agrees to do after the meeting. Go through every line from the first to the last, and check the closing "
+    "part especially, where tasks are usually handed out. Write every such task, including those for everyone and those "
+    "given to a role or a group. When one sentence gives several tasks, or different people different tasks, write one "
+    "action for each. These are not actions: ideas, wishes and suggestions about the subject that nobody was asked to "
+    "carry out; what somebody presents or explains during the meeting; things already done; the timetable of the day, "
+    "such as breaks or working time. Start each action with who is responsible, followed by 'to' and the task. Give a "
+    "deadline only if one was said. A speaker letter is not a job role. Write each action once. Never invent a task, "
+    "an owner or a date. An empty list if nobody was given anything to do. line_ids: the IDs of the lines where the "
+    "task is said."
+)
 STYLE = (" Write the bullets of the opening, the topics and the closing in the past tense, also for deadlines and plans. "
-         "Something scheduled for later may say 'will'. Write a date as the day number and then the month name, without ordinal endings. Actions keep the form: who, "
-         "'to', the task.")
-STYLE_REMINDER = ("Reminder: past tense for every bullet except the actions, dates with the day number before the month, and "
+         "Something scheduled for later may say 'will'. Write a date as the day number and then the month name, without ordinal endings.")
+STYLE_REMINDER = ("Reminder: past tense for every bullet, dates with the day number before the month, each point once, and "
                   "only what the lines show.")
 
 
-def window_note(number, total, titles=()):
+def window_note(number, total, titles=(), points=()):
     if total <= 1:
         return ""
     note = (f" These lines are part {number} of {total} of the meeting. Write only what these lines show, with every "
-            f"point, figure and task in them.")
+            f"point and figure in them.")
     if titles:
         note += (f" Topics already written from earlier lines: {'; '.join(titles)}. If these lines continue one of them, "
                  f"use exactly the same title and add only the new points.")
+    if points:
+        note += (" Points already written from earlier lines, which you must not write or reword again: "
+                 + " | ".join(points))
     return note
 
 
@@ -83,6 +88,11 @@ def _list(item, cap, plain):
     return {"type": "array", "items": item} if plain else {"type": "array", "items": item, "maxItems": cap}
 
 
+def actions_schema(plain=False):
+    return {"type": "object", "properties": {"actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain)},
+            "required": ["actions"]}
+
+
 def schema(plain=False, number=1, total=1):
     topic = {"type": "object", "properties": {
         "title": {"type": "string"} if plain else {"type": "string", "maxLength": 80},
@@ -94,7 +104,6 @@ def schema(plain=False, number=1, total=1):
         opening["minItems"] = 1
     props = {"opening": opening,
              "topics": _list(topic, MAX_TOPICS, plain),
-             "actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain),
              "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)}
     if number > 1:
         del props["opening"]
