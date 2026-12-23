@@ -6,7 +6,9 @@ from meeting.transcript import LINE_ID, speaker_entries, speaker_labels, speaker
 from minutes.live import Live, live_rows, LIVE_INTERVAL
 from minutes.template import ACTIONS_LEAD, blank_header, clean_text, NO_ACTIONS, NO_OPENING
 from minutes.writer import write_part
+from meeting.people import same_person
 from model.agent import investigate, line_budget
+from model.speakers import find_names, UNNAMED
 
 
 WINDOW_LINES = 60
@@ -48,24 +50,39 @@ def count_parts(n_lines, num_ctx):
 
 
 
-def read_meeting_with_tools(passage, labels, legend, info, num_ctx, progress=None, live=None,
+def read_meeting_with_tools(passage, speakers, frame, attendance, num_ctx, progress=None, live=None,
                             trace=None):
     utterances = passage["utterances"]
     ranges = part_ranges(len(utterances), num_ctx)
     parts = []
+    invitees = [row["name"] for row in (attendance or {}).get("rows") or []]
     for number, (start, end) in enumerate(ranges, 1):
+        labels = speaker_labels(speakers)
+        legend = speaker_legend(speakers, labels)
+        info = meeting_info(frame, speakers, utterances)
         toolbox, run, record = investigate(passage, start, end, number, len(ranges), labels, legend, info, num_ctx,
                                            progress)
         if not toolbox.seen:
             raise ValueError("The agent did not read any transcript lines. Check that the model supports tool calling in your Ollama version, then try again.")
         first, last = utterances[start]["line_id"], utterances[end - 1]["line_id"]
         if progress:
+            progress(len(toolbox.seen), end - start, "Working out who is speaking")
+        names_started = time.monotonic()
+        found = find_names(passage, speakers, utterances[start:end], toolbox.evidence(), info, invitees, num_ctx)
+        record["names"] = {f"Speaker {x}": name for x, name in found.items()}
+        record["names_seconds"] = round(time.monotonic() - names_started, 1)
+        if found:
+            speakers.update(found)
+            toolbox.labels = speaker_labels(speakers)
+            legend = speaker_legend(speakers, toolbox.labels)
+            frame["attendees"], frame["apologies"] = people(attendance, speakers, utterances)
+        if progress:
             progress(len(toolbox.seen), end - start, "Writing the minutes" if len(ranges) == 1 else
                      f"Writing part {number} of {len(ranges)}")
         writer_started = time.monotonic()
         data = write_part(passage, first, last, toolbox.evidence(), number, len(ranges), legend, num_ctx, live)
         record["writer_seconds"] = round(time.monotonic() - writer_started, 1)
-        record["total_seconds"] = round(record["seconds"] + record["writer_seconds"], 1)
+        record["total_seconds"] = round(record["seconds"] + record["names_seconds"] + record["writer_seconds"], 1)
         if trace is not None:
             trace["parts"].append(record)
         parts.append(data)
@@ -80,9 +97,13 @@ def speaking(speakers, utterances):
 def people(attendance, speakers, utterances):
     if attendance and attendance.get("rows"):
         names = {"present": [], "excused": []}
+        spoke = speaking(speakers, utterances)
         for row in attendance["rows"]:
-            if row.get("status") in names:
-                names[row["status"]].append(row["name"])
+            status = row.get("status")
+            if status == "excused" and any(same_person(row["name"], name) for name in spoke):
+                status = "present"
+            if status in names:
+                names[status].append(row["name"])
         return names["present"], names["excused"]
     return speaking(speakers, utterances), []
 
@@ -118,19 +139,22 @@ def meeting_info(frame, speakers, utterances):
 
 
 
+def with_names(rows, speakers):
+    def named(text):
+        return UNNAMED.sub(lambda m: speaker_name(speakers.get(m.group(1), m.group(0))), text)
+    return [dict(row, lead=named(row["lead"]), bullets=[named(b) for b in row["bullets"]]) for row in rows]
+
+
 def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress=None, live=None):
     fields = fields or {}
     utterances = passage["utterances"]
     speakers = speaker_entries(passage)
-    labels = speaker_labels(speakers) if speakers else {}
-    legend = speaker_legend(speakers, labels)
     frame = minutes_frame(fields, attendance, speakers, utterances)
 
     view = Live(live, frame, LIVE_INTERVAL) if live else None
     trace = {"method": "agent", "parts": []}
-    parts = read_meeting_with_tools(passage, labels, legend, meeting_info(frame, speakers, utterances), num_ctx,
-                                    progress, view, trace)
-    opening, *rows, actions, closing = live_rows(parts, len(parts))
+    parts = read_meeting_with_tools(passage, speakers, frame, attendance, num_ctx, progress, view, trace)
+    opening, *rows, actions, closing = with_names(live_rows(parts, len(parts)), speakers)
     chair = frame["header"].get("chair") or opening_speaker(parts[0]["opening"], speakers, utterances)
     frame["header"]["chair"] = chair
     frame["header"]["time"] = frame["header"].get("time") or spoken_time([u["text"] for u in utterances])

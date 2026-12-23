@@ -22,8 +22,6 @@ Transcript (.txt / .docx) + calendar invite (.ics, optional)
 
 **Transcript.** One line per turn, either `Rose: Let's start.` or `L0001 [A 49.7-54.0] Let's start.` A line without a speaker is joined to the one before it. In a Word file, tables are read too. At least 3 turns and at most 26 speakers. Every turn gets a number (`L0001`, `L0002`, ...) and a speaker letter.
 
-**Speaker names.** If the transcript only says `Speaker A`, `Speaker B`, ..., the sidebar asks who each one is, showing something that speaker said. Choose from the invitees (the faculty list without an invite) or type a name. The names are applied before the model reads anything; a speaker left empty keeps the letter.
-
 **Invite.** If there is one, the program takes the title, date, start and end time, location, organizer (used as chair) and invitees.
 
 **Attendance.** The app suggests a status for each invitee: **excused** if they declined and did not speak, otherwise **present**, because someone can attend without saying anything. Present people are listed as attendees and excused people as apologies. Remove anyone who did not come on the page. Without an invite, every speaker is an attendee.
@@ -90,6 +88,10 @@ The loop ends when one of these happens:
 A reply in this stage is limited to 200 tokens, so it stays short and fast. If the model read nothing at all, the run stops with an error.
 
 **How much the model really decides:** it chooses the ranges and when to stop. Because minutes need the whole meeting, the usual result is reading from start to end.
+
+## Who is speaking (model)
+
+If the transcript only says `Speaker A`, `Speaker B`, ..., a separate model call comes after the reading loop. The model gets the lines it read, the invitees and the chair, and works out each name from what is said: people introducing themselves, being called by name, being thanked, or accepting a task. It gives its clue before each name. With an invite it can only answer with an invited person or `unknown`; without one, the name must be said in the meeting. A name given to two speakers is dropped. The names then go into the lines the writer reads. A speaker the model cannot place keeps the letter.
 
 ## 4. Writing the minutes
 

@@ -1,18 +1,15 @@
-import re
-
 import streamlit as st
 
 from config import NUM_CTX, UNITS
 from minutes.template import OTHER, unit_fields
 from meeting.invite import parse_ics
-from meeting.people import clean_rows, faculty_people, passage_speakers, suggest_status
+from meeting.people import clean_rows, passage_speakers, suggest_status
 from meeting.transcript import decode, read_upload
 from ui.editor import Gate, GATE_KEY
 from ui.minutes_page import FILL_BUTTON, generate_minutes, minutes_header, minutes_note, show_minutes
 from ui.theme import APP_NAME, apply_theme, sidebar_title, status, step, topbar
 
 MINUTES_DEFAULTS = {"num_ctx": NUM_CTX}
-UNNAMED = re.compile(r"Speaker [A-Z]")
 
 
 def dashboard():
@@ -71,29 +68,6 @@ def calendar_upload():
     return calendar
 
 
-def sample_line(transcript, letter):
-    said = [u["text"] for u in transcript["utterances"] if u["speaker"] == letter]
-    text = next((t for t in said if len(t.split()) >= 6), said[0] if said else "")
-    return text if len(text) <= 90 else text[:90].rstrip() + "..."
-
-
-def name_speakers(transcript, calendar):
-    if transcript is None:
-        return None
-    unnamed = [letter for letter, name in transcript["speakers"].items() if UNNAMED.fullmatch(name)]
-    if not unnamed:
-        return transcript
-    known = [p["name"] for p in (calendar["attendees"] if calendar else faculty_people())]
-    names = dict(transcript["speakers"])
-    st.markdown("**Who is speaking?**")
-    for letter in unnamed:
-        chosen = st.selectbox(names[letter], known, index=None, placeholder="Choose or type a name",
-                              accept_new_options=True, key=f"who_{transcript['passage_id']}_{letter}")
-        st.caption(f"\u201c{sample_line(transcript, letter)}\u201d")
-        names[letter] = (chosen or "").strip() or names[letter]
-    return dict(transcript, speakers=names)
-
-
 def attendance_rows(calendar, transcript):
     if calendar is None or transcript is None:
         return None
@@ -120,7 +94,6 @@ def sidebar():
             step("Upload files")
             transcript = transcript_upload()
             calendar = calendar_upload()
-            transcript = name_speakers(transcript, calendar)
         with st.container(key="mn_step2"):
             step("Minutes details")
             attendance = attendance_rows(calendar, transcript)

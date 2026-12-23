@@ -27,6 +27,8 @@ def agent_steps(result):
             out.append(f"  {i:>2}. {call}  ->  {step['summary']}{mark}{text}{spent(step.get('seconds'), step.get('tokens'), '  [model: {}]')}")
             if step.get("text"):
                 out.append(f"        the reply also held: {step['text']!r}")
+        if part.get("names"):
+            out.append("  Speakers named: " + "; ".join(f"{k} = {v}" for k, v in part["names"].items()))
         out.append("")
     with st.expander("Agent activity · tool calls and evidence trail"):
         st.caption("This is the investigation stage: see which transcript lines the agent read. The minutes are written after this stage.")
