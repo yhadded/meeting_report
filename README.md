@@ -22,6 +22,8 @@ Transcript (.txt / .docx) + calendar invite (.ics, optional)
 
 **Transcript.** One line per turn, either `Rose: Let's start.` or `L0001 [A 49.7-54.0] Let's start.` A line without a speaker is joined to the one before it. In a Word file, tables are read too. At least 3 turns and at most 26 speakers. Every turn gets a number (`L0001`, `L0002`, ...) and a speaker letter.
 
+**Speaker names.** If the transcript only says `Speaker A`, `Speaker B`, ..., the sidebar asks who each one is, showing something that speaker said. Choose from the invitees (the faculty list without an invite) or type a name. The names are applied before the model reads anything; a speaker left empty keeps the letter.
+
 **Invite.** If there is one, the program takes the title, date, start and end time, location, organizer (used as chair) and invitees.
 
 **Attendance.** The app suggests a status for each invitee: **excused** if they declined and did not speak, otherwise **present**, because someone can attend without saying anything. Present people are listed as attendees and excused people as apologies. Remove anyone who did not come on the page. Without an invite, every speaker is an attendee.
