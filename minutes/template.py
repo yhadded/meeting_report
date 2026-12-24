@@ -1,7 +1,7 @@
 import re
 
 from config import UNITS
-from meeting.dates import long_date, read_day, year_of
+from meeting.dates import parse_day, year_of
 
 
 TITLE = "Meeting"
@@ -83,9 +83,7 @@ def bullets_from_text(text):
 
 def new_state(minutes, stamp, ident=0, epoch=0):
     header = minutes["header"]
-    state_header = {key: header.get(key) or "" for key in HEADER_TEXT}
-    state_header["date_iso"] = header.get("date_iso") or ""
-    state_header["date_text"] = long_date(state_header["date_iso"])
+    state_header = {key: header.get(key) or "" for key in (*HEADER_TEXT, "date_iso")}
     rows = [{"uid": i, "title": row.get("title") or "", "lead": row.get("lead") or "",
              "text": bullets_to_text(row.get("bullets"))} for i, row in enumerate(minutes.get("rows") or [], 1)]
     return {"stamp": stamp, "id": ident, "epoch": epoch, "header": state_header,
@@ -94,26 +92,10 @@ def new_state(minutes, stamp, ident=0, epoch=0):
 
 
 
-def sync_date(state):
-    header = state["header"]
-    text = clean_text(header.get("date_text"))
-    if not text:
-        header["date_iso"] = ""
-        return True
-    iso = read_day(text)
-    if iso:
-        header["date_iso"] = iso
-        return True
-    return False
-
-
-
 def edited_minutes(minutes, state):
-    sync_date(state)
     header = dict(minutes["header"])
-    for key in HEADER_TEXT:
+    for key in (*HEADER_TEXT, "date_iso"):
         header[key] = clean_text(state["header"].get(key))
-    header["date_iso"] = state["header"].get("date_iso") or ""
     rows = []
     for row in state["rows"]:
         title, lead, bullets = clean_text(row.get("title")), clean_text(row.get("lead")), bullets_from_text(row.get("text"))
@@ -133,7 +115,7 @@ def is_edited(minutes, state):
 
 def page_value(state):
     header = state["header"]
-    return {"header": {key: header.get(key) or "" for key in (*HEADER_TEXT, "date_text")}, "date_iso": header.get("date_iso") or "",
+    return {"header": {key: header.get(key) or "" for key in (*HEADER_TEXT, "date_iso")},
             "attendees": list(state["attendees"]), "apologies": list(state["apologies"]),
             "rows": [{"uid": row["uid"], "title": row["title"], "lead": row["lead"], "bullets": bullets_from_text(row["text"])}
                      for row in state["rows"]],
@@ -154,9 +136,12 @@ def _texts(values, limit):
 def apply_page(state, value):
     if not isinstance(value, dict) or not isinstance(value.get("header"), dict):
         return False
-    for key in (*HEADER_TEXT, "date_text"):
+    for key in HEADER_TEXT:
         if key in value["header"]:
             state["header"][key] = _text(value["header"][key])
+    if "date_iso" in value["header"]:
+        iso = _text(value["header"]["date_iso"])
+        state["header"]["date_iso"] = iso if parse_day(iso) else ""
     state["attendees"] = _texts(value.get("attendees"), MAX_NAMES)
     state["apologies"] = _texts(value.get("apologies"), MAX_NAMES)
     rows = []

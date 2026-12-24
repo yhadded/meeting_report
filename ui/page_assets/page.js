@@ -1,82 +1,17 @@
 (function () {
   "use strict";
-  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-                "November", "December"];
-  var WEEKDAY = "(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?,?\\s+)?";
-  var DAY_MONTH_YEAR = new RegExp("^" + WEEKDAY + "(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?([A-Za-z]+)\\.?,?\\s+(\\d{4})$", "i");
-  var MONTH_DAY_YEAR = new RegExp("^" + WEEKDAY + "([A-Za-z]+)\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})$", "i");
-  var NUMERIC_DAY_FIRST = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/;
-  var ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-  function validDate(y, m, d) {
-    if (!(y >= 1 && m >= 1 && m <= 12 && d >= 1)) return false;
-    var dt = new Date(0);
-    dt.setUTCFullYear(y, m - 1, d);
-    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
-  }
-
-  function month(word) {
-    word = String(word).toLowerCase();
-    if (word.length >= 3) {
-      for (var i = 0; i < MONTHS.length; i++) {
-        if (MONTHS[i].toLowerCase().indexOf(word) === 0) return i + 1;
-      }
-    }
-    return null;
-  }
-
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
-
-  function parseIso(iso) {
-    var found = ISO.exec(String(iso || ""));
-    if (!found) return null;
-    var y = +found[1], m = +found[2], d = +found[3];
-    return validDate(y, m, d) ? {y: y, m: m, d: d} : null;
-  }
-
-  function readDay(text) {
-    text = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
-    if (!text) return null;
-    if (parseIso(text)) return text;
-    var y, m, d, found = DAY_MONTH_YEAR.exec(text);
-    if (found) {
-      d = +found[1]; m = month(found[2]); y = +found[3];
-    } else if ((found = MONTH_DAY_YEAR.exec(text))) {
-      m = month(found[1]); d = +found[2]; y = +found[3];
-    } else if ((found = NUMERIC_DAY_FIRST.exec(text))) {
-      d = +found[1]; m = +found[2]; y = +found[3];
-    } else {
-      return null;
-    }
-    if (!m || !validDate(y, m, d)) return null;
-    return String(y).padStart(4, "0") + "-" + pad(m) + "-" + pad(d);
-  }
-
   function longDate(iso) {
-    var p = parseIso(iso);
-    return p ? p.d + " " + MONTHS[p.m - 1] + " " + p.y : "";
+    var options = {day: "numeric", month: "long", year: "numeric", timeZone: "UTC"};
+    return iso ? new Date(iso).toLocaleDateString("en-GB", options) : "";
   }
-  function shortDate(iso) {
-    var p = parseIso(iso);
-    return p ? pad(p.d) + "-" + pad(p.m) + "-" + p.y : "";
-  }
-  function yearOf(iso) {
-    var p = parseIso(iso);
-    return p ? p.y : null;
-  }
-  function secondTitle(iso) {
-    var y = yearOf(iso);
-    return y ? "Meeting Minutes " + y : "Meeting Minutes";
-  }
-  function footerTitle(title, iso) {
-    var y = yearOf(iso);
-    return y ? title + " Minutes " + y : title + " Minutes";
-  }
+  function shortDate(iso) { return iso ? iso.split("-").reverse().join("-") : ""; }
+  function secondTitle(iso) { return iso ? "Meeting Minutes " + iso.slice(0, 4) : "Meeting Minutes"; }
+  function footerTitle(title, iso) { return title + (iso ? " Minutes " + iso.slice(0, 4) : " Minutes"); }
 
   var root = document.getElementById("root");
   var P = null, wrap = null, sheet = null, second = null, footTitle = null, footDate = null, body = null;
   var grids = {attendees: [], apologies: []};
-  var seed = 0, timer = null, lastSent = null, goodIso = "", observer = null, rebuilding = false;
+  var seed = 0, timer = null, lastSent = null, datePicker = null, observer = null, rebuilding = false;
   var DEBOUNCE = 700;
 
   function post(type, data) {
@@ -149,6 +84,18 @@
     var box = editable(make("div", "wp-cell"), placeholder);
     box.setAttribute("data-f", field);
     box.textContent = text || "";
+    td.appendChild(box);
+    return td;
+  }
+  function dateField(td, iso) {
+    var box = make("div", "wp-cell wp-date"), shown = make("span");
+    datePicker = make("input");
+    datePicker.type = "date";
+    datePicker.value = iso || "";
+    datePicker.setAttribute("aria-label", "Date of Meeting");
+    shown.textContent = longDate(datePicker.value);
+    box.appendChild(shown);
+    box.appendChild(datePicker);
     td.appendChild(box);
     return td;
   }
@@ -275,8 +222,7 @@
     rows[1].appendChild(labelCell("Time"));
     rows[1].appendChild(cellField(make("td"), "time", "10:00 AM – 11:00 AM", h.time));
     rows[2].appendChild(labelCell("Date of Meeting"));
-    var date = cellField(make("td"), "date_text", "17 December 2026", h.date_text);
-    rows[2].appendChild(date);
+    rows[2].appendChild(dateField(make("td"), h.date_iso));
     rows[2].appendChild(labelCell("Location"));
     rows[2].appendChild(cellField(make("td"), "location", "Room", h.location));
     rows.forEach(function (r) { table.appendChild(r); });
@@ -385,15 +331,14 @@
     return table;
   }
   function updateDerived() {
-    second.textContent = secondTitle(goodIso);
+    second.textContent = secondTitle(datePicker.value);
     var title = sheet.querySelector('[data-f="title"]');
-    footTitle.textContent = footerTitle((title && clean(title.textContent)) || P.title_default, goodIso);
-    footDate.textContent = shortDate(goodIso);
+    footTitle.textContent = footerTitle((title && clean(title.textContent)) || P.title_default, datePicker.value);
+    footDate.textContent = shortDate(datePicker.value);
   }
 
   function build(page) {
     P = page;
-    goodIso = page.date_iso || "";
     grids.attendees = (page.attendees || []).slice();
     grids.apologies = (page.apologies || []).slice();
     root.textContent = "";
@@ -434,8 +379,6 @@
     pad.appendChild(wrap);
     root.appendChild(pad);
     updateDerived();
-    var date = sheet.querySelector('[data-f="date_text"]');
-    if (date && clean(date.textContent) && !readDay(date.textContent)) date.classList.add("wp-bad");
     lastSent = JSON.stringify(collect());
     if (observer) observer.disconnect();
     if (window.ResizeObserver) {
@@ -453,6 +396,7 @@
       return {uid: tr.getAttribute("data-uid"), title: textOf(tr.querySelector(".wp-ttl")),
               lead: textOf(tr.querySelector(".wp-leadtext")), bullets: bullets};
     });
+    header.date_iso = datePicker.value;
     return {header: header, attendees: gridValues("attendees"), apologies: gridValues("apologies"), rows: rows};
   }
   function flush() {
@@ -569,36 +513,21 @@
   }
   function onInput(e) {
     var t = e.target;
+    if (t === datePicker) {
+      t.previousSibling.textContent = longDate(t.value);
+      updateDerived();
+      flush();
+      return;
+    }
     if (t.classList && t.classList.contains("wp-ed") && t.innerHTML === "<br>") t.innerHTML = "";
     if (t.getAttribute && t.getAttribute("data-f") === "recorded_by") { sameName(t); openMenu(t, false); }
     if (t.getAttribute && t.getAttribute("data-f") === "title" && footTitle) updateDerived();
     schedule();
   }
-  function normalizeDate(box) {
-    var text = textOf(box);
-    if (!text) {
-      goodIso = "";
-      box.classList.remove("wp-bad");
-      box.removeAttribute("title");
-    } else {
-      var iso = readDay(text);
-      if (iso) {
-        goodIso = iso;
-        box.textContent = longDate(iso);
-        box.classList.remove("wp-bad");
-        box.removeAttribute("title");
-      } else {
-        box.classList.add("wp-bad");
-        box.title = "I could not read this date. The file keeps the last date I could read. Write it like 17 December 2026.";
-      }
-    }
-    updateDerived();
-  }
   function onFocusOut(e) {
     var t = e.target;
     if (rebuilding || !t.classList || !t.classList.contains("wp-ed")) return;
     if (t === menuBox) closeMenu();
-    if (t.getAttribute("data-f") === "date_text") normalizeDate(t);
     var into = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest(".wp-names") : null;
     if (t.hasAttribute("data-grid") && !into) repack();
     flush();
@@ -623,6 +552,7 @@
     flush();
   }
   function onClick(e) {
+    if (e.target === datePicker && datePicker.showPicker) datePicker.showPicker();
     var button = e.target.closest && e.target.closest("button");
     if (!button) return;
     var act = button.getAttribute("data-act"), tr = button.closest(".wp-row");

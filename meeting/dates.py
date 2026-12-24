@@ -75,10 +75,6 @@ def in_digits(text):
     return re.sub(r"\b(\d+) and a half\b", r"\1.5", NUMBER_SAID.sub(digits, text))
 
 
-MONTHS = ("January February March April May June July August September October November December").split()
-
-
-
 def parse_day(iso):
     try:
         return date.fromisoformat(str(iso))
@@ -89,7 +85,7 @@ def parse_day(iso):
 
 def long_date(iso):
     day = parse_day(iso)
-    return f"{day.day} {MONTHS[day.month - 1]} {day.year}" if day else ""
+    return f"{day.day} {day:%B %Y}" if day else ""
 
 
 
@@ -102,49 +98,6 @@ def short_date(iso):
 def year_of(iso):
     day = parse_day(iso)
     return day.year if day else None
-
-WEEKDAY = r"(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?"
-
-DAY_MONTH_YEAR = re.compile(rf"^{WEEKDAY}(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]+)\.?,?\s+(\d{{4}})$", re.I)
-
-MONTH_DAY_YEAR = re.compile(rf"^{WEEKDAY}([A-Za-z]+)\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{4}})$", re.I)
-
-NUMERIC_DAY_FIRST = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$")
-
-
-
-def _month(word):
-    word = word.lower()
-    if len(word) >= 3:
-        for number, name in enumerate(MONTHS, 1):
-            if name.lower().startswith(word):
-                return number
-    return None
-
-
-
-def read_day(text):
-    text = re.sub(r"\s+", " ", str(text or "")).strip()
-    if not text:
-        return None
-    if parse_day(text):
-        return text
-    found = DAY_MONTH_YEAR.match(text)
-    if found:
-        day, month, year = int(found.group(1)), _month(found.group(2)), int(found.group(3))
-    else:
-        found = MONTH_DAY_YEAR.match(text)
-        if found:
-            month, day, year = _month(found.group(1)), int(found.group(2)), int(found.group(3))
-        else:
-            found = NUMERIC_DAY_FIRST.match(text)
-            if not found:
-                return None
-            day, month, year = int(found.group(1)), int(found.group(2)), int(found.group(3))
-    try:
-        return date(year, month, day).isoformat() if month else None
-    except ValueError:
-        return None
 
 OPENING_LINES = 30
 

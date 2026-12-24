@@ -10,7 +10,7 @@ import streamlit.components.v1 as components
 from meeting.dates import long_date, short_date
 from meeting.transcript import faculty_people
 from minutes.template import (apply_page, clean_text, edited_minutes, footer_title, is_edited, new_state, page_value,
-    second_title, sync_date, TITLE)
+    second_title, TITLE)
 from minutes.word import APOLOGY_ROWS, ATTENDEE_ROWS, COLUMNS, minutes_docx_bytes
 from ui.theme import logo_uri
 
@@ -181,9 +181,6 @@ def _draw(res):
     value = word_page(state, key("page"))
     if value is not None:
         apply_page(state, value)
-    if not sync_date(state):
-        shown = state["header"]["date_iso"] or "no date"
-        st.warning(f"I could not read the date. The file keeps {shown}. Write it like 17 December 2026 or 2026-12-17.")
     changed = is_edited(minutes, state)
     st.button("Undo my edits", key=key("undo"), icon=":material/undo:", type="tertiary", on_click=_undo, args=(res,),
               disabled=not changed, help="Go back to the minutes as the program wrote them.")
