@@ -109,7 +109,7 @@ def write_blocks(passage, seen, speakers, num_ctx, progress, live, trace, timed)
               for start, end in window_ranges(len(utterances), line_budget(num_ctx), 0, BLOCK_FOLD)]
     chunks = [chunk for chunk in chunks if chunk]
     total = len(blocks) + len(chunks)
-    parts, titles, points = [], [], []
+    parts, titles = [], []
 
     def write(step, block, ask):
         if progress:
@@ -124,14 +124,13 @@ def write_blocks(passage, seen, speakers, num_ctx, progress, live, trace, timed)
     for number, block in enumerate(blocks, 1):
         of_block = "" if len(blocks) == 1 else f", block {number} of {len(blocks)}"
         data = write(f"Writing the discussion{of_block}", block, lambda first, last, body: write_part(
-            passage, first, last, body, number, len(blocks), legend, num_ctx, live, list(titles), list(points)))
+            passage, first, last, body, number, len(blocks), legend, num_ctx, live, list(titles)))
         for topic in data.get("topics") or []:
             if not isinstance(topic, dict):
                 continue
             title = clean_text(topic.get("title"))
             if title and title not in titles:
                 titles.append(title)
-            points += [clean_text(b.get("text")) for b in topic.get("bullets") or [] if isinstance(b, dict)]
     for number, chunk in enumerate(chunks, 1):
         of_chunk = "" if len(chunks) == 1 else f", part {number} of {len(chunks)}"
         write(f"Writing the actions{of_chunk}", chunk, lambda first, last, body: write_actions(

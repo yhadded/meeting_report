@@ -95,13 +95,13 @@ If the transcript only says `Speaker A`, `Speaker B`, ..., a separate model call
 
 ## 4. Writing the minutes
 
-**Discussion in blocks.** The writer gets the lines about 120 at a time (a last block under 40 lines is joined to the one before), so it has less to condense in one go. These calls write only the opening, the topics and the closing: the first block alone can write the opening and the last alone the closing. Each block is told the topic titles and points already written and not to repeat them. Topics with the same title are merged and identical bullets are removed.
+**Discussion in blocks.** The writer gets the lines about 120 at a time (a last block under 40 lines is joined to the one before), so it has less to condense in one go. These calls write only the opening, the topics and the closing: the first block alone can write the opening and the last alone the closing. Each block is told the topic titles already written, so it continues them under the same title. Topics with the same title are merged and identical bullets are removed.
 
 **Actions in their own call.** After the blocks, one more call reads all the lines together and writes only the action items. A very long meeting is split for this call too.
 
 A meeting of 439 lines takes 4 discussion calls and 1 actions call. Reworded repeats can still happen.
 
-**Repeats.** When everything is written, topics about tasks or follow-up are removed (tasks belong under Actions), and one short call gets the topics and points, numbered. The model only says which points repeat others and which topics are the same subject; it cannot write new text. A point with a figure that the kept point lacks is not removed.
+**Repeats.** When everything is written, topics about tasks or follow-up are removed (tasks belong under Actions), and one short call gets the topics and points, numbered. The model only says which points repeat others and which topics are the same subject; it cannot write new text. A point with a figure that the kept point lacks is not removed, and topics with different leads are not merged.
 
 **Time.** A clock runs while the minutes are generated, and each finished step is listed with its time. Afterwards the total and the list stay under the minutes.
 

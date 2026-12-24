@@ -80,7 +80,8 @@ def apply_review(topics, answer):
         except (KeyError, TypeError, ValueError):
             continue
         chosen = sorted({i for i in chosen if 0 <= i < len(rows)} - used)
-        if len(chosen) < 2:
+        leads = {rows[i]["lead"].casefold() for i in chosen if rows[i]["lead"]}
+        if len(chosen) < 2 or len(leads) > 1:
             continue
         first = rows[chosen[0]]
         for i in chosen[1:]:

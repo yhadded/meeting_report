@@ -44,9 +44,9 @@ def meeting_lines(passage, first, last, body):
     return f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n"
 
 
-def write_part(passage, first, last, body, number, total, legend, num_ctx, live, titles=(), points=()):
+def write_part(passage, first, last, body, number, total, legend, num_ctx, live, titles=()):
     messages = [
-        {"role": "system", "content": SYSTEM + STYLE + window_note(number, total, titles, points) + legend},
+        {"role": "system", "content": SYSTEM + STYLE + window_note(number, total, titles) + legend},
         {"role": "user", "content": meeting_lines(passage, first, last, body)
                                     + f"Customer request: write the minutes of this meeting.\n{STYLE_REMINDER}"},
     ]

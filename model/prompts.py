@@ -63,7 +63,7 @@ STYLE_REMINDER = ("Reminder: past tense for every bullet, dates with the day num
                   "only what the lines show.")
 
 
-def window_note(number, total, titles=(), points=()):
+def window_note(number, total, titles=()):
     if total <= 1:
         return ""
     note = (f" These lines are part {number} of {total} of the meeting. Write only what these lines show, with every "
@@ -71,9 +71,6 @@ def window_note(number, total, titles=(), points=()):
     if titles:
         note += (f" Topics already written from earlier lines: {'; '.join(titles)}. If these lines continue one of them, "
                  f"use exactly the same title and add only the new points.")
-    if points:
-        note += (" Points already written from earlier lines, which you must not write or reword again: "
-                 + " | ".join(points))
     return note
 
 
