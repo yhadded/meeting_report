@@ -47,7 +47,7 @@ A model cannot open a file. It can only **ask**, in a fixed format, and the prog
 - instructions: get the transcript with your tool, read all of it, never guess what a line says, reply `READY` when done;
 - the meeting info: date, time, location, chair, attendees, apologies, speakers;
 - the number of lines, for example "439 lines, numbered 1 to 439";
-- the description of its one tool, `read_lines`, from `tools/toolbox.py`.
+- the description of its one tool, `read_lines`, also in `model/agent.py`.
 
 The transcript itself is **not** in this message.
 
@@ -137,6 +137,21 @@ Up to about 800 lines, the agent reads the meeting in one go. A longer one is re
 ## What is not checked
 
 The minutes are **not** compared with the transcript. A wrong owner, a missed task or an invented detail goes into the document as written. Read the minutes before sending them.
+
+## Code map
+
+| File | What it holds |
+|---|---|
+| `main.py`, `config.py` | start of the app, settings |
+| `model/prompts.py` | every instruction sent to the model and the JSON forms |
+| `model/agent.py` | the reading loop and its `read_lines` tool |
+| `model/llm.py` | the calls to Ollama and the three writing calls |
+| `minutes/build.py` | the whole run: names, live view, grouping, no repeats |
+| `minutes/template.py` | template texts and the edits made on the page |
+| `minutes/word.py` | the Word file |
+| `meeting/transcript.py` | transcript, invite and attendance |
+| `meeting/dates.py` | dates, times and numbers |
+| `ui/dashboard.py`, `ui/minutes_page.py`, `ui/editor.py`, `ui/theme.py` | the screens |
 
 ## Model settings
 
