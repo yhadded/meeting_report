@@ -19,8 +19,7 @@
 .wp-sheet .wp-disc td.lab .wp-cell { min-height: 1.88em; padding: 0.33em 0.5em; }
 .wp-sheet .wp-disc td { position: relative; }
 .wp-sheet .wp-h { padding: 0.21em 0.5em 0.1em; font-weight: 700; }
-.wp-sheet .wp-disc tr.wp-group td { background: #ededed; font-weight: 700; }
-.wp-sheet .wp-sub .wp-h { padding-left: 1.7em; }
+.wp-sheet .wp-sh { padding: 0.65em 0.5em 0.1em; font-weight: 700; white-space: pre-wrap; outline: none; }
 .wp-sheet .wp-b { display: flex; align-items: baseline; padding: 0 0.5em 0.1em 3.65em; }
 .wp-sheet .wp-dot { flex: 0 0 1.57em; margin-left: -1.57em; font-size: 1.05em; line-height: 1; text-align: left; user-select: none; }
 .wp-sheet .wp-bt { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; outline: none; }

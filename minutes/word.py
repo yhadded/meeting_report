@@ -10,7 +10,7 @@ from docx.shared import Inches, Pt, RGBColor
 
 from config import LOGO
 from meeting.dates import long_date, short_date
-from minutes.template import clean_text, footer_title, second_title, TITLE
+from minutes.template import clean_text, footer_title, second_title, SUBHEAD, TITLE
 
 
 COLUMNS = 3
@@ -19,9 +19,7 @@ ATTENDEE_ROWS = 9
 
 APOLOGY_ROWS = 2
 
-GRAY, LIGHT_GRAY = "D9D9D9", "EDEDED"
-
-SUBTOPIC_INDENT = 0.2
+GRAY = "D9D9D9"
 
 BODY_FONT, HEAD_FONT = "Times New Roman", "Cambria"
 
@@ -67,8 +65,8 @@ def _spacing(paragraph, before=0, after=0):
 
 
 
-def _shade(cell, fill=GRAY):
-    cell._tc.get_or_add_tcPr().append(_el("shd", val="clear", color="auto", fill=fill))
+def _shade(cell):
+    cell._tc.get_or_add_tcPr().append(_el("shd", val="clear", color="auto", fill=GRAY))
 
 
 
@@ -202,23 +200,22 @@ def _discussion_table(doc, rows):
         _cell_text(cell, label, bold=True)
     _min_height(table.rows[0], 0.3)
     _row_setting(table.rows[0], "tblHeader")
-    headers, previous = [], ""
     for row in rows:
-        group = clean_text(row.get("group"))
-        if group and group != previous:
-            headers.append((table.add_row(), group))
-        previous = group
         new_row = table.add_row()
-        _row_setting(new_row, "cantSplit")
+        bullets = [b for b in row.get("bullets", []) if b]
+        if not any(b.startswith(SUBHEAD) for b in bullets):
+            _row_setting(new_row, "cantSplit")
         cells = new_row.cells
         heading = cells[0].paragraphs[0]
         _spacing(heading, before=2, after=1)
         _write(heading, row["title"], bold=True)
-        if group:
-            heading.paragraph_format.left_indent = Inches(SUBTOPIC_INDENT)
-        bullets = [b for b in row.get("bullets", []) if b]
         for bullet in bullets:
             paragraph = cells[0].add_paragraph()
+            if bullet.startswith(SUBHEAD):
+                _spacing(paragraph, before=8, after=1)
+                paragraph.paragraph_format.keep_with_next = True
+                _write(paragraph, bullet[len(SUBHEAD):], bold=True)
+                continue
             _spacing(paragraph, after=1)
             _bulleted(paragraph)
             _write(paragraph, bullet)
@@ -227,13 +224,6 @@ def _discussion_table(doc, rows):
         _cell_text(cells[1], row.get("lead", ""))
         _spacing(cells[1].paragraphs[0], before=2)
     _fixed(table, widths)
-    for header, title in headers:
-        _row_setting(header, "cantSplit")
-        cell = header.cells[0].merge(header.cells[1])
-        _shade(cell, LIGHT_GRAY)
-        paragraph = _cell_text(cell, title, bold=True)
-        _spacing(paragraph, before=2, after=2)
-        paragraph.paragraph_format.keep_with_next = True
     return table
 
 

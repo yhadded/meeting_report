@@ -278,6 +278,11 @@
   }
 
   function makeBullet(text) {
+    if (text && text.indexOf("## ") === 0) {
+      var sub = editable(make("div", "wp-sh"), "Sub-topic");
+      sub.textContent = text.slice(3);
+      return sub;
+    }
     var line = make("div", "wp-b"), dot = make("span", "wp-dot");
     dot.textContent = "●";
     var t = editable(make("span", "wp-bt"), "Click to add a bullet");
@@ -286,16 +291,8 @@
     line.appendChild(t);
     return line;
   }
-  function makeGroup(name) {
-    var tr = make("tr", "wp-group"), td = make("td"), box = editable(make("div", "wp-cell"), "Main topic");
-    td.colSpan = 2;
-    box.textContent = name;
-    td.appendChild(box);
-    tr.appendChild(td);
-    return tr;
-  }
   function makeRow(d) {
-    var tr = make("tr", d.group ? "wp-row wp-sub" : "wp-row"), main = make("td"), lead = make("td");
+    var tr = make("tr", "wp-row"), main = make("td"), lead = make("td");
     tr.setAttribute("data-uid", String(d.uid));
     var head = make("div", "wp-h");
     var title = editable(make("span", "wp-ttl"), "Title of the topic");
@@ -334,12 +331,7 @@
     head.appendChild(labelCell("Meeting discussion"));
     head.appendChild(labelCell("Lead"));
     body.appendChild(head);
-    var previous = "";
-    rows.forEach(function (d) {
-      if (d.group && d.group !== previous) body.appendChild(makeGroup(d.group));
-      previous = d.group;
-      body.appendChild(makeRow(d));
-    });
+    rows.forEach(function (d) { body.appendChild(makeRow(d)); });
     table.appendChild(body);
     return table;
   }
@@ -404,13 +396,13 @@
   function collect() {
     var header = {};
     Array.prototype.forEach.call(sheet.querySelectorAll("[data-f]"), function (n) { header[n.getAttribute("data-f")] = textOf(n); });
-    var rows = [], group = "";
-    Array.prototype.forEach.call(body.querySelectorAll("tr"), function (tr) {
-      if (tr.classList.contains("wp-group")) group = textOf(tr);
-      if (!tr.classList.contains("wp-row")) return;
-      var bullets = Array.prototype.map.call(tr.querySelectorAll(".wp-bt"), textOf).filter(Boolean);
-      rows.push({uid: tr.getAttribute("data-uid"), group: tr.classList.contains("wp-sub") ? group : "",
-                 title: textOf(tr.querySelector(".wp-ttl")), lead: textOf(tr.querySelector(".wp-leadtext")), bullets: bullets});
+    var rows = Array.prototype.map.call(body.querySelectorAll(".wp-row"), function (tr) {
+      var bullets = Array.prototype.map.call(tr.querySelectorAll(".wp-bt, .wp-sh"), function (n) {
+        var text = textOf(n);
+        return text && n.classList.contains("wp-sh") ? "## " + text : text;
+      }).filter(Boolean);
+      return {uid: tr.getAttribute("data-uid"), title: textOf(tr.querySelector(".wp-ttl")),
+              lead: textOf(tr.querySelector(".wp-leadtext")), bullets: bullets};
     });
     header.date_iso = datePicker.value;
     return {header: header, attendees: gridValues("attendees"), apologies: gridValues("apologies"), rows: rows};
@@ -511,10 +503,10 @@
         if (next) focusAt(next, 0);
       }
     } else if (e.key === "Backspace" && bullet && collapsed() && caret(t) === 0) {
-      var prev = t.parentNode.previousElementSibling;
-      if (prev) {
+      var prev = t.parentNode.previousElementSibling, into = prev && prev.querySelector(".wp-bt");
+      if (into) {
         e.preventDefault();
-        mergeBullet(prev.querySelector(".wp-bt"), t);
+        mergeBullet(into, t);
       }
     } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && collapsed() && !e.shiftKey) {
       var down = e.key === "ArrowDown";
@@ -561,8 +553,8 @@
     box.focus();
     openMenu(box, true);
   }
-  function addRow(before, group) {
-    var tr = makeRow({uid: "n" + (++seed), group: group, title: "", lead: "", bullets: []});
+  function addRow(before) {
+    var tr = makeRow({uid: "n" + (++seed), title: "", lead: "", bullets: []});
     body.insertBefore(tr, before);
     focusAt(tr.querySelector(".wp-ttl"), 0);
     flush();
@@ -575,14 +567,10 @@
     if (act === "del" && tr) {
       var after = neighbour(tr.querySelector(".wp-ttl"), -1);
       body.removeChild(tr);
-      Array.prototype.forEach.call(body.querySelectorAll(".wp-group"), function (head) {
-        var next = head.nextElementSibling;
-        if (!next || !next.classList.contains("wp-sub")) body.removeChild(head);
-      });
       flush();
       if (after) focusAt(after, after.textContent.length);
     } else if (act === "add" && tr) {
-      addRow(tr.nextSibling, tr.classList.contains("wp-sub"));
+      addRow(tr.nextSibling);
     } else if (act === "addtopic") {
       var anchor = body.querySelector('.wp-row[data-uid="' + String(P.anchor) + '"]');
       addRow(anchor);

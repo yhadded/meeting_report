@@ -10,7 +10,7 @@ import streamlit.components.v1 as components
 from meeting.dates import long_date, short_date
 from meeting.transcript import faculty_people
 from minutes.template import (apply_page, clean_text, edited_minutes, footer_title, is_edited, new_state, page_value,
-    second_title, TITLE)
+    second_title, SUBHEAD, TITLE)
 from minutes.word import APOLOGY_ROWS, ATTENDEE_ROWS, COLUMNS, minutes_docx_bytes
 from ui.theme import logo_uri
 
@@ -70,16 +70,13 @@ def live_html(minutes):
     shown = [[_esc(b) for b in (row.get("bullets") or []) if _esc(b)] for row in rows]
     filled = [i for i, bullets in enumerate(shown) if bullets]
     cursor_row = filled[-1] if filled else (0 if rows else -1)
-    body, previous = [], ""
+    body = []
     for i, (row, bullets) in enumerate(zip(rows, shown)):
-        group = _esc(row.get("group"))
-        if group and group != previous:
-            body.append(f"<tr class='wp-group'><td colspan=2><div class='wp-cell'>{group}</div></td></tr>")
-        previous = group
         if i == cursor_row:
             bullets = bullets[:-1] + [bullets[-1] + "<span class='wp-cursor'>▌</span>"] if bullets else ["<span class='wp-cursor'>▌</span>"]
-        lines = "".join(f"<div class='wp-b'><span class='wp-dot'>●</span><span class='wp-bt'>{b}</span></div>" for b in bullets)
-        body.append(f"<tr class='wp-row{' wp-sub' if group else ''}'><td><div class='wp-h'>{_esc(row.get('title'))}</div>"
+        lines = "".join(f"<div class='wp-sh'>{b[len(SUBHEAD):]}</div>" if b.startswith(SUBHEAD) else
+                        f"<div class='wp-b'><span class='wp-dot'>●</span><span class='wp-bt'>{b}</span></div>" for b in bullets)
+        body.append(f"<tr class='wp-row'><td><div class='wp-h'>{_esc(row.get('title'))}</div>"
                     f"<div>{lines}</div><div class='wp-after'></div></td>{_field(row.get('lead'))}</tr>")
     out.append("<table class='wp-tbl wp-disc'>" + _cols([74.64, 25.36])
                + f"<tr>{_label('Meeting discussion')}{_label('Lead')}</tr>" + "".join(body) + "</table>")
