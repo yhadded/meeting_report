@@ -2,14 +2,10 @@ import streamlit as st
 
 from config import NUM_CTX, UNITS
 from minutes.template import OTHER, unit_fields
-from meeting.transcript import parse_ics
-from meeting.transcript import clean_rows, passage_speakers, suggest_status
-from meeting.transcript import decode, read_upload
+from meeting.transcript import decode, parse_ics, passage_speakers, read_upload, suggest_status
 from ui.editor import Gate, GATE_KEY
 from ui.minutes_page import FILL_BUTTON, generate_minutes, minutes_header, minutes_note, show_minutes
 from ui.theme import APP_NAME, apply_theme, sidebar_title, status, step, topbar
-
-MINUTES_DEFAULTS = {"num_ctx": NUM_CTX}
 
 
 def dashboard():
@@ -48,7 +44,6 @@ def transcript_upload():
 
 
 def calendar_upload():
-    st.session_state["calendar_emails"] = {}
     st.session_state["calendar_extra"] = {}
     file = st.file_uploader("Upload meeting invite (.ics)", type=["ics"], key="calendar_file",
                             help="Export the meeting invitation from Outlook, Google Calendar or Apple Calendar. It fills "
@@ -61,7 +56,6 @@ def calendar_upload():
     except ValueError as exc:
         st.error(str(exc))
         return None
-    st.session_state["calendar_emails"] = {p["name"]: p["email"] for p in calendar["attendees"] if p["email"]}
     st.session_state["calendar_extra"] = {k: calendar.get(k, "") for k in ("title", "date", "location", "start", "end", "organizer")}
     people = len(calendar["attendees"])
     status("ok", "Invitation read", f"{calendar.get('title') or 'Meeting'}, {people} {'person' if people == 1 else 'people'}.")
@@ -71,7 +65,7 @@ def calendar_upload():
 def attendance_rows(calendar, transcript):
     if calendar is None or transcript is None:
         return None
-    rows = clean_rows(suggest_status(calendar["attendees"], passage_speakers(transcript)))
+    rows = suggest_status(calendar["attendees"], passage_speakers(transcript))
     if not rows:
         return None
     return {"title": calendar["title"], "date": calendar["date"], "rows": rows}
@@ -98,6 +92,6 @@ def sidebar():
             step("Minutes details")
             attendance = attendance_rows(calendar, transcript)
             fields = minutes_header(st.session_state.get("calendar_extra"), unit_choice())
-            minutes_note(transcript, MINUTES_DEFAULTS["num_ctx"])
+            minutes_note(transcript, NUM_CTX)
         generate = st.button(FILL_BUTTON, type="primary", width="stretch", disabled=transcript is None)
-    return dict(MINUTES_DEFAULTS, transcript=transcript, minutes=fields, attendance=attendance, generate=generate)
+    return dict(num_ctx=NUM_CTX, transcript=transcript, minutes=fields, attendance=attendance, generate=generate)

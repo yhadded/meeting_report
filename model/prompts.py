@@ -102,55 +102,47 @@ def window_note(number, total, written):
     return note
 
 
-def _bullet_schema(plain):
-    ids = {"type": "array", "items": {"type": "string"}} if plain else {
-        "type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}
-    props = {"text": {"type": "string"} if plain else {"type": "string", "maxLength": 480}, "line_ids": ids}
-    return {"type": "object", "properties": props, "required": ["text", "line_ids"]}
-
-
-def _list(item, cap, plain):
-    return {"type": "array", "items": item} if plain else {"type": "array", "items": item, "maxItems": cap}
-
-
 def _object(props):
     return {"type": "object", "properties": props, "required": list(props)}
 
 
-def opening_schema(letters, labels, invitees, ask_chair, plain=False):
+BULLET = _object({"text": {"type": "string", "maxLength": 480},
+                  "line_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}})
+
+
+def _text(limit):
+    return {"type": "string", "maxLength": limit}
+
+
+def _list(item, cap):
+    return {"type": "array", "items": item, "maxItems": cap}
+
+
+def opening_schema(letters, labels, invitees, ask_chair):
     props = {}
     if letters:
-        name = {"type": "string"} if plain else (
-            {"type": "string", "enum": [*invitees, "unknown"]} if invitees else {"type": "string", "maxLength": 60})
+        name = {"type": "string", "enum": [*invitees, "unknown"]} if invitees else _text(60)
         row = _object({"speaker": {"type": "string", "enum": [f"Speaker {x}" for x in letters]},
-                       "clue": {"type": "string"} if plain else {"type": "string", "maxLength": 200},
-                       "name": name})
-        props["speakers"] = _list(row, len(letters), plain)
+                       "clue": _text(200), "name": name})
+        props["speakers"] = _list(row, len(letters))
     if ask_chair:
-        props["chair"] = {"type": "string"} if plain else {"type": "string", "enum": list(labels)}
-    opening = _list(_bullet_schema(plain), MAX_EDGE, plain)
-    if not plain:
-        opening["minItems"] = 1
-    props["opening"] = opening
+        props["chair"] = {"type": "string", "enum": list(labels)}
+    props["opening"] = dict(_list(BULLET, MAX_EDGE), minItems=1)
     return _object(props)
 
 
-def schema(labels, plain=False):
-    topic = _object({
-        "title": {"type": "string"} if plain else {"type": "string", "maxLength": 80},
-        "lead": {"type": "string"} if plain else {"type": "string", "enum": [*labels, ""]},
-        "bullets": _list(_bullet_schema(plain), MAX_BULLETS, plain)})
-    return _object({"topics": _list(topic, MAX_TOPICS, plain)})
+def schema(labels):
+    topic = _object({"title": _text(80), "lead": {"type": "string", "enum": [*labels, ""]},
+                     "bullets": _list(BULLET, MAX_BULLETS)})
+    return _object({"topics": _list(topic, MAX_TOPICS)})
 
 
-def actions_schema(closing, plain=False):
-    action = _object({
-        "line_ids": _bullet_schema(plain)["properties"]["line_ids"],
-        "task": {"type": "string"} if plain else {"type": "string", "maxLength": 300},
-        "owners": {"type": "array", "items": {"type": "string"}}})
-    props = {"actions": _list(action, MAX_ACTIONS, plain)}
+def actions_schema(closing):
+    action = _object({"line_ids": BULLET["properties"]["line_ids"], "task": _text(300),
+                      "owners": {"type": "array", "items": {"type": "string"}}})
+    props = {"actions": _list(action, MAX_ACTIONS)}
     if closing:
-        props["closing"] = _list(_bullet_schema(plain), MAX_EDGE, plain)
+        props["closing"] = _list(BULLET, MAX_EDGE)
     return _object(props)
 
 

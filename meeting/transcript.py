@@ -2,6 +2,9 @@ import io
 import json
 import re
 from collections import Counter
+from datetime import datetime
+
+from icalendar import Calendar
 
 from config import FACULTY_FILE
 
@@ -49,10 +52,6 @@ def speaker_legend(speakers, labels):
     if not speakers:
         return ""
     people = "; ".join(with_role(e) for e in speakers.values())
-    if not labels:
-        return (" The transcript lines show a speaker letter. Who is who: "
-                + "; ".join(f"{k} = {with_role(e)}" for k, e in speakers.items())
-                + ". In the report write the person's name and role, never the letter.")
     text = f" Each transcript line starts with the speaker's name. The speakers are: {people}."
     for letter, entry in speakers.items():
         role = re.search(r"\(([^)]*)\)\s*$", entry)
@@ -152,112 +151,57 @@ def read_upload(filename, data):
     return transcript, {"lines": len(utterances), "speakers": {speakers[k]: counts[k] for k in speakers}}
 
 
-def unfold(text):
-    return re.sub(r"\r?\n[ \t]", "", text.replace("\r\n", "\n"))
+def field(value):
+    return value[-1] if isinstance(value, list) else value
 
 
-
-def split_outside_quotes(text, mark):
-    parts, current, quoted = [], "", False
-    for char in text:
-        if char == '"':
-            quoted = not quoted
-        if char == mark and not quoted:
-            parts.append(current)
-            current = ""
-        else:
-            current += char
-    return parts + [current]
-
-
-
-def read_property(line):
-    head, value = "", ""
-    quoted = False
-    for i, char in enumerate(line):
-        if char == '"':
-            quoted = not quoted
-        if char == ":" and not quoted:
-            head, value = line[:i], line[i + 1:]
-            break
-    else:
+def moment(value):
+    try:
+        return value.dt
+    except (AttributeError, ValueError):
         return None
-    name, *params = split_outside_quotes(head, ";")
-    pairs = {}
-    for param in params:
-        key, _, val = param.partition("=")
-        pairs[key.upper()] = val.strip('"')
-    return name.upper(), pairs, value
 
 
-
-def name_from_email(value):
-    local = re.sub(r"^mailto:", "", value.strip(), flags=re.IGNORECASE).split("@")[0]
-    return " ".join(word.capitalize() for word in re.split(r"[._\-+]+", local) if word)
-
-
-
-def unescape(text):
-    return re.sub(r"\\(.)", lambda m: "\n" if m.group(1) in "nN" else m.group(1), text).strip()
-
-
-
-def parse_date(value):
-    match = re.match(r"(\d{4})(\d{2})(\d{2})", value.strip())
-    return f"{match.group(1)}-{match.group(2)}-{match.group(3)}" if match else ""
-
-
-
-def parse_clock(value):
-    match = re.match(r"\d{8}T(\d{2})(\d{2})\d{0,2}(Z?)\s*$", value.strip(), flags=re.IGNORECASE)
-    if not match or match.group(3):
+def clock_time(value):
+    when = moment(value)
+    if not isinstance(when, datetime) or value.to_ical().endswith(b"Z"):
         return ""
-    hour, minute = int(match.group(1)), int(match.group(2))
-    return f"{(hour - 1) % 12 + 1}:{minute:02d} {'AM' if hour < 12 else 'PM'}"
+    return f"{(when.hour - 1) % 12 + 1}:{when.minute:02d} {'AM' if when.hour < 12 else 'PM'}"
 
+
+def name_from_email(address):
+    return " ".join(word.capitalize() for word in re.split(r"[._\-+]+", address.split("@")[0]) if word)
 
 
 def parse_ics(text):
-    lines = unfold(text).split("\n")
-    event, inside = [], False
-    for line in lines:
-        if line.strip().upper() == "BEGIN:VEVENT":
-            inside = True
-        elif line.strip().upper() == "END:VEVENT":
-            break
-        elif inside:
-            event.append(line)
-    if not event:
+    try:
+        events = Calendar.from_ical(text).walk("VEVENT")
+    except ValueError:
+        events = []
+    if not events:
         raise ValueError("This file has no calendar event (VEVENT). Export the meeting invitation as an .ics file.")
-    title, date, people, extra = "", "", {}, {"location": "", "start": "", "end": "", "organizer": ""}
-    for line in event:
-        prop = read_property(line)
-        if prop is None:
+    event = events[0]
+    people, organizer = {}, ""
+    for kind, value in event.property_items(recursive=False, sorted=False):
+        if kind not in ("ATTENDEE", "ORGANIZER"):
             continue
-        name, params, value = prop
-        if name == "SUMMARY":
-            title = unescape(value)
-        elif name == "DTSTART":
-            date = parse_date(value)
-            extra["start"] = parse_clock(value)
-        elif name == "DTEND":
-            extra["end"] = parse_clock(value)
-        elif name == "LOCATION":
-            extra["location"] = unescape(value)
-        elif name in ("ATTENDEE", "ORGANIZER"):
-            who = unescape(params.get("CN", "")) or name_from_email(value)
-            if who and name == "ORGANIZER":
-                extra["organizer"] = who
-            if who:
-                rsvp = "ACCEPTED" if name == "ORGANIZER" else params.get("PARTSTAT", "NEEDS-ACTION").upper()
-                email = re.sub(r"^mailto:", "", value.strip(), flags=re.IGNORECASE)
-                people.setdefault(who.lower(), {"name": who, "rsvp": rsvp, "email": email if "@" in email else ""})
+        address = re.sub(r"^mailto:", "", str(value).strip(), flags=re.IGNORECASE)
+        common = value.params.get("CN", "")
+        who = (",".join(common) if isinstance(common, list) else str(common)).strip() or name_from_email(address)
+        if not who:
+            continue
+        rsvp = str(value.params.get("PARTSTAT", "NEEDS-ACTION")).upper()
+        if kind == "ORGANIZER":
+            organizer, rsvp = who, "ACCEPTED"
+        people.setdefault(who.lower(), {"name": who, "rsvp": rsvp})
     if not people:
         raise ValueError("This calendar event has no attendees.")
-    return {"title": title, "date": date, "attendees": list(people.values()), **extra}
+    start = field(event.get("DTSTART"))
+    day = moment(start)
+    return {"title": str(field(event.get("SUMMARY", ""))).strip(), "date": day.strftime("%Y-%m-%d") if day else "",
+            "location": str(field(event.get("LOCATION", ""))).strip(), "start": clock_time(start),
+            "end": clock_time(field(event.get("DTEND"))), "organizer": organizer, "attendees": list(people.values())}
 
-
-STATUSES = ("present", "excused", "absent")
 
 NAME_STOP = {"de", "van", "der", "von", "da", "di", "le", "la", "el", "al", "bin", "ben", "mr", "mrs", "ms", "dr"}
 
@@ -273,36 +217,21 @@ def same_person(first, second):
 
 
 
-def spoken_names(speakers, utterances):
-    letters = {u["speaker"] for u in utterances}
+def passage_speakers(passage):
+    speakers = speaker_entries(passage)
+    letters = {u["speaker"] for u in passage["utterances"]}
     return [speaker_name(speakers[letter]) for letter in sorted(letters) if letter in speakers]
 
 
-
-def passage_speakers(passage):
-    return spoken_names(speaker_entries(passage), passage["utterances"])
-
-
-
 def suggest_status(attendees, spoken):
-    rows = []
+    rows = {}
     for person in attendees:
-        spoke = any(same_person(person["name"], name) for name in spoken)
+        name = " ".join(person["name"].split())
+        spoke = any(same_person(name, other) for other in spoken)
         status = "excused" if person["rsvp"] == "DECLINED" and not spoke else "present"
-        rows.append({"name": person["name"], "status": status})
-    return rows
+        rows.setdefault(name.lower(), {"name": name, "status": status})
+    return list(rows.values())
 
-
-
-def clean_rows(rows):
-    cleaned, seen = [], set()
-    for row in rows:
-        name = " ".join(str(row.get("name") or "").split())
-        status = str(row.get("status") or "").lower()
-        if name and name.lower() not in seen:
-            seen.add(name.lower())
-            cleaned.append({"name": name, "status": status if status in STATUSES else "absent"})
-    return cleaned
 
 HONORIFIC = re.compile(r"^(?:prof|dr|mr|mrs|ms|miss)\.?\s+", re.IGNORECASE)
 

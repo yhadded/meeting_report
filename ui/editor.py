@@ -1,9 +1,7 @@
 import html
 import math
-import re
 import threading
 import time
-from functools import lru_cache
 from pathlib import Path
 
 import streamlit as st
@@ -11,7 +9,7 @@ import streamlit.components.v1 as components
 
 from meeting.dates import long_date, short_date
 from meeting.transcript import faculty_people
-from minutes.template import (apply_page, edited_minutes, footer_title, is_edited, new_state, page_value,
+from minutes.template import (apply_page, clean_text, edited_minutes, footer_title, is_edited, new_state, page_value,
     second_title, sync_date, TITLE)
 from minutes.word import APOLOGY_ROWS, ATTENDEE_ROWS, COLUMNS, minutes_docx_bytes
 from ui.theme import logo_uri
@@ -21,21 +19,14 @@ ASSETS = Path(__file__).parent / "page_assets"
 
 
 
-@lru_cache(maxsize=1)
-def _css():
-    css = (ASSETS / "page.css").read_text(encoding="utf-8")
-    return re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", css, flags=re.S)).strip()
-
-
-
 def page_style():
     logo = f".wp-logo{{background-image:url({logo_uri()});}}" if logo_uri() else ""
-    return f"<style>{_css()}{logo}</style>"
+    return f"<style>{(ASSETS / 'page.css').read_text(encoding='utf-8')}{logo}</style>"
 
 
 
 def _esc(text):
-    return html.escape(re.sub(r"\s+", " ", str(text or "")).strip())
+    return html.escape(clean_text(text))
 
 
 
@@ -146,19 +137,6 @@ def file_builder(minutes, state, gate, settle=None, patience=None):
 
 
 
-def download_button(label, builder, fallback, file_name, mime, icon=None):
-    options = dict(file_name=file_name, mime=mime, type="primary")
-    if icon:
-        options["icon"] = icon
-    for attempt in range(2):
-        try:
-            return st.download_button(label, data=builder, **options)
-        except TypeError:
-            options.pop("icon", None)
-        except Exception:
-            break
-    return st.download_button(label, data=fallback(), **options)
-
 EDIT_KEY = "minutes_edit"
 
 RUN_COUNT_KEY = "minutes_edit_runs"
@@ -185,14 +163,7 @@ def _undo(res):
 
 
 
-def _own_redraw(function):
-    from streamlit.runtime.media_file_manager import MediaFileManager
-    fragment = getattr(st, "fragment", None)
-    return fragment(function) if fragment and hasattr(MediaFileManager, "add_deferred") else function
-
-
-
-@_own_redraw
+@st.fragment
 def editable_minutes(res):
     gate = st.session_state.setdefault(GATE_KEY, Gate())
     gate.begin()
@@ -214,18 +185,9 @@ def _draw(res):
         shown = state["header"]["date_iso"] or "no date"
         st.warning(f"I could not read the date. The file keeps {shown}. Write it like 17 December 2026 or 2026-12-17.")
     changed = is_edited(minutes, state)
-    icon_button("Undo my edits", key=key("undo"), icon=":material/undo:", type="tertiary", on_click=_undo, args=(res,),
-                disabled=not changed, help="Go back to the minutes as the program wrote them.")
+    st.button("Undo my edits", key=key("undo"), icon=":material/undo:", type="tertiary", on_click=_undo, args=(res,),
+              disabled=not changed, help="Go back to the minutes as the program wrote them.")
 
 
-
-def icon_button(label, **options):
-    try:
-        return st.button(label, **options)
-    except TypeError:
-        options.pop("icon", None)
-        if options.get("type") == "tertiary":
-            options["type"] = "secondary"
-        return st.button(label, **options)
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

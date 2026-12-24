@@ -1,6 +1,13 @@
 import io
 from pathlib import Path
 
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
+from docx.shared import Inches, Pt, RGBColor
+
 from config import LOGO
 from meeting.dates import long_date, short_date
 from minutes.template import clean_text, footer_title, second_title, TITLE
@@ -26,233 +33,191 @@ TITLE_RIGHT_INDENT = 0.9
 
 
 
-def _imports():
-    import docx
-    import docx.enum.table
-    import docx.enum.text
-    import docx.oxml
-    import docx.oxml.ns
-    import docx.shared
-    return {
-        "Document": docx.Document, "WD_TABLE_ALIGNMENT": docx.enum.table.WD_TABLE_ALIGNMENT,
-        "WD_ALIGN_PARAGRAPH": docx.enum.text.WD_ALIGN_PARAGRAPH, "OxmlElement": docx.oxml.OxmlElement,
-        "parse_xml": docx.oxml.parse_xml, "nsdecls": docx.oxml.ns.nsdecls, "qn": docx.oxml.ns.qn,
-        "Inches": docx.shared.Inches, "Pt": docx.shared.Pt, "RGBColor": docx.shared.RGBColor,
-    }
+def _el(tag, **values):
+    element = OxmlElement(f"w:{tag}")
+    for key, value in values.items():
+        element.set(qn(f"w:{key}"), str(value))
+    return element
 
 
 
-def _font(run, size, name, bold=False, italic=False, color=None, m=None):
-    run.font.size = m["Pt"](size)
-    run.font.name = name
+def _font(run, size, name, bold=False, italic=False, color=None):
+    run.font.size, run.font.name = Pt(size), name
     run.bold, run.italic = bold, italic
-    rpr = run._r.get_or_add_rPr()
-    fonts = rpr.find(m["qn"]("w:rFonts"))
-    if fonts is None:
-        fonts = m["OxmlElement"]("w:rFonts")
-        rpr.insert(0, fonts)
-    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
-        fonts.set(m["qn"](attr), name)
+    fonts = run._r.rPr.rFonts
+    fonts.set(qn("w:cs"), name)
+    fonts.set(qn("w:eastAsia"), name)
     if color:
-        run.font.color.rgb = m["RGBColor"].from_string(color)
+        run.font.color.rgb = RGBColor.from_string(color)
 
 
 
-def _write(paragraph, text, m, size=BODY_SIZE, name=BODY_FONT, **style):
+def _write(paragraph, text, size=BODY_SIZE, name=BODY_FONT, **style):
     run = paragraph.add_run(text)
-    _font(run, size, name, m=m, **style)
+    _font(run, size, name, **style)
     return run
 
 
 
-def _spacing(paragraph, m, before=0, after=0):
+def _spacing(paragraph, before=0, after=0):
     fmt = paragraph.paragraph_format
-    fmt.space_before, fmt.space_after, fmt.line_spacing = m["Pt"](before), m["Pt"](after), 1.0
+    fmt.space_before, fmt.space_after, fmt.line_spacing = Pt(before), Pt(after), 1.0
 
 
 
-def _shade(cell, m, fill=GRAY):
-    props = cell._tc.get_or_add_tcPr()
-    shade = m["OxmlElement"]("w:shd")
-    shade.set(m["qn"]("w:val"), "clear")
-    shade.set(m["qn"]("w:color"), "auto")
-    shade.set(m["qn"]("w:fill"), fill)
-    props.append(shade)
+def _shade(cell):
+    cell._tc.get_or_add_tcPr().append(_el("shd", val="clear", color="auto", fill=GRAY))
 
 
 
-def _borders(table, m):
-    props = table._tbl.tblPr
-    borders = m["OxmlElement"]("w:tblBorders")
+def _borders(table):
+    borders = _el("tblBorders")
     for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
-        edge = m["OxmlElement"](f"w:{side}")
-        for key, value in (("val", "single"), ("sz", "6"), ("space", "0"), ("color", "000000")):
-            edge.set(m["qn"](f"w:{key}"), value)
-        borders.append(edge)
-    props.append(borders)
+        borders.append(_el(side, val="single", sz=6, space=0, color="000000"))
+    table._tbl.tblPr.append(borders)
 
 
 
-def _fixed(table, widths, m):
+def _fixed(table, widths):
     table.autofit = False
-    table.alignment = m["WD_TABLE_ALIGNMENT"].LEFT
+    table.alignment = WD_TABLE_ALIGNMENT.LEFT
     props = table._tbl.tblPr
-    layout = m["OxmlElement"]("w:tblLayout")
-    layout.set(m["qn"]("w:type"), "fixed")
-    props.append(layout)
-    for old in props.findall(m["qn"]("w:tblW")):
+    for old in props.findall(qn("w:tblW")):
         props.remove(old)
-    total = m["OxmlElement"]("w:tblW")
-    total.set(m["qn"]("w:w"), str(int(sum(widths) * 1440)))
-    total.set(m["qn"]("w:type"), "dxa")
-    props.append(total)
-    for cell_width, column in zip(widths, table.columns):
-        column.width = m["Inches"](cell_width)
+    props.append(_el("tblW", w=int(sum(widths) * 1440), type="dxa"))
+    for width, column in zip(widths, table.columns):
+        column.width = Inches(width)
     for row in table.rows:
-        for cell_width, cell in zip(widths, row.cells):
-            cell.width = m["Inches"](cell_width)
+        for width, cell in zip(widths, row.cells):
+            cell.width = Inches(width)
 
 
 
-def _min_height(row, inches, m):
-    props = row._tr.get_or_add_trPr()
-    height = m["OxmlElement"]("w:trHeight")
-    height.set(m["qn"]("w:val"), str(int(inches * 1440)))
-    height.set(m["qn"]("w:hRule"), "atLeast")
-    props.append(height)
+def _row_setting(row, tag, **values):
+    row._tr.get_or_add_trPr().append(_el(tag, **values))
 
 
 
-def _keep_together(row, m):
-    row._tr.get_or_add_trPr().append(m["OxmlElement"]("w:cantSplit"))
+def _min_height(row, inches):
+    _row_setting(row, "trHeight", val=int(inches * 1440), hRule="atLeast")
 
 
 
-def _repeat_header(row, m):
-    props = row._tr.get_or_add_trPr()
-    props.append(m["OxmlElement"]("w:tblHeader"))
-
-
-
-def _add_bullet_style(doc, m):
+def _add_bullet_style(doc):
     numbering = doc.part.numbering_part.element
-    abstract = m["parse_xml"](
-        f'<w:abstractNum {m["nsdecls"]("w")} w:abstractNumId="{BULLET_NUM}"><w:multiLevelType w:val="hybridMultilevel"/>'
+    abstract = parse_xml(
+        f'<w:abstractNum {nsdecls("w")} w:abstractNumId="{BULLET_NUM}"><w:multiLevelType w:val="hybridMultilevel"/>'
         '<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="●"/>'
         '<w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr>'
         f'<w:rPr><w:rFonts w:ascii="{BODY_FONT}" w:hAnsi="{BODY_FONT}" w:cs="{BODY_FONT}" w:hint="default"/>'
         '<w:sz w:val="23"/></w:rPr></w:lvl></w:abstractNum>')
-    first_num = numbering.find(m["qn"]("w:num"))
+    first_num = numbering.find(qn("w:num"))
     if first_num is not None:
         first_num.addprevious(abstract)
     else:
         numbering.append(abstract)
-    numbering.append(m["parse_xml"](
-        f'<w:num {m["nsdecls"]("w")} w:numId="{BULLET_NUM}"><w:abstractNumId w:val="{BULLET_NUM}"/></w:num>'))
+    numbering.append(parse_xml(
+        f'<w:num {nsdecls("w")} w:numId="{BULLET_NUM}"><w:abstractNumId w:val="{BULLET_NUM}"/></w:num>'))
 
 
 
-def _bulleted(paragraph, m):
-    props = paragraph._p.get_or_add_pPr()
-    numbering = m["OxmlElement"]("w:numPr")
-    level, number = m["OxmlElement"]("w:ilvl"), m["OxmlElement"]("w:numId")
-    level.set(m["qn"]("w:val"), "0")
-    number.set(m["qn"]("w:val"), str(BULLET_NUM))
-    numbering.append(level)
-    numbering.append(number)
-    props.append(numbering)
+def _bulleted(paragraph):
+    numbering = _el("numPr")
+    numbering.append(_el("ilvl", val=0))
+    numbering.append(_el("numId", val=BULLET_NUM))
+    paragraph._p.get_or_add_pPr().append(numbering)
 
 
 
-def _cell_text(cell, text, m, bold=False, size=BODY_SIZE):
+def _cell_text(cell, text, bold=False, size=BODY_SIZE):
     paragraph = cell.paragraphs[0]
-    _spacing(paragraph, m)
-    _write(paragraph, text, m, size=size, bold=bold)
+    _spacing(paragraph)
+    _write(paragraph, text, size=size, bold=bold)
     return paragraph
 
 
 
-def _header_table(doc, header, m):
+def _header_table(doc, header):
     widths = [TABLE_WIDTH / 4] * 4
     table = doc.add_table(rows=3, cols=4)
-    _borders(table, m)
+    _borders(table)
     rows = table.rows
-    _cell_text(rows[0].cells[0], "Chair", m, bold=True)
-    _cell_text(rows[0].cells[1], header.get("chair", ""), m)
+    _cell_text(rows[0].cells[0], "Chair", bold=True)
+    _cell_text(rows[0].cells[1], header.get("chair", ""))
     merged = rows[0].cells[2].merge(rows[0].cells[3])
-    _cell_text(merged, header.get("chair_role", ""), m)
-    _cell_text(rows[1].cells[0], "Minutes recorded by", m, bold=True)
-    _cell_text(rows[1].cells[1], header.get("recorded_by", ""), m)
-    _cell_text(rows[1].cells[2], "Time", m, bold=True)
-    _cell_text(rows[1].cells[3], header.get("time", ""), m)
-    _cell_text(rows[2].cells[0], "Date of Meeting", m, bold=True)
-    _cell_text(rows[2].cells[1], long_date(header.get("date_iso")), m)
-    _cell_text(rows[2].cells[2], "Location", m, bold=True)
-    _cell_text(rows[2].cells[3], header.get("location", ""), m)
+    _cell_text(merged, header.get("chair_role", ""))
+    _cell_text(rows[1].cells[0], "Minutes recorded by", bold=True)
+    _cell_text(rows[1].cells[1], header.get("recorded_by", ""))
+    _cell_text(rows[1].cells[2], "Time", bold=True)
+    _cell_text(rows[1].cells[3], header.get("time", ""))
+    _cell_text(rows[2].cells[0], "Date of Meeting", bold=True)
+    _cell_text(rows[2].cells[1], long_date(header.get("date_iso")))
+    _cell_text(rows[2].cells[2], "Location", bold=True)
+    _cell_text(rows[2].cells[3], header.get("location", ""))
     for row, labels in zip(rows, ((0,), (0, 2), (0, 2))):
         for index in labels:
-            _shade(row.cells[index], m)
-        _min_height(row, 0.27, m)
-    _fixed(table, widths, m)
+            _shade(row.cells[index])
+        _min_height(row, 0.27)
+    _fixed(table, widths)
     return table
 
 
 
-def _name_grid(table, title, names, minimum_rows, m):
+def _name_grid(table, title, names, minimum_rows):
     start = len(table.rows)
     row = table.add_row()
     cell = row.cells[0].merge(row.cells[-1])
-    _shade(cell, m)
-    _cell_text(cell, title, m, bold=True)
-    _min_height(row, 0.25, m)
+    _shade(cell)
+    _cell_text(cell, title, bold=True)
+    _min_height(row, 0.25)
     count = max(minimum_rows, -(-len(names) // COLUMNS))
     for r in range(count):
         row = table.add_row()
-        _min_height(row, 0.25, m)
+        _min_height(row, 0.25)
         for c in range(COLUMNS):
             at = r * COLUMNS + c
-            _cell_text(row.cells[c], names[at] if at < len(names) else "", m)
+            _cell_text(row.cells[c], names[at] if at < len(names) else "")
     return start
 
 
 
-def _attendee_table(doc, attendees, apologies, m):
+def _attendee_table(doc, attendees, apologies):
     table = doc.add_table(rows=0, cols=COLUMNS)
-    _borders(table, m)
-    _name_grid(table, "Attendees", attendees, ATTENDEE_ROWS, m)
-    _name_grid(table, "Apologies", apologies, APOLOGY_ROWS, m)
-    _fixed(table, [TABLE_WIDTH / COLUMNS] * COLUMNS, m)
+    _borders(table)
+    _name_grid(table, "Attendees", attendees, ATTENDEE_ROWS)
+    _name_grid(table, "Apologies", apologies, APOLOGY_ROWS)
+    _fixed(table, [TABLE_WIDTH / COLUMNS] * COLUMNS)
     return table
 
 
 
-def _discussion_table(doc, rows, m):
+def _discussion_table(doc, rows):
     widths = [TABLE_WIDTH - 1.75, 1.75]
     table = doc.add_table(rows=1, cols=2)
-    _borders(table, m)
+    _borders(table)
     for cell, label in zip(table.rows[0].cells, ("Meeting discussion", "Lead")):
-        _shade(cell, m)
-        _cell_text(cell, label, m, bold=True)
-    _min_height(table.rows[0], 0.3, m)
-    _repeat_header(table.rows[0], m)
+        _shade(cell)
+        _cell_text(cell, label, bold=True)
+    _min_height(table.rows[0], 0.3)
+    _row_setting(table.rows[0], "tblHeader")
     for row in rows:
         new_row = table.add_row()
-        _keep_together(new_row, m)
+        _row_setting(new_row, "cantSplit")
         cells = new_row.cells
         heading = cells[0].paragraphs[0]
-        _spacing(heading, m, before=2, after=1)
-        _write(heading, row["title"], m, bold=True)
+        _spacing(heading, before=2, after=1)
+        _write(heading, row["title"], bold=True)
         bullets = [b for b in row.get("bullets", []) if b]
         for bullet in bullets:
             paragraph = cells[0].add_paragraph()
-            _spacing(paragraph, m, after=1)
-            _bulleted(paragraph, m)
-            _write(paragraph, bullet, m)
+            _spacing(paragraph, after=1)
+            _bulleted(paragraph)
+            _write(paragraph, bullet)
         if not bullets:
-            _spacing(cells[0].add_paragraph(), m, after=2)
-        _cell_text(cells[1], row.get("lead", ""), m)
-        _spacing(cells[1].paragraphs[0], m, before=2)
-    _fixed(table, widths, m)
+            _spacing(cells[0].add_paragraph(), after=2)
+        _cell_text(cells[1], row.get("lead", ""))
+        _spacing(cells[1].paragraphs[0], before=2)
+    _fixed(table, widths)
     return table
 
 
@@ -260,77 +225,73 @@ def _discussion_table(doc, rows, m):
 SIGNATURE_SPACE = 2.2
 
 
-def _recorded_by(doc, header, m):
-    _gap(doc, m, 28)
+def _recorded_by(doc, header):
+    _gap(doc, 28)
     paragraph = doc.add_paragraph()
-    _spacing(paragraph, m)
-    _write(paragraph, "Minutes recorded by: ", m, bold=True)
-    _write(paragraph, clean_text(header.get("recorded_by")), m)
+    _spacing(paragraph)
+    _write(paragraph, "Minutes recorded by: ", bold=True)
+    _write(paragraph, clean_text(header.get("recorded_by")))
     section = doc.sections[0]
     width = section.page_width - section.left_margin - section.right_margin
-    paragraph.paragraph_format.tab_stops.add_tab_stop(width - m["Inches"](SIGNATURE_SPACE))
-    _write(paragraph, "\tSignature:", m, bold=True)
+    paragraph.paragraph_format.tab_stops.add_tab_stop(width - Inches(SIGNATURE_SPACE))
+    _write(paragraph, "\tSignature:", bold=True)
 
 
 
-def _page_setup(doc, minutes, m, logo):
+def _page_setup(doc, minutes, logo):
     section = doc.sections[0]
-    section.page_width, section.page_height = m["Inches"](8.5), m["Inches"](11)
-    section.left_margin, section.right_margin = m["Inches"](PAGE_LEFT), m["Inches"](PAGE_RIGHT)
-    section.top_margin, section.bottom_margin = m["Inches"](1.2), m["Inches"](1.1)
-    section.header_distance, section.footer_distance = m["Inches"](0.5), m["Inches"](0.4)
+    section.page_width, section.page_height = Inches(8.5), Inches(11)
+    section.left_margin, section.right_margin = Inches(PAGE_LEFT), Inches(PAGE_RIGHT)
+    section.top_margin, section.bottom_margin = Inches(1.2), Inches(1.1)
+    section.header_distance, section.footer_distance = Inches(0.5), Inches(0.4)
     head = section.header.paragraphs[0]
     if logo and Path(logo).is_file():
-        head.add_run().add_picture(str(logo), width=m["Inches"](1.5))
+        head.add_run().add_picture(str(logo), width=Inches(1.5))
     iso = minutes["header"].get("date_iso")
     foot = section.footer.paragraphs[0]
-    _spacing(foot, m)
-    _write(foot, footer_title(iso, minutes["header"].get("title")), m, size=SMALL_SIZE, name=HEAD_FONT)
+    _spacing(foot)
+    _write(foot, footer_title(iso, minutes["header"].get("title")), size=SMALL_SIZE, name=HEAD_FONT)
     if short_date(iso):
         line = section.footer.add_paragraph()
-        _spacing(line, m)
-        _write(line, short_date(iso), m, size=SMALL_SIZE, name=HEAD_FONT)
+        _spacing(line)
+        _write(line, short_date(iso), size=SMALL_SIZE, name=HEAD_FONT)
 
 
 
-def _title(doc, minutes, m):
+def _title(doc, minutes):
     iso = minutes["header"].get("date_iso")
     for text in (minutes["header"].get("title") or TITLE, second_title(iso)):
         paragraph = doc.add_paragraph()
-        paragraph.alignment = m["WD_ALIGN_PARAGRAPH"].CENTER
-        paragraph.paragraph_format.right_indent = m["Inches"](TITLE_RIGHT_INDENT)
-        _spacing(paragraph, m, after=2)
-        _write(paragraph, text, m, size=TITLE_SIZE, name=HEAD_FONT, bold=True)
-    _spacing(paragraph, m, after=10)
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        paragraph.paragraph_format.right_indent = Inches(TITLE_RIGHT_INDENT)
+        _spacing(paragraph, after=2)
+        _write(paragraph, text, size=TITLE_SIZE, name=HEAD_FONT, bold=True)
+    _spacing(paragraph, after=10)
 
 
 
-def _gap(doc, m, points=10):
+def _gap(doc, points=10):
     paragraph = doc.add_paragraph()
-    _spacing(paragraph, m)
-    paragraph.paragraph_format.line_spacing = m["Pt"](points)
+    _spacing(paragraph)
+    paragraph.paragraph_format.line_spacing = Pt(points)
     return paragraph
 
 
 
 def build_minutes_docx(minutes, target, logo=LOGO):
-    m = _imports()
-    doc = m["Document"]()
+    doc = Document()
     normal = doc.styles["Normal"]
-    normal.font.name, normal.font.size = BODY_FONT, m["Pt"](BODY_SIZE)
-    _add_bullet_style(doc, m)
-    _page_setup(doc, minutes, m, logo)
-    for empty in list(doc.paragraphs):
-        if not empty.text:
-            doc.element.body.remove(empty._p)
-    _title(doc, minutes, m)
-    _header_table(doc, minutes["header"], m)
-    _gap(doc, m, 14)
-    _attendee_table(doc, minutes.get("attendees") or [], minutes.get("apologies") or [], m)
-    _gap(doc, m, 14)
-    _discussion_table(doc, minutes.get("rows") or [], m)
-    _recorded_by(doc, minutes["header"], m)
-    _gap(doc, m, 6)
+    normal.font.name, normal.font.size = BODY_FONT, Pt(BODY_SIZE)
+    _add_bullet_style(doc)
+    _page_setup(doc, minutes, logo)
+    _title(doc, minutes)
+    _header_table(doc, minutes["header"])
+    _gap(doc, 14)
+    _attendee_table(doc, minutes.get("attendees") or [], minutes.get("apologies") or [])
+    _gap(doc, 14)
+    _discussion_table(doc, minutes.get("rows") or [])
+    _recorded_by(doc, minutes["header"])
+    _gap(doc, 6)
     doc.core_properties.title = f"{minutes['header'].get('title') or TITLE} - {second_title(minutes['header'].get('date_iso'))}"
     doc.core_properties.author = "Meeting Notes Helper"
     doc.save(target if hasattr(target, "write") else str(target))

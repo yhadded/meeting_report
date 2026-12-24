@@ -3,10 +3,9 @@ import math
 import re
 import time
 from collections.abc import Mapping
-from datetime import date
 
 from config import MODEL
-from meeting.dates import long_day
+from meeting.dates import long_day, parse_day
 from meeting.transcript import line_text
 from model import llm
 from model.llm import RESERVE, TOKENS_PER_LINE
@@ -160,7 +159,7 @@ class Toolbox:
 
     def meeting_info(self):
         info = self.info
-        day = self.meeting_day()
+        day = parse_day(info.get("date_iso"))
         given = lambda value: value or "not given"
         return "\n".join([
             f"Date of the meeting: {long_day(day) + ' (' + day.isoformat() + ')' if day else 'not given'}",
@@ -170,13 +169,6 @@ class Toolbox:
             f"Attendees: {', '.join(info.get('attendees') or []) or 'not given'}",
             f"Apologies: {', '.join(info.get('apologies') or []) or 'none'}",
             f"Speakers: {', '.join(info.get('speakers') or []) or 'not given'}."])
-
-    def meeting_day(self):
-        try:
-            return date.fromisoformat(self.info.get("date_iso") or "")
-        except ValueError:
-            return None
-
 
     def tool_read_lines(self, start, end):
         start, end = self.clamp(start, end)
@@ -342,4 +334,4 @@ def investigate(passage, start, end, number, total, labels, legend, info, num_ct
                     on_step=on_step, on_wait=on_wait)
     trace = {"part": number, "lines": [first, last], "read": len(toolbox.seen), "of": count, "model_calls": run["model_calls"],
              "seconds": run["seconds"], "tokens": run["tokens"], "stopped": run["stopped"], "steps": run["steps"]}
-    return toolbox, run, trace
+    return toolbox, trace

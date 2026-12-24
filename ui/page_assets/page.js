@@ -1,4 +1,4 @@
-(function (root) {
+(function () {
   "use strict";
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                 "November", "December"];
@@ -73,13 +73,6 @@
     return y ? title + " Minutes " + y : title + " Minutes";
   }
 
-  var api = {readDay: readDay, longDate: longDate, shortDate: shortDate, secondTitle: secondTitle, footerTitle: footerTitle};
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.WPDates = api;
-})(typeof window !== "undefined" ? window : this);
-(function () {
-  "use strict";
-  var D = window.WPDates;
   var root = document.getElementById("root");
   var P = null, wrap = null, sheet = null, second = null, footTitle = null, footDate = null, body = null;
   var grids = {attendees: [], apologies: []};
@@ -392,10 +385,10 @@
     return table;
   }
   function updateDerived() {
-    second.textContent = D.secondTitle(goodIso);
+    second.textContent = secondTitle(goodIso);
     var title = sheet.querySelector('[data-f="title"]');
-    footTitle.textContent = D.footerTitle((title && clean(title.textContent)) || P.title_default, goodIso);
-    footDate.textContent = D.shortDate(goodIso);
+    footTitle.textContent = footerTitle((title && clean(title.textContent)) || P.title_default, goodIso);
+    footDate.textContent = shortDate(goodIso);
   }
 
   function build(page) {
@@ -442,7 +435,7 @@
     root.appendChild(pad);
     updateDerived();
     var date = sheet.querySelector('[data-f="date_text"]');
-    if (date && clean(date.textContent) && !D.readDay(date.textContent)) date.classList.add("wp-bad");
+    if (date && clean(date.textContent) && !readDay(date.textContent)) date.classList.add("wp-bad");
     lastSent = JSON.stringify(collect());
     if (observer) observer.disconnect();
     if (window.ResizeObserver) {
@@ -588,10 +581,10 @@
       box.classList.remove("wp-bad");
       box.removeAttribute("title");
     } else {
-      var iso = D.readDay(text);
+      var iso = readDay(text);
       if (iso) {
         goodIso = iso;
-        box.textContent = D.longDate(iso);
+        box.textContent = longDate(iso);
         box.classList.remove("wp-bad");
         box.removeAttribute("title");
       } else {
@@ -664,6 +657,5 @@
   window.addEventListener("message", function (event) {
     if (event.data && event.data.type === "streamlit:render") render(event.data.args);
   });
-  window.__wp = {collect: function () { return collect(); }};
   post("streamlit:componentReady", {apiVersion: 1});
 })();

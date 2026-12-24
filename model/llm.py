@@ -45,16 +45,25 @@ def ask_model(messages, num_ctx, schema=None, on_text=None):
 
 
 SCHEMA_ERROR = re.compile(r"schema|grammar|format", re.IGNORECASE)
+SIZE_LIMITS = ("maxLength", "minItems", "maxItems")
 
+
+
+def without_limits(shape):
+    if isinstance(shape, list):
+        return [without_limits(item) for item in shape]
+    if not isinstance(shape, dict):
+        return shape
+    return {key: without_limits(value) for key, value in shape.items() if key not in SIZE_LIMITS}
 
 
 def ask_minutes(messages, num_ctx, shape, on_text=None):
     try:
-        return ask_model(messages, num_ctx, schema=shape(False), on_text=on_text)
+        return ask_model(messages, num_ctx, schema=shape, on_text=on_text)
     except Exception as exc:
         if not SCHEMA_ERROR.search(str(exc)):
             raise
-        return ask_model(messages, num_ctx, schema=shape(True), on_text=on_text)
+        return ask_model(messages, num_ctx, schema=without_limits(shape), on_text=on_text)
 
 
 def parse_answer(answer):
@@ -67,9 +76,9 @@ def parse_answer(answer):
     return out
 
 
-def answered(messages, num_ctx, shape, live, number, total, first, last):
+def answered(messages, num_ctx, shape, live, first, last):
     if live:
-        live.part(number, total)
+        live.part()
     answer = ask_minutes(messages, num_ctx, shape, live.text if live else None)
     try:
         data = parse_answer(answer)
@@ -84,7 +93,7 @@ def meeting_lines(passage, first, last, body):
     return f"Meeting lines {first} to {last} of {passage['passage_id']}:\n\n{body}\n\n"
 
 
-def write_opening(passage, first, last, body, letters, labels, invitees, ask_chair, num_ctx, live, number, total):
+def write_opening(passage, first, last, body, letters, labels, invitees, ask_chair, num_ctx, live):
     listed = f"Invited people: {', '.join(invitees)}.\n" if invitees else ""
     who = f"Name these speakers: {', '.join('Speaker ' + x for x in letters)}.\n" if letters else ""
     messages = [
@@ -92,24 +101,23 @@ def write_opening(passage, first, last, body, letters, labels, invitees, ask_cha
         {"role": "user", "content": meeting_lines(passage, first, last, body) + listed + who
                                     + "Customer request: write the opening of the minutes."},
     ]
-    return answered(messages, num_ctx, lambda plain: opening_schema(letters, labels, invitees, ask_chair, plain),
-                    live, number, total, first, last)
+    return answered(messages, num_ctx, opening_schema(letters, labels, invitees, ask_chair), live, first, last)
 
 
-def write_part(passage, first, last, body, number, blocks, labels, legend, num_ctx, live, step, total, written=None):
+def write_part(passage, first, last, body, number, blocks, labels, legend, num_ctx, live, written=None):
     messages = [
         {"role": "system", "content": SYSTEM + STYLE + window_note(number, blocks, written or {}) + legend},
         {"role": "user", "content": meeting_lines(passage, first, last, body)
                                     + f"Customer request: write the discussion of this meeting.\n{STYLE_REMINDER}"},
     ]
-    return answered(messages, num_ctx, lambda plain: schema(labels, plain), live, step, total, first, last)
+    return answered(messages, num_ctx, schema(labels), live, first, last)
 
 
-def write_actions(passage, first, last, body, legend, closing, num_ctx, live, number, total):
+def write_actions(passage, first, last, body, legend, closing, num_ctx, live):
     wanted = "the action items and the closing" if closing else "the action items"
     messages = [
         {"role": "system", "content": ACTIONS_SYSTEM + (CLOSING_NOTE if closing else "") + legend},
         {"role": "user", "content": meeting_lines(passage, first, last, body)
                                     + f"Customer request: write {wanted} of this meeting."},
     ]
-    return answered(messages, num_ctx, lambda plain: actions_schema(closing, plain), live, number, total, first, last)
+    return answered(messages, num_ctx, actions_schema(closing), live, first, last)

@@ -260,19 +260,17 @@ def live_rows(parts, chair="", names=None, everyone=(), spoke=None):
 
 class Live:
 
-    def __init__(self, callback, frame, context, interval=0.25, clock=time.monotonic):
-        self.callback, self.frame, self.interval, self.clock = callback, frame, interval, clock
-        self.context = context
-        self.done, self.current, self.total, self.sent = [], None, 1, None
+    def __init__(self, callback, frame, context, interval):
+        self.callback, self.frame, self.context, self.interval = callback, frame, context, interval
+        self.done, self.current, self.sent = [], None, 0
 
-    def part(self, number, total):
-        self.total, self.current = total, ""
+    def part(self):
+        self.current = ""
         self.send()
 
     def text(self, text):
         self.current = text
-        now = self.clock()
-        if self.sent is None or now - self.sent >= self.interval:
+        if time.monotonic() - self.sent >= self.interval:
             self.send()
 
     def finish(self, data):
@@ -284,7 +282,7 @@ class Live:
         parts = list(self.done)
         if self.current is not None:
             parts.append(partial_json(self.current) or {})
-        self.sent = self.clock()
+        self.sent = time.monotonic()
         context = self.context(parts[0] if parts else {})
         self.callback(dict(self.frame, rows=live_rows(parts, **context)))
 
@@ -304,16 +302,9 @@ PART_FOLD = 20
 def window_ranges(n_lines, size, overlap, fold):
     if n_lines <= size:
         return [(0, n_lines)]
-    ranges, start = [], 0
-    while True:
-        end = min(start + size, n_lines)
-        ranges.append((start, end))
-        if end == n_lines:
-            break
-        start += size - overlap
+    ranges = [(start, min(start + size, n_lines)) for start in range(0, n_lines - overlap, size - overlap)]
     if len(ranges) > 1 and ranges[-1][1] - ranges[-2][1] < fold:
-        ranges.pop()
-        ranges[-1] = (ranges[-1][0], n_lines)
+        ranges[-2:] = [(ranges[-2][0], n_lines)]
     return ranges
 
 
@@ -349,7 +340,7 @@ def read_meeting_with_tools(passage, speakers, frame, num_ctx, progress, trace, 
         info = meeting_info(frame, speakers, utterances)
         of_part = "" if len(ranges) == 1 else f", part {number} of {len(ranges)}"
         started = time.monotonic()
-        toolbox, run, record = investigate(passage, start, end, number, len(ranges), labels, legend, info, num_ctx,
+        toolbox, record = investigate(passage, start, end, number, len(ranges), labels, legend, info, num_ctx,
                                            progress)
         if not toolbox.seen:
             raise ValueError("The agent did not read any transcript lines. Check that the model supports tool calling in your Ollama version, then try again.")
@@ -435,8 +426,7 @@ def write_minutes(passage, seen, who, num_ctx, progress, live, trace, timed):
         return data
 
     data = write("Writing the opening", chunks[0], lambda first, last, body: write_opening(
-        passage, first, last, body, who.letters, who.shown.values(), who.invitees, not who.given, num_ctx, live,
-        1, total))
+        passage, first, last, body, who.letters, who.shown.values(), who.invitees, not who.given, num_ctx, live))
     who.learn(data)
     opened = live_rows([data], **who.context(data))[0]
     if opened["bullets"]:
@@ -449,7 +439,7 @@ def write_minutes(passage, seen, who, num_ctx, progress, live, trace, timed):
     for number, block in enumerate(blocks, 1):
         of_block = "" if len(blocks) == 1 else f", block {number} of {len(blocks)}"
         data = write(f"Writing the discussion{of_block}", block, lambda first, last, body: write_part(
-            passage, first, last, body, number, len(blocks), labels, legend, num_ctx, live, 1 + number, total,
+            passage, first, last, body, number, len(blocks), labels, legend, num_ctx, live,
             {title: list(points) for title, points in written.items()}))
         for row in live_rows([parts[0], data], **who.context(parts[0]))[1:-2]:
             written.setdefault(row["title"], []).extend(row["bullets"])
@@ -458,7 +448,7 @@ def write_minutes(passage, seen, who, num_ctx, progress, live, trace, timed):
         closing = number == len(chunks)
         step = "Writing the actions and closing" if closing else "Writing the actions"
         write(f"{step}{of_chunk}", chunk, lambda first, last, body: write_actions(
-            passage, first, last, body, legend, closing, num_ctx, live, 1 + len(blocks) + number, total))
+            passage, first, last, body, legend, closing, num_ctx, live))
     return parts
 
 

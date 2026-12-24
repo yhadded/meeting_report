@@ -2,15 +2,11 @@ import re
 import time
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from meeting.dates import parse_day
 from minutes.build import build_minutes, count_parts
-from minutes.template import edited_minutes
-from minutes.word import minutes_docx_bytes
 from model.agent import describe
-from ui.editor import (current_state, DOCX_TYPE, download_button, editable_minutes, file_builder, Gate,
-    GATE_KEY, live_html, page_style)
+from ui.editor import current_state, DOCX_TYPE, editable_minutes, file_builder, Gate, GATE_KEY, live_html, page_style
 from ui.theme import loading, minutes_empty
 
 
@@ -45,10 +41,7 @@ def elapsed_clock():
             "<script>const s=Date.now();setInterval(()=>{const n=Math.floor((Date.now()-s)/1000);"
             "document.getElementById('t').textContent='Time elapsed: '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},500)"
             "</script>")
-    if hasattr(st, "iframe"):
-        st.iframe(page, height=32)
-    else:
-        components.html(page, height=32)
+    st.iframe(page, height=32)
 
 
 
@@ -148,10 +141,9 @@ def show_minutes(res):
     st.subheader("Meeting minutes")
     editable_minutes(res)
     state = current_state(res)
-    edited = edited_minutes(minutes, state)
     stem = re.sub(r"[^A-Za-z0-9_-]+", "_", f"minutes_{res['passage']}")
     with st.container(key="mn_download"):
-        download_button("Download Word", file_builder(minutes, state, gate), lambda: minutes_docx_bytes(edited),
-                        f"{stem}.docx", DOCX_TYPE, icon=":material/download:")
+        st.download_button("Download Word", data=file_builder(minutes, state, gate), file_name=f"{stem}.docx", mime=DOCX_TYPE,
+                           type="primary", icon=":material/download:")
     time_spent(res["result"])
     agent_steps(res["result"])
