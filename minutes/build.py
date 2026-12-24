@@ -1,7 +1,8 @@
-import json
 import re
 import time
 from collections import Counter
+
+from pydantic_core import from_json
 
 from meeting.dates import in_digits, spoken_time
 from meeting.transcript import LINE_ID, same_person, speaker_entries, speaker_labels, speaker_legend, speaker_name
@@ -54,8 +55,6 @@ def resolve_names(passage, speakers, rows, letters, invitees):
     return parse_names(rows, letters, invitees, taken, words, said)
 
 
-MAX_CUTS = 14
-
 TEMPLATE_PART = r"(?:opening|welcome|introductions?|agenda|closing|closure|conclusions?|adjournment|remarks|overview)"
 
 TEMPLATE_TITLE = re.compile(
@@ -91,50 +90,10 @@ MEETING_END = re.compile(r"^the (?:group|meeting) (?:was )?(?:concluded|adjourne
 
 
 def partial_json(text):
-    text = text or ""
-    start = next((i for i, ch in enumerate(text) if ch in "{["), None)
-    if start is None:
+    try:
+        return from_json(text[text.find("{"):], allow_partial="trailing-strings")
+    except ValueError:
         return None
-    text = text[start:]
-    stack, in_string, escaped, hex_left = [], False, False, 0
-    cuts = []
-    for i, ch in enumerate(text):
-        if in_string:
-            if hex_left:
-                hex_left -= 1
-            elif escaped:
-                escaped = False
-                if ch == "u":
-                    hex_left = 4
-            elif ch == "\\":
-                escaped = True
-            elif ch == '"':
-                in_string = False
-            continue
-        if ch == '"':
-            in_string = True
-        elif ch in "{[":
-            stack.append("}" if ch == "{" else "]")
-            cuts.append((text[:i + 1], "".join(reversed(stack))))
-        elif ch in "}]":
-            if stack:
-                stack.pop()
-            cuts.append((text[:i + 1], "".join(reversed(stack))))
-        elif ch == ",":
-            cuts.append((text[:i], "".join(reversed(stack))))
-    tail = text
-    if in_string:
-        if hex_left:
-            tail = tail[:len(tail) - (4 - hex_left) - 2]
-        elif escaped:
-            tail = tail[:-1]
-        tail += '"'
-    for kept, closers in [(tail, "".join(reversed(stack)))] + cuts[::-1][:MAX_CUTS]:
-        try:
-            return json.loads(kept + closers)
-        except ValueError:
-            continue
-    return None
 
 
 
@@ -332,15 +291,17 @@ class Live:
 LIVE_INTERVAL = 0.25
 
 
-WINDOW_LINES = 60
+BLOCK_LINES = 120
 
-WINDOW_OVERLAP = 10
+BLOCK_FOLD = 40
 
-WINDOW_FOLD = 20
+PART_OVERLAP = 10
+
+PART_FOLD = 20
 
 
 
-def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDOW_FOLD):
+def window_ranges(n_lines, size, overlap, fold):
     if n_lines <= size:
         return [(0, n_lines)]
     ranges, start = [], 0
@@ -355,25 +316,18 @@ def window_ranges(n_lines, size=WINDOW_LINES, overlap=WINDOW_OVERLAP, fold=WINDO
         ranges[-1] = (ranges[-1][0], n_lines)
     return ranges
 
-WINDOW_SIZE = 120
-
 
 
 def part_ranges(n_lines, num_ctx):
-    fits = n_lines <= line_budget(num_ctx)
-    size = max(WINDOW_FOLD, min(WINDOW_SIZE, line_budget(num_ctx) - WINDOW_FOLD))
-    return [(0, n_lines)] if fits else window_ranges(n_lines, size, WINDOW_OVERLAP)
+    budget = line_budget(num_ctx)
+    if n_lines <= budget:
+        return [(0, n_lines)]
+    return window_ranges(n_lines, max(PART_FOLD, min(BLOCK_LINES, budget - PART_FOLD)), PART_OVERLAP, PART_FOLD)
 
 
 
 def count_parts(n_lines, num_ctx):
     return len(part_ranges(n_lines, num_ctx))
-
-
-
-BLOCK_LINES = 120
-
-BLOCK_FOLD = 40
 
 
 
@@ -536,17 +490,9 @@ def minutes_frame(fields, attendance, speakers, utterances):
 
 
 
-def opening_speaker(items, speakers, utterances):
-    spoke = {u["line_id"]: u["speaker"] for u in utterances}
-    said = Counter()
-    for item in items:
-        ids = LINE_ID.findall(str(item.get("line_ids"))) if isinstance(item, dict) else []
-        if ids and ids[0] in spoke:
-            said[spoke[ids[0]]] += 1
-    if not said:
-        return ""
-    letter = said.most_common(1)[0][0]
-    return speaker_name(speakers[letter]) if letter in speakers else f"Speaker {letter}"
+def opening_speaker(items, spoke):
+    said = Counter(name for item in items for name in _cited(item, spoke)[:1])
+    return said.most_common(1)[0][0] if said else ""
 
 
 
@@ -571,9 +517,9 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress
     trace = {"method": "agent", "parts": [], "timings": []}
     seen = read_meeting_with_tools(passage, speakers, frame, num_ctx, progress, trace, timed)
     parts = write_minutes(passage, seen, who, num_ctx, progress, view, trace, timed)
-    chair = who.chair(parts[0]) or opening_speaker(parts[0]["opening"], speakers, utterances)
-    frame["header"]["chair"] = chair
-    context = dict(who.context(parts[0]), chair=chair)
+    context = who.context(parts[0])
+    chair = context["chair"] or opening_speaker(parts[0]["opening"], context["spoke"])
+    frame["header"]["chair"] = context["chair"] = chair
     opening, *rows, actions, closing = live_rows(parts, **context)
     closing["lead"] = chair
     opening["bullets"] = opening["bullets"] or [NO_OPENING]
