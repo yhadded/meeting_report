@@ -109,7 +109,9 @@ A meeting of 439 lines takes 1 opening call, 4 discussion calls and 1 actions ca
 
 **No redundancy.** Opening and Welcome, Actions and Follow-up and Closing are rows of the template: a topic with one of those names is left out, and the closing does not list the tasks again. Topics with the same title, or the same words before "and" (two or more, such as "Target Group"), are merged. A point that uses mostly the same words as an earlier one, in any topic, is written only once. A "Speaker A" written after that speaker was named is replaced by the name.
 
-**Checks on what the model wrote.** The minutes report outcomes, not the back-and-forth: a line that only says somebody suggested or proposed something is removed, and so is "The group agreed" when the cited lines all come from one speaker who is not the chair. A question with no decision is meant to be written as left open. A topic's lead is changed to the speaker of most of the cited lines when that is clear. Receiving something, such as instructions by e-mail, is not kept as a task.
+**Outcomes, not the back-and-forth.** The model is told to write only the decision where one was made, without who suggested what, and to write the options discussed ("Left open: ...") only where nothing was decided. Findings and requirements that a presenter reports are kept.
+
+**Checks on what the model wrote.** "The group agreed" becomes "It was suggested" when the cited lines all come from one speaker who is not the chair. A topic's lead is changed to the speaker of most of the cited lines when that is clear. Receiving something, such as instructions by e-mail, is not kept as a task.
 
 **Actions.** For each task the model writes what is to be done and then everyone who has to do it. The program writes it as one sentence, such as "Ian and Rose to ...", or "All to ..." when it is for everyone or for every speaker, and joins entries that are the same task.
 
