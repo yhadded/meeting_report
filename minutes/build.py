@@ -73,6 +73,19 @@ REPORTING_WORDS = {"it", "was", "were", "that", "group", "team", "decided", "agr
 
 NEGATIONS = {"not", "no", "never", "without"}
 
+CONTAINED = 0.8
+
+CONTAINED_WORDS = 6
+
+LEAD_SHARE = 0.7
+
+LEAD_LINES = 3
+
+CLAIMED = re.compile(r"^(?:(?:the )?(?:group|team) (?:agreed|decided)|it was (?:agreed|decided)|agreed|decided)"
+                     r" (that|to)\b", re.IGNORECASE)
+
+NOT_A_TASK = re.compile(r"^(?:receive|be sent|be given|await)\b", re.IGNORECASE)
+
 
 
 def partial_json(text):
@@ -159,6 +172,39 @@ def _same(a, b):
     return len(x & y) / len(x | y) >= SAME_TASK
 
 
+def _covered(new, old):
+    x, y = _words(new), _words(old)
+    if x & NEGATIONS != y & NEGATIONS or not {w for w in x if w.isdigit()} <= y:
+        return False
+    x, y = x - REPORTING_WORDS, y - REPORTING_WORDS
+    return len(x) >= CONTAINED_WORDS and len(x & y) / len(x) >= CONTAINED
+
+
+def _cited(item, spoke):
+    ids = LINE_ID.findall(str(item.get("line_ids"))) if isinstance(item, dict) else []
+    return [spoke[i] for i in ids if i in spoke]
+
+
+def _points(items, spoke, chair):
+    out = []
+    for item in items if isinstance(items, list) else []:
+        for text in _bullets([item]):
+            said = set(_cited(item, spoke))
+            if len(said) == 1 and chair not in said:
+                text = CLAIMED.sub(lambda m: f"It was suggested {m.group(1).lower()}", text)
+            out.append(text)
+    return out
+
+
+def _led_by(items, spoke, lead):
+    said = Counter(name for item in items if isinstance(items, list) for name in _cited(item, spoke))
+    if not said:
+        return lead
+    name, lines = said.most_common(1)[0]
+    total = sum(said.values())
+    return name if total >= LEAD_LINES and lines / total >= LEAD_SHARE else lead
+
+
 def _joined(names):
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
@@ -182,7 +228,7 @@ def _actions(items, names, everyone):
         for owner in owners:
             task = re.sub(rf"^{re.escape(owner)}\s+to\s+", "", task, flags=re.IGNORECASE)
         task = re.sub(r"^to\s+", "", task, flags=re.IGNORECASE)
-        if not task:
+        if not task or NOT_A_TASK.match(task):
             continue
         entry = next((t for t in tasks if _same(t["task"], task)), None)
         if entry is None:
@@ -202,8 +248,8 @@ def _actions(items, names, everyone):
     return out
 
 
-def live_rows(parts, chair="", names=None, everyone=()):
-    names = names or {}
+def live_rows(parts, chair="", names=None, everyone=(), spoke=None):
+    names, spoke = names or {}, spoke or {}
     parts = [p if isinstance(p, dict) else {} for p in parts] or [{}]
     opening = [_renamed(b, names) for b in _bullets(parts[0].get("opening"))]
     rows = [{"title": OPENING_TITLE, "lead": chair, "bullets": opening}]
@@ -214,13 +260,16 @@ def live_rows(parts, chair="", names=None, everyone=()):
             if not isinstance(topic, dict):
                 continue
             title = _renamed(clean_text(topic.get("title")), names)
-            bullets = [_renamed(b, names) for b in _bullets(topic.get("bullets"))]
+            items = topic.get("bullets") if isinstance(topic.get("bullets"), list) else []
+            bullets = [_renamed(b, names) for b in _points(items, spoke, chair)]
             if not (title or bullets) or TEMPLATE_TITLE.search(title):
                 continue
-            row, lead = named.get(title.casefold()), _renamed(clean_text(topic.get("lead")), names)
+            row = named.get(title.casefold())
+            lead = _led_by(items, spoke, _renamed(clean_text(topic.get("lead")), names))
             fresh = []
             for bullet in bullets:
-                if not any(_same(bullet, other) for other in written):
+                here = (row["bullets"] if row else []) + fresh
+                if not any(_same(bullet, other) for other in written) and not any(_covered(bullet, b) for b in here):
                     fresh.append(bullet)
                     written.append(bullet)
             if row:
@@ -385,7 +434,8 @@ class Who:
     def context(self, opening):
         chair = self.chair(opening)
         return {"chair": chair, "names": {x: self.name(x) for x in self.found},
-                "everyone": [self.name(x) for x in self.shown]}
+                "everyone": [self.name(x) for x in self.shown],
+                "spoke": {u["line_id"]: self.name(u["speaker"]) for u in self.passage["utterances"]}}
 
     def learn(self, opening):
         if self.found or not self.letters:

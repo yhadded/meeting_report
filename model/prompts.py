@@ -35,6 +35,8 @@ SYSTEM = (
     "lead: for each topic, the speaker who introduced or presented it, written as the name that starts their lines. "
     "Leave it empty when nobody led the topic or you cannot tell. "
     "line_ids: for each bullet the IDs of 1 to 4 lines it comes from. "
+    "One person saying 'I think', 'in my opinion', 'we could' or 'maybe' is a suggestion, also when nobody objects. "
+    "State a figure, such as a price, once in a topic. "
     "Write 'agreed' or 'decided' only when the lines show the group agreeing; otherwise write that it was suggested "
     "or discussed. State each point once: never repeat or reword a point you have already written. "
     "Never invent names, numbers, dates or decisions. Write only what the lines show."
@@ -47,7 +49,8 @@ OPENING_SYSTEM = (
     "its line numbers, and then the name. Use what is said in any line: a speaker who introduces themselves; a speaker who "
     "is called by name, who is usually the one who answers right after, or the one who spoke just before when somebody "
     "thanks them; a task or a report that somebody gives to a named person and the speaker who then accepts it or reports "
-    "on it. A speaker who says a name to somebody else is not that person. Each name belongs to one speaker only. If "
+    "on it; somebody mentioned as doing a piece of work, and the speaker who presents that work as their own. "
+    "A speaker who says a name to somebody else is not that person. Each name belongs to one speaker only. If "
     "nothing shows who a speaker is, answer 'unknown': never guess. "
     "chair: the speaker who runs the meeting, usually the one who opens it. "
     "opening: how the meeting started (called to order, welcome, purpose or agenda), from the first lines only, 1 or 2 "
@@ -63,7 +66,9 @@ ACTIONS_SYSTEM = (
     "including those for everyone and those given to a role or a group. These are not actions: ideas, wishes and "
     "suggestions about the subject that nobody was asked to carry out; what somebody presents or explains during the "
     "meeting; things already done; the timetable of the day, such as breaks or working time. Something that will be sent "
-    "or given to people is not their task. "
+    "or given to people is not their task. Being told to note or record something, to share or upload work, or to solve "
+    "a problem that came up ('I will figure that out') is a task, and so is what the chair says they will do. Write one "
+    "entry for each different task, also the small ones said just before the meeting ends. "
     "task: what has to be done, starting with a verb, without any name in it. Give a deadline only if one was said. "
     "owners: everyone who has to do this same task, as a list of names as written on the lines, or the role or group "
     "that was named, or 'All' when it is for everyone. Write each task ONCE with all its owners: never one entry per "
@@ -140,9 +145,9 @@ def schema(labels, plain=False):
 
 def actions_schema(closing, plain=False):
     action = _object({
+        "line_ids": _bullet_schema(plain)["properties"]["line_ids"],
         "task": {"type": "string"} if plain else {"type": "string", "maxLength": 300},
-        "owners": {"type": "array", "items": {"type": "string"}},
-        "line_ids": _bullet_schema(plain)["properties"]["line_ids"]})
+        "owners": {"type": "array", "items": {"type": "string"}}})
     props = {"actions": _list(action, MAX_ACTIONS, plain)}
     if closing:
         props["closing"] = _list(_bullet_schema(plain), MAX_EDGE, plain)

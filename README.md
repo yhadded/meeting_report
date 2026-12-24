@@ -109,6 +109,8 @@ A meeting of 439 lines takes 1 opening call, 4 discussion calls and 1 actions ca
 
 **No redundancy.** Opening and Welcome, Actions and Follow-up and Closing are rows of the template: a topic with one of those names is left out, and the closing does not list the tasks again. Topics with the same title are merged and a point that uses almost the same words as an earlier one is written only once. A "Speaker A" written after that speaker was named is replaced by the name.
 
+**Checks on what the model wrote.** "The group agreed" becomes "It was suggested" when the cited lines all come from one speaker who is not the chair. A topic's lead is changed to the speaker of most of the cited lines when that is clear. "To receive something" is not kept as a task.
+
 **Actions.** For each task the model writes what is to be done and then everyone who has to do it. The program writes it as one sentence, such as "Ian and Rose to ...", or "All to ..." when it is for everyone or for every speaker, and joins entries that are the same task.
 
 Each entry also names the transcript lines it came from. The answer is streamed, so the page fills in while the model writes (the **live view**). An empty answer is asked for again, up to twice. If Ollama refuses the length limits of the JSON form, the call is repeated without them. A clock runs during generation and each step is listed with its time.
