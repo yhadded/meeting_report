@@ -15,8 +15,9 @@ SYSTEM = (
     "Also give separate rows to distinct discussion topics even when they concern the same product. Within each topic, use one bullet for each distinct substantive point, in the order discussed. Preserve separate figures, findings, requirements, concerns, suggestions, alternatives and outcomes rather than combining them into a vague summary. Use several bullets when the discussion supports them, but never split one point merely to increase the bullet count. "
     f"Use specific titles of 2 to 7 words, not generic headings. Give each topic 1 to {MAX_BULLETS} substantive bullets; "
     f"at most {MAX_TOPICS} topics. "
-    "Never make a topic for tasks, action items, follow-up, the opening or the closing. Put a decision in the topic it "
-    "is about. Write numbers, ages, prices and percentages in digits. "
+    "The minutes already have the rows 'Opening and Welcome', 'Actions and Follow-up' and 'Closing', written "
+    "separately: never make a topic for the welcome, the agenda, introductions, tasks, follow-up or the end of the "
+    "meeting, and never repeat what those rows hold. Put a decision in the topic it is about, once. Write numbers, ages, prices and percentages in digits. "
     "Write in the style of official department minutes: formal, neutral, third person. One point per bullet, usually one "
     "sentence of 12 to 30 words, two only when the second is needed. Give a topic as many bullets as it has points, each "
     "stating the substance: the finding, figure, requirement, reason or outcome, never only that something was discussed. "
@@ -72,8 +73,8 @@ ACTIONS_SYSTEM = (
 
 CLOSING_NOTE = (
     " closing: after the actions, how the meeting ended (thanks, next meeting, adjourned), from the last lines, at most 2 "
-    "bullets, formal and in the past tense, calling the person who runs the meeting 'the Chair'. An empty list if the "
-    "lines show nothing of it. line_ids: the IDs of the lines each entry comes from."
+    "bullets, formal and in the past tense, calling the person who runs the meeting 'the Chair'. Never list or sum up the "
+    "tasks again in the closing. An empty list if the lines show nothing of it. line_ids: the IDs of the lines each entry comes from."
 )
 
 STYLE = (" Write the bullets in the past tense, also for deadlines and plans. Something scheduled for later may say 'will'. "
@@ -82,14 +83,17 @@ STYLE_REMINDER = ("Reminder: past tense for every bullet, dates with the day num
                   "only what the lines show.")
 
 
-def window_note(number, total, titles=()):
-    if total <= 1:
-        return ""
-    note = (f" These lines are part {number} of {total} of the meeting. Write only what these lines show, with every "
-            f"point and figure in them.")
-    if titles:
-        note += (f" Topics already written from earlier lines: {'; '.join(titles)}. If these lines continue one of them, "
-                 f"use exactly the same title and add only the new points.")
+def window_note(number, total, written):
+    note = ""
+    if total > 1:
+        note = (f" These lines are part {number} of {total} of the meeting. Write only what these lines show, with every "
+                f"point and figure in them.")
+    if written:
+        done = "\n".join(f"{title}: {' '.join(points)}" for title, points in written.items())
+        note += (" The minutes already hold the text below. Never write any of it again, in the same or in other words, "
+                 "also when these lines repeat or sum it up. Write everything else these lines show. A new detail about "
+                 "a subject already listed goes under its exact title, as the new detail only.\n"
+                 f"ALREADY WRITTEN:\n{done}\nEND OF WHAT IS ALREADY WRITTEN.")
     return note
 
 

@@ -118,6 +118,11 @@ class Who:
         self.frame["header"]["chair"] = self.name(letter)
         return self.frame["header"]["chair"]
 
+    def context(self, opening):
+        chair = self.chair(opening)
+        return {"chair": chair, "names": {x: self.name(x) for x in self.found},
+                "everyone": [self.name(x) for x in self.shown]}
+
     def learn(self, opening):
         if self.found or not self.letters:
             return
@@ -142,7 +147,7 @@ def write_minutes(passage, seen, who, num_ctx, progress, live, trace, timed):
     blocks = ranges(BLOCK_LINES)
     chunks = ranges(line_budget(num_ctx))
     total = 1 + len(blocks) + len(chunks)
-    parts, titles = [], []
+    parts, written = [], {}
 
     def write(step, block, ask):
         if progress:
@@ -158,9 +163,11 @@ def write_minutes(passage, seen, who, num_ctx, progress, live, trace, timed):
         passage, first, last, body, who.letters, who.shown.values(), who.invitees, not who.given, num_ctx, live,
         1, total))
     who.learn(data)
+    opened = live_rows([data], **who.context(data))[0]
+    if opened["bullets"]:
+        written[opened["title"]] = opened["bullets"]
     if who.letters:
         trace["parts"][0]["names"] = {f"Speaker {x}": name for x, name in who.found.items()}
-    who.chair(data)
 
     labels = list(line_labels(who.speakers, utterances).values())
     legend = speaker_legend(who.speakers, speaker_labels(who.speakers))
@@ -168,13 +175,9 @@ def write_minutes(passage, seen, who, num_ctx, progress, live, trace, timed):
         of_block = "" if len(blocks) == 1 else f", block {number} of {len(blocks)}"
         data = write(f"Writing the discussion{of_block}", block, lambda first, last, body: write_part(
             passage, first, last, body, number, len(blocks), labels, legend, num_ctx, live, 1 + number, total,
-            list(titles)))
-        for topic in data.get("topics") or []:
-            if not isinstance(topic, dict):
-                continue
-            title = clean_text(topic.get("title"))
-            if title and title not in titles:
-                titles.append(title)
+            {title: list(points) for title, points in written.items()}))
+        for row in live_rows([parts[0], data], **who.context(parts[0]))[1:-2]:
+            written.setdefault(row["title"], []).extend(row["bullets"])
     for number, chunk in enumerate(chunks, 1):
         of_chunk = "" if len(chunks) == 1 else f", part {number} of {len(chunks)}"
         closing = number == len(chunks)
@@ -243,13 +246,14 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress
     frame["header"]["time"] = frame["header"].get("time") or spoken_time([u["text"] for u in utterances])
     who = Who(passage, speakers, frame, attendance)
 
-    view = Live(live, frame, who.chair, LIVE_INTERVAL) if live else None
+    view = Live(live, frame, who.context, LIVE_INTERVAL) if live else None
     trace = {"method": "agent", "parts": [], "timings": []}
     seen = read_meeting_with_tools(passage, speakers, frame, num_ctx, progress, trace, timed)
     parts = write_minutes(passage, seen, who, num_ctx, progress, view, trace, timed)
     chair = who.chair(parts[0]) or opening_speaker(parts[0]["opening"], speakers, utterances)
     frame["header"]["chair"] = chair
-    opening, *rows, actions, closing = live_rows(parts, chair)
+    context = dict(who.context(parts[0]), chair=chair)
+    opening, *rows, actions, closing = live_rows(parts, **context)
     closing["lead"] = chair
     opening["bullets"] = opening["bullets"] or [NO_OPENING]
     actions["bullets"] = actions["bullets"] or [NO_ACTIONS]

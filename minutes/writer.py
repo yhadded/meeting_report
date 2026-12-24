@@ -58,9 +58,9 @@ def write_opening(passage, first, last, body, letters, labels, invitees, ask_cha
                     live, number, total, first, last)
 
 
-def write_part(passage, first, last, body, number, blocks, labels, legend, num_ctx, live, step, total, titles=()):
+def write_part(passage, first, last, body, number, blocks, labels, legend, num_ctx, live, step, total, written=None):
     messages = [
-        {"role": "system", "content": SYSTEM + STYLE + window_note(number, blocks, titles) + legend},
+        {"role": "system", "content": SYSTEM + STYLE + window_note(number, blocks, written or {}) + legend},
         {"role": "user", "content": meeting_lines(passage, first, last, body)
                                     + f"Customer request: write the discussion of this meeting.\n{STYLE_REMINDER}"},
     ]

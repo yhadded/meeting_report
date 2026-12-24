@@ -105,9 +105,11 @@ A meeting of 439 lines takes 1 opening call, 4 discussion calls and 1 actions ca
 
 **Lead column.** It is filled while the page is being written: the chair (from the invite, or chosen by the model) appears before the opening and the closing, the model picks each topic's lead from the speakers before writing its points, and Actions shows "All / Respective Leads".
 
-**Discussion blocks.** A last block under 40 lines is joined to the one before. Each block is told the topic titles already written, so it continues them under the same title. Topics with the same title are merged, topics about tasks or follow-up are left out, and a point that uses almost the same words as an earlier one is written only once.
+**Discussion blocks.** A last block under 40 lines is joined to the one before. Each block is given everything already written and told never to write it again, so it adds only what is new, under the same title when the subject is already there.
 
-**Actions.** For each task the model writes what is to be done and then everyone who has to do it. The program writes it as one sentence, such as "Ian and Rose to ...", or "All to ..." for everyone, and joins entries that are the same task.
+**No redundancy.** Opening and Welcome, Actions and Follow-up and Closing are rows of the template: a topic with one of those names is left out, and the closing does not list the tasks again. Topics with the same title are merged and a point that uses almost the same words as an earlier one is written only once. A "Speaker A" written after that speaker was named is replaced by the name.
+
+**Actions.** For each task the model writes what is to be done and then everyone who has to do it. The program writes it as one sentence, such as "Ian and Rose to ...", or "All to ..." when it is for everyone or for every speaker, and joins entries that are the same task.
 
 Each entry also names the transcript lines it came from. The answer is streamed, so the page fills in while the model writes (the **live view**). An empty answer is asked for again, up to twice. If Ollama refuses the length limits of the JSON form, the call is repeated without them. A clock runs during generation and each step is listed with its time.
 
