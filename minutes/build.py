@@ -8,6 +8,7 @@ from minutes.template import ACTIONS_LEAD, blank_header, clean_text, NO_ACTIONS,
 from minutes.writer import write_actions, write_part
 from meeting.people import same_person
 from model.agent import investigate, line_budget
+from model.review import review_topics, FOLLOW_UP
 from model.speakers import find_names, unnamed_letters, UNNAMED
 from tools.toolbox import evidence_text
 
@@ -205,6 +206,12 @@ def build_minutes(passage, fields=None, attendance=None, num_ctx=32768, progress
     trace = {"method": "agent", "parts": [], "timings": []}
     parts = read_meeting_with_tools(passage, speakers, frame, attendance, num_ctx, progress, view, trace, timed)
     opening, *rows, actions, closing = with_names(live_rows(parts), speakers)
+    rows = [row for row in rows if not FOLLOW_UP.search(row["title"])]
+    if progress:
+        progress(1, 1, "Removing repeated points")
+    started = time.monotonic()
+    rows = review_topics(rows, num_ctx)
+    lap(trace, timed, "Removing repeated points", started)
     chair = frame["header"].get("chair") or opening_speaker(parts[0]["opening"], speakers, utterances)
     frame["header"]["chair"] = chair
     frame["header"]["time"] = frame["header"].get("time") or spoken_time([u["text"] for u in utterances])

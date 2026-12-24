@@ -77,7 +77,7 @@ def live_html(minutes):
         if i == cursor_row:
             bullets = bullets[:-1] + [bullets[-1] + "<span class='wp-cursor'>▌</span>"] if bullets else ["<span class='wp-cursor'>▌</span>"]
         lines = "".join(f"<div class='wp-b'><span class='wp-dot'>●</span><span class='wp-bt'>{b}</span></div>" for b in bullets)
-        body.append(f"<tr class='wp-row'><td><div class='wp-h'><span class='wp-n'>{i + 1}.</span> {_esc(row.get('title'))}</div>"
+        body.append(f"<tr class='wp-row'><td><div class='wp-h'>{_esc(row.get('title'))}</div>"
                     f"<div>{lines}</div><div class='wp-after'></div></td>{_field(row.get('lead'))}</tr>")
     out.append("<table class='wp-tbl wp-disc'>" + _cols([74.64, 25.36])
                + f"<tr>{_label('Meeting discussion')}{_label('Lead')}</tr>" + "".join(body) + "</table>")

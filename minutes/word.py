@@ -3,7 +3,7 @@ from pathlib import Path
 
 from config import LOGO
 from meeting.dates import long_date, short_date
-from minutes.template import clean_text, footer_title, numbered, second_title, TITLE
+from minutes.template import clean_text, footer_title, second_title, TITLE
 
 
 COLUMNS = 3
@@ -235,13 +235,13 @@ def _discussion_table(doc, rows, m):
         _cell_text(cell, label, m, bold=True)
     _min_height(table.rows[0], 0.3, m)
     _repeat_header(table.rows[0], m)
-    for row in numbered(rows):
+    for row in rows:
         new_row = table.add_row()
         _keep_together(new_row, m)
         cells = new_row.cells
         heading = cells[0].paragraphs[0]
         _spacing(heading, m, before=2, after=1)
-        _write(heading, f"{row['number']}. {row['title']}", m, bold=True)
+        _write(heading, row["title"], m, bold=True)
         bullets = [b for b in row.get("bullets", []) if b]
         for bullet in bullets:
             paragraph = cells[0].add_paragraph()

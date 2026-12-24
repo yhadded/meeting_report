@@ -101,6 +101,8 @@ If the transcript only says `Speaker A`, `Speaker B`, ..., a separate model call
 
 A meeting of 439 lines takes 4 discussion calls and 1 actions call. Reworded repeats can still happen.
 
+**Repeats.** When everything is written, topics about tasks or follow-up are removed (tasks belong under Actions), and one short call gets the topics and points, numbered. The model only says which points repeat others and which topics are the same subject; it cannot write new text. A point with a figure that the kept point lacks is not removed.
+
 **Time.** A clock runs while the minutes are generated, and each finished step is listed with its time. Afterwards the total and the list stay under the minutes.
 
 A **new** model call (`minutes/writer.py`). The reading loop only collected the lines; this call does the actual work. It does not see the chat of the loop. It gets:

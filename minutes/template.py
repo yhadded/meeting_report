@@ -51,9 +51,6 @@ def blank_header(**given):
 
 
 
-def numbered(rows):
-    return [dict(row, number=i) for i, row in enumerate(rows, 1)]
-
 OTHER = "Other\u2026"
 
 

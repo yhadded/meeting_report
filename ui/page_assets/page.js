@@ -350,10 +350,9 @@
   function makeRow(d) {
     var tr = make("tr", "wp-row"), main = make("td"), lead = make("td");
     tr.setAttribute("data-uid", String(d.uid));
-    var head = make("div", "wp-h"), n = make("span", "wp-n");
+    var head = make("div", "wp-h");
     var title = editable(make("span", "wp-ttl"), "Title of the topic");
     title.textContent = d.title || "";
-    head.appendChild(n);
     head.appendChild(document.createTextNode(" "));
     head.appendChild(title);
     main.appendChild(head);
@@ -380,11 +379,6 @@
     tr.appendChild(lead);
     return tr;
   }
-  function renumber() {
-    Array.prototype.forEach.call(body.querySelectorAll(".wp-row"), function (tr, i) {
-      tr.querySelector(".wp-n").textContent = (i + 1) + ".";
-    });
-  }
   function discussionTable(rows) {
     var table = make("table", "wp-tbl wp-disc");
     table.appendChild(columns([74.64, 25.36]));
@@ -395,7 +389,6 @@
     body.appendChild(head);
     rows.forEach(function (d) { body.appendChild(makeRow(d)); });
     table.appendChild(body);
-    renumber();
     return table;
   }
   function updateDerived() {
@@ -633,7 +626,6 @@
   function addRow(before) {
     var tr = makeRow({uid: "n" + (++seed), title: "", lead: "", bullets: []});
     body.insertBefore(tr, before);
-    renumber();
     focusAt(tr.querySelector(".wp-ttl"), 0);
     flush();
   }
@@ -644,7 +636,6 @@
     if (act === "del" && tr) {
       var after = neighbour(tr.querySelector(".wp-ttl"), -1);
       body.removeChild(tr);
-      renumber();
       flush();
       if (after) focusAt(after, after.textContent.length);
     } else if (act === "add" && tr) {

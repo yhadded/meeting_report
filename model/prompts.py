@@ -51,7 +51,9 @@ ACTIONS_SYSTEM = (
     "action for each. These are not actions: ideas, wishes and suggestions about the subject that nobody was asked to "
     "carry out; what somebody presents or explains during the meeting; things already done; the timetable of the day, "
     "such as breaks or working time. Start each action with who is responsible, followed by 'to' and the task. Give a "
-    "deadline only if one was said. A speaker letter is not a job role. Write each action once. Never invent a task, "
+    "deadline only if one was said. A speaker letter is not a job role. Write each action once: a task given to everyone or to several "
+    "people is one action that names them together, never one line for each person. Something that will be sent or "
+    "given to people is not their task. Never invent a task, "
     "an owner or a date. An empty list if nobody was given anything to do. line_ids: the IDs of the lines where the "
     "task is said."
 )
