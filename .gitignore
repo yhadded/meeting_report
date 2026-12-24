@@ -1,4 +1,5 @@
-data/
+data/*
+!data/faculty.json
 outputs/
 __pycache__/
 *.pyc

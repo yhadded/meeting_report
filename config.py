@@ -10,7 +10,7 @@ BASE = Path(__file__).resolve().parent
 LOGO = BASE / "data" / "minutes_logo.png"
 
 
-FACULTY_FILE = BASE / "meeting" / "faculty.json"
+FACULTY_FILE = BASE / "data" / "faculty.json"
 
 UNITS = [
     {"name": "Computer Science", "title": "Computer Science Department Meeting", "chair_role": "Chair Computer Science"},

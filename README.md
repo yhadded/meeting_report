@@ -151,6 +151,7 @@ The minutes are **not** compared with the transcript. A wrong owner, a missed ta
 | `minutes/word.py` | the Word file |
 | `meeting/transcript.py` | transcript, invite and attendance |
 | `meeting/dates.py` | dates, times and numbers |
+| `data/faculty.json` | the faculty list |
 | `ui/dashboard.py`, `ui/minutes_page.py`, `ui/editor.py`, `ui/theme.py` | the screens |
 
 ## Model settings
