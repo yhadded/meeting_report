@@ -1,4 +1,5 @@
 MAX_TOPICS = 18
+MAX_MAIN_TOPICS = 6
 MAX_BULLETS = 12
 MAX_ACTIONS = 30
 MAX_EDGE = 2
@@ -18,6 +19,9 @@ SYSTEM = (
     "decision and none of the other ideas. Only if no decision was made, write the options that were discussed, such as "
     "'Left open: a rechargeable or a standard battery.' What a presenter reports (findings, figures, requirements) is information, not a "
     "suggestion: keep it. "
+    "Topics are filed under the main topics of the meeting: main_topic is the broad subject in the list that the topic "
+    "belongs to, and title names the specific point, never the same words as the main topic. When the talk returns to a "
+    "subject, file it under the same main topic. "
     f"Use specific titles of 2 to 7 words, not generic headings. Give each topic 1 to {MAX_BULLETS} substantive bullets; "
     f"at most {MAX_TOPICS} topics. "
     "The minutes already have the rows 'Opening and Welcome', 'Actions and Follow-up' and 'Closing', written "
@@ -60,7 +64,10 @@ OPENING_SYSTEM = (
     "chair: the speaker who runs the meeting, usually the one who opens it. "
     "opening: how the meeting started (called to order, welcome, purpose or agenda), from the first lines only, 1 or 2 "
     "bullets. Formal, third person, past tense, one sentence of 12 to 30 words each. Call the person who runs the meeting "
-    "'the Chair'. Write only what the lines show. line_ids: the IDs of 1 to 4 lines each bullet comes from."
+    "'the Chair'. Write only what the lines show. line_ids: the IDs of 1 to 4 lines each bullet comes from. "
+    f"main_topics: the {MAX_MAIN_TOPICS} or fewer broad subjects of the whole meeting, from all the lines, each 2 to 5 "
+    "words, in the order they first came up, none overlapping another. Never the welcome, introductions, tasks or the "
+    "closing."
 )
 
 ACTIONS_SYSTEM = (
@@ -133,11 +140,13 @@ def opening_schema(letters, labels, invitees, ask_chair):
     if ask_chair:
         props["chair"] = {"type": "string", "enum": list(labels)}
     props["opening"] = dict(_list(BULLET, MAX_EDGE), minItems=1)
+    props["main_topics"] = dict(_list(_text(60), MAX_MAIN_TOPICS), minItems=1)
     return _object(props)
 
 
-def schema(labels):
-    topic = _object({"title": _text(80), "lead": {"type": "string", "enum": [*labels, ""]},
+def schema(labels, main_topics=()):
+    main = {"main_topic": {"type": "string", "enum": list(main_topics)}} if main_topics else {}
+    topic = _object({**main, "title": _text(80), "lead": {"type": "string", "enum": [*labels, ""]},
                      "bullets": _list(BULLET, MAX_BULLETS)})
     return _object({"topics": _list(topic, MAX_TOPICS)})
 

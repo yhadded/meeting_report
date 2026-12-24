@@ -70,12 +70,16 @@ def live_html(minutes):
     shown = [[_esc(b) for b in (row.get("bullets") or []) if _esc(b)] for row in rows]
     filled = [i for i, bullets in enumerate(shown) if bullets]
     cursor_row = filled[-1] if filled else (0 if rows else -1)
-    body = []
+    body, previous = [], ""
     for i, (row, bullets) in enumerate(zip(rows, shown)):
+        group = _esc(row.get("group"))
+        if group and group != previous:
+            body.append(f"<tr class='wp-group'><td colspan=2><div class='wp-cell'>{group}</div></td></tr>")
+        previous = group
         if i == cursor_row:
             bullets = bullets[:-1] + [bullets[-1] + "<span class='wp-cursor'>▌</span>"] if bullets else ["<span class='wp-cursor'>▌</span>"]
         lines = "".join(f"<div class='wp-b'><span class='wp-dot'>●</span><span class='wp-bt'>{b}</span></div>" for b in bullets)
-        body.append(f"<tr class='wp-row'><td><div class='wp-h'>{_esc(row.get('title'))}</div>"
+        body.append(f"<tr class='wp-row{' wp-sub' if group else ''}'><td><div class='wp-h'>{_esc(row.get('title'))}</div>"
                     f"<div>{lines}</div><div class='wp-after'></div></td>{_field(row.get('lead'))}</tr>")
     out.append("<table class='wp-tbl wp-disc'>" + _cols([74.64, 25.36])
                + f"<tr>{_label('Meeting discussion')}{_label('Lead')}</tr>" + "".join(body) + "</table>")

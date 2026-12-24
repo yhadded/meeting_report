@@ -71,7 +71,7 @@ def parse_answer(answer):
     if not isinstance(data, dict):
         raise ValueError("the answer is not a JSON object")
     out = {key: (data.get(key) if isinstance(data.get(key), list) else []) for key in
-           ("speakers", "opening", "topics", "actions", "closing")}
+           ("speakers", "opening", "main_topics", "topics", "actions", "closing")}
     out["chair"] = data.get("chair") if isinstance(data.get("chair"), str) else ""
     return out
 
@@ -104,13 +104,14 @@ def write_opening(passage, first, last, body, letters, labels, invitees, ask_cha
     return answered(messages, num_ctx, opening_schema(letters, labels, invitees, ask_chair), live, first, last)
 
 
-def write_part(passage, first, last, body, number, blocks, labels, legend, num_ctx, live, written=None):
+def write_part(passage, first, last, body, number, blocks, labels, legend, num_ctx, live, written=None, main_topics=()):
+    listed = f"Main topics: {'; '.join(main_topics)}.\n" if main_topics else ""
     messages = [
         {"role": "system", "content": SYSTEM + STYLE + window_note(number, blocks, written or {}) + legend},
-        {"role": "user", "content": meeting_lines(passage, first, last, body)
+        {"role": "user", "content": meeting_lines(passage, first, last, body) + listed
                                     + f"Customer request: write the discussion of this meeting.\n{STYLE_REMINDER}"},
     ]
-    return answered(messages, num_ctx, schema(labels), live, first, last)
+    return answered(messages, num_ctx, schema(labels, main_topics), live, first, last)
 
 
 def write_actions(passage, first, last, body, legend, closing, num_ctx, live):

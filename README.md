@@ -95,11 +95,13 @@ The reading loop only collected the lines. The writing is done by new model call
 
 | Order | Call | The model gets | It writes |
 |---|---|---|---|
-| 1 | Opening | all the lines together | who is speaking, then the chair, then the opening |
-| 2 | Discussion | about 120 lines per call | each topic: title, lead, then its points and decisions |
+| 1 | Opening | all the lines together | who is speaking, then the chair, the opening and the main topics |
+| 2 | Discussion | about 120 lines per call | each sub-topic: main topic, title, lead, then its points and decisions |
 | 3 | Actions and closing | all the lines together | each task with its owners, then the closing |
 
 A meeting of 439 lines takes 1 opening call, 4 discussion calls and 1 actions call. Writing rules are in `model/prompts.py`: formal, third person, past tense, one point per bullet, one topic per presenter, nothing invented.
+
+**Main topics and sub-topics.** The opening call reads the whole meeting and lists up to 6 main topics. Every topic a discussion block writes must be filed under one of that list (the answer format allows nothing else, apart from "Other Matters"), so a subject that comes back later joins its main topic instead of starting a new one. The minutes show each main topic as a heading with its sub-topics under it, each with its own lead. The headings can be edited on the page.
 
 **Who is speaking.** If the transcript only says `Speaker A`, `Speaker B`, ..., the opening call names them first, from what is said: introductions, being called by name, being thanked, accepting a task. With an invite it can only answer with an invited person or `unknown`; without one, the name must be said in the meeting. A name given to two speakers is dropped, and so is a name the speaker says about somebody else. A speaker who cannot be placed keeps the letter. All later calls see the names in the lines, so they write them directly.
 
