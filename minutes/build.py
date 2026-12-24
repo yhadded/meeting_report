@@ -81,7 +81,14 @@ LEAD_SHARE = 0.7
 LEAD_LINES = 3
 
 CLAIMED = re.compile(r"^(?:(?:the )?(?:group|team) (?:agreed|decided)|it was (?:agreed|decided)|agreed|decided)"
-                     r" (that|to)\b", re.IGNORECASE)
+                     r" (?:that|to)\b", re.IGNORECASE)
+
+IDEA = r"(?:also )?(?:suggested|proposed|recommended|asked (?:if|whether))\b"
+
+SUGGESTION = re.compile(rf"\b(?:was|were) (?:also )?(?:suggested|proposed)\b|^(?:suggestions included\b|speaker [a-z] {IDEA})",
+                        re.IGNORECASE)
+
+SETTLED = re.compile(r"\b(?:agreed|decided|approved|accepted)\b", re.IGNORECASE)
 
 NOT_A_TASK = re.compile(r"^(?:receive|be sent|be given|await)\b|^get\b.*\b(?:instructions|e-?mails?)\b", re.IGNORECASE)
 
@@ -146,14 +153,21 @@ def _cited(item, spoke):
     return [spoke[i] for i in ids if i in spoke]
 
 
+def _idea(text, names):
+    if SETTLED.search(text):
+        return False
+    return bool(SUGGESTION.search(text)) or any(re.match(rf"{re.escape(name)} {IDEA}", text) for name in names)
+
+
 def _points(items, spoke, chair):
+    names = {part for name in spoke.values() for part in (name, name.split()[0]) if part != "Speaker"}
     out = []
     for item in items if isinstance(items, list) else []:
         for text in _bullets([item]):
             said = set(_cited(item, spoke))
-            if len(said) == 1 and chair not in said:
-                text = CLAIMED.sub(lambda m: f"It was suggested {m.group(1).lower()}", text)
-            out.append(text)
+            alone = len(said) == 1 and chair not in said
+            if not (_idea(text, names) or alone and CLAIMED.match(text)):
+                out.append(text)
     return out
 
 
@@ -242,7 +256,7 @@ def live_rows(parts, chair="", names=None, everyone=(), spoke=None):
                 row["bullets"] += fresh
                 row["lead"] = row["lead"] or lead
                 continue
-            if bullets and not fresh:
+            if _bullets(items) and not fresh:
                 continue
             rows.append({"title": title or "…", "lead": lead, "bullets": fresh})
             if title:
