@@ -50,6 +50,7 @@
 .wp-edit .wp-add { display: block; margin: 0.8em 0 0; padding: 0.6em 1em; border-style: dashed; }
 
 .wp-recorded { display: flex; align-items: baseline; gap: 0.4em; margin: 1.8em 0 0; }
+.wp-recorded .wp-sign { margin-left: auto; padding-right: 11em; }
 .wp-recorded .wp-pick { position: relative; min-width: 15em; }
 .wp-edit .wp-has-menu { position: relative; }
 .wp-edit .wp-has-menu .wp-cell { padding-right: 1.9em; }

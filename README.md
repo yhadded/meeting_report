@@ -138,7 +138,7 @@ The answer is streamed, so the page fills in while the model writes (the **live 
 
 ## 6. Review and download
 
-The page is editable: any text, attendee names, rows and topics. **Minutes recorded by** is chosen under the minutes (or in the top table) from the faculty list, or typed. Download gives the Word file with the edits.
+The page is editable: any text, attendee names, rows and topics. **Minutes recorded by** is chosen under the minutes (or in the top table) from the faculty list, or typed. Download gives the Word file with the edits. **Signature:** is at the bottom right, left blank for signing.
 
 **Agent activity** under the minutes shows every tool call, what it returned and how long it took.
 

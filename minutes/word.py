@@ -257,12 +257,19 @@ def _discussion_table(doc, rows, m):
 
 
 
+SIGNATURE_SPACE = 2.2
+
+
 def _recorded_by(doc, header, m):
     _gap(doc, m, 28)
     paragraph = doc.add_paragraph()
     _spacing(paragraph, m)
     _write(paragraph, "Minutes recorded by: ", m, bold=True)
     _write(paragraph, clean_text(header.get("recorded_by")), m)
+    section = doc.sections[0]
+    width = section.page_width - section.left_margin - section.right_margin
+    paragraph.paragraph_format.tab_stops.add_tab_stop(width - m["Inches"](SIGNATURE_SPACE))
+    _write(paragraph, "\tSignature:", m, bold=True)
 
 
 

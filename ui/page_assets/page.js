@@ -206,6 +206,9 @@
     label.textContent = "Minutes recorded by:";
     line.appendChild(label);
     line.appendChild(peopleField(make("div", "wp-pick"), "recorded_by", "Name", name));
+    var sign = make("b", "wp-sign");
+    sign.textContent = "Signature:";
+    line.appendChild(sign);
     return line;
   }
   function highlight(i) {
