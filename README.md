@@ -155,6 +155,7 @@ The minutes are **not** compared with the transcript. A wrong owner, a missed ta
 | `meeting/dates.py` | dates, times and numbers |
 | `data/faculty.json` | the faculty list |
 | `ui/dashboard.py`, `ui/minutes_page.py`, `ui/editor.py`, `ui/theme.py` | the screens |
+| `ui/page_assets/` | the styling and the editable page |
 
 ## Model settings
 

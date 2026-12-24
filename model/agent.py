@@ -179,8 +179,6 @@ class Toolbox:
 
 
     def tool_read_lines(self, start, end):
-        if end < start:
-            raise ToolError("'end' must not be smaller than 'start'.")
         start, end = self.clamp(start, end)
         note = ""
         if end - start + 1 > MAX_READ:
