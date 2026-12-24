@@ -11,9 +11,9 @@ Transcript (.txt / .docx) + calendar invite (.ics, optional)
         |
    3. Reading loop  <--  model asks read_lines, program checks and answers
         |
-   4. Write              new model call: the lines read -> minutes as JSON
+   4. Write              model: opening -> topics -> actions -> closing
         |
-   5. Finish             program: digits, chair, time, leads, fallbacks
+   5. Finish             program: digits, time, fallbacks
         |
    6. Review             you edit the page and download the .docx
 ```
@@ -89,54 +89,36 @@ A reply in this stage is limited to 200 tokens, so it stays short and fast. If t
 
 **How much the model really decides:** it chooses the ranges and when to stop. Because minutes need the whole meeting, the usual result is reading from start to end.
 
-## Who is speaking (model)
+## 4. Writing the minutes, section by section
 
-If the transcript only says `Speaker A`, `Speaker B`, ..., a separate model call comes after the reading loop. The model gets the lines it read, the invitees and the chair, and works out each name from what is said: people introducing themselves, being called by name, being thanked, or accepting a task. It gives its clue before each name. With an invite it can only answer with an invited person or `unknown`; without one, the name must be said in the meeting. A name given to two speakers is dropped, and so is a name the speaker says about somebody else (introducing oneself does not count). The names then go into the lines the writer reads. A speaker the model cannot place keeps the letter.
+The reading loop only collected the lines. The writing is done by new model calls, in the order of the page. There is no separate naming or review call.
 
-## 4. Writing the minutes
+| Order | Call | The model gets | It writes |
+|---|---|---|---|
+| 1 | Opening | all the lines together | who is speaking, then the chair, then the opening |
+| 2 | Discussion | about 120 lines per call | each topic: title, lead, then its points and decisions |
+| 3 | Actions and closing | all the lines together | each task with its owners, then the closing |
 
-**Discussion in blocks.** The writer gets the lines about 120 at a time (a last block under 40 lines is joined to the one before), so it has less to condense in one go. These calls write only the opening, the topics and the closing: the first block alone can write the opening and the last alone the closing. Each block is told the topic titles already written, so it continues them under the same title. Topics with the same title are merged and identical bullets are removed.
+A meeting of 439 lines takes 1 opening call, 4 discussion calls and 1 actions call. Writing rules are in `model/prompts.py`: formal, third person, past tense, one point per bullet, one topic per presenter, nothing invented.
 
-**Actions in their own call.** After the blocks, one more call reads all the lines together and writes only the action items. A very long meeting is split for this call too.
+**Who is speaking.** If the transcript only says `Speaker A`, `Speaker B`, ..., the opening call names them first, from what is said: introductions, being called by name, being thanked, accepting a task. With an invite it can only answer with an invited person or `unknown`; without one, the name must be said in the meeting. A name given to two speakers is dropped, and so is a name the speaker says about somebody else. A speaker who cannot be placed keeps the letter. All later calls see the names in the lines, so they write them directly.
 
-A meeting of 439 lines takes 4 discussion calls and 1 actions call. Reworded repeats can still happen.
+**Lead column.** It is filled while the page is being written: the chair (from the invite, or chosen by the model) appears before the opening and the closing, the model picks each topic's lead from the speakers before writing its points, and Actions shows "All / Respective Leads".
 
-**Repeats.** When everything is written, topics about tasks or follow-up are removed (tasks belong under Actions), and one short call gets the topics and points, numbered. The model only says which points repeat others and which topics are the same subject; it cannot write new text. A point with a figure that the kept point lacks is not removed, and topics with different leads are not merged.
+**Discussion blocks.** A last block under 40 lines is joined to the one before. Each block is told the topic titles already written, so it continues them under the same title. Topics with the same title are merged, topics about tasks or follow-up are left out, and a point that uses almost the same words as an earlier one is written only once.
 
-**Time.** A clock runs while the minutes are generated, and each finished step is listed with its time. Afterwards the total and the list stay under the minutes.
+**Actions.** For each task the model writes what is to be done and then everyone who has to do it. The program writes it as one sentence, such as "Ian and Rose to ...", or "All to ..." for everyone, and joins entries that are the same task.
 
-A **new** model call (`minutes/writer.py`). The reading loop only collected the lines; this call does the actual work. It does not see the chat of the loop. It gets:
-
-- the writing rules (`model/prompts.py`): formal third person, past tense, one point per bullet, one topic per presenter, nothing invented;
-- who the speakers are;
-- the lines that were read.
-
-No tool and no hints from the program: the model finds the topics, decisions and tasks itself.
-
-The answer must follow a fixed JSON form:
-
-| Part | Content | Limit |
-|---|---|---|
-| `opening` | how the meeting started | 1 to 2 bullets |
-| `topics` | title, lead and bullets for each subject | 18 topics, 12 bullets each |
-| `actions` | who does what after the meeting | 30 |
-| `closing` | how the meeting ended | 0 to 2 bullets |
-
-Each bullet also names the transcript lines it came from.
-
-The answer is streamed, so the page fills in while the model writes (the **live view**). An empty answer is asked for again, up to twice. If Ollama refuses the length limits of the JSON form, the call is repeated without them.
+Each entry also names the transcript lines it came from. The answer is streamed, so the page fills in while the model writes (the **live view**). An empty answer is asked for again, up to twice. If Ollama refuses the length limits of the JSON form, the call is repeated without them. A clock runs during generation and each step is listed with its time.
 
 ## 5. Finishing (no model)
 
-`minutes/build.py` builds the rows of the template from what the model wrote:
+`minutes/build.py` completes the template:
 
 1. Opening, the topics, **Actions and Follow-up**, Closing.
-2. Identical bullets in a row are kept once.
-3. Numbers and dates said in words become digits ("the fifteenth of January" becomes "15 January").
-4. **Chair:** from the invite, or else the speaker of most lines the opening came from.
-5. **Time:** from the invite, or else from what was said in the first 30 lines ("it's twelve thirteen", "we have forty minutes").
-6. **Leads:** the chair for opening and closing, "All / Respective Leads" for actions, and the model's choice for each topic.
-7. If there is no opening or no action, a default sentence is written.
+2. Numbers and dates said in words become digits ("the fifteenth of January" becomes "15 January").
+3. **Time:** from the invite, or else from what was said in the first 30 lines ("it's twelve thirteen", "we have forty minutes").
+4. If there is no opening or no action, a default sentence is written.
 
 ## 6. Review and download
 
@@ -148,7 +130,7 @@ Nothing is saved on disk: after a page refresh, upload the transcript again.
 
 ## Long meetings
 
-Up to about 800 lines, the agent reads the meeting in one go. A longer one is read in parts of 120 lines that overlap by 10, with step 2, step 3 and the naming call run for each part. The writing is done as above, over all the lines read.
+Up to about 800 lines, the agent reads the meeting in one go. A longer one is read in parts of 120 lines that overlap by 10, with steps 2 and 3 run for each part. The writing is done as above; the opening call gets the first part that fits, and the actions are written part by part.
 
 ## What is not checked
 

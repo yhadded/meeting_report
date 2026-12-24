@@ -6,8 +6,8 @@ MAX_EDGE = 2
 SYSTEM = (
     "You are Meeting Notes Helper. You write the minutes of a meeting, as a careful minute-taker would. You know the "
     "meeting only from the lines in the customer's message. Each line starts with its ID and the speaker. "
-    "Write these parts. opening: how the meeting started (called to order, welcome, purpose or agenda), at most 2 "
-    "bullets and always at least 1, from the first lines. topics: the subjects discussed, in the order they came up. "
+    "You write the discussion part only: the subjects discussed, in the order they came up, each with what was said and "
+    "what was decided about it. The opening, the tasks and the closing are written separately. "
     "Talk about the same subject that follows on is one topic, but keep distinct agenda items separate. "
     "CRITICAL PRESENTATION RULE: every presentation by a different speaker MUST be its own topic/agenda item, "
     "with that speaker as lead and a summary of that presentation only. Never combine multiple presenters into one "
@@ -15,17 +15,14 @@ SYSTEM = (
     "Also give separate rows to distinct discussion topics even when they concern the same product. Within each topic, use one bullet for each distinct substantive point, in the order discussed. Preserve separate figures, findings, requirements, concerns, suggestions, alternatives and outcomes rather than combining them into a vague summary. Use several bullets when the discussion supports them, but never split one point merely to increase the bullet count. "
     f"Use specific titles of 2 to 7 words, not generic headings. Give each topic 1 to {MAX_BULLETS} substantive bullets; "
     f"at most {MAX_TOPICS} topics. "
-    "Never make a topic for tasks, action items, follow-up, the opening or the closing: tasks are written "
-    "separately, and the opening and closing have their own fields. Write numbers, ages, prices and percentages in digits. "
-    "closing: "
-    "how the meeting ended (thanks, next meeting, adjourned), at most 2 bullets, an empty list if the lines show "
-    "nothing of it. "
+    "Never make a topic for tasks, action items, follow-up, the opening or the closing. Put a decision in the topic it "
+    "is about. Write numbers, ages, prices and percentages in digits. "
     "Write in the style of official department minutes: formal, neutral, third person. One point per bullet, usually one "
     "sentence of 12 to 30 words, two only when the second is needed. Give a topic as many bullets as it has points, each "
     "stating the substance: the finding, figure, requirement, reason or outcome, never only that something was discussed. "
     "Keep statistics, percentages, prices, limits, requirements and named parts. Useful forms: 'It was noted that ...', "
     "'Concerns were raised about ...', 'Suggestions included ...', 'Participants were asked to ...', "
-    "'The group agreed to ...'. Call the person who runs the meeting 'the Chair' in the opening and the closing. "
+    "'The group agreed to ...'. "
     "Keep different presenters' material in their own topic rows. "
     "Do not quote the speakers and do not write in the first person. A wish or an "
     "opinion is reported as a suggestion by the person who said it, never as a decision. "
@@ -42,23 +39,45 @@ SYSTEM = (
     "Never invent names, numbers, dates or decisions. Write only what the lines show."
 )
 
-ACTIONS_SYSTEM = (
-    "You are Meeting Notes Helper. You write the action items of a meeting, as a careful minute-taker would. You get "
-    "the whole meeting; each line starts with its ID and the speaker. An action is something a person or group is asked, "
-    "told or agrees to do after the meeting. Go through every line from the first to the last, and check the closing "
-    "part especially, where tasks are usually handed out. Write every such task, including those for everyone and those "
-    "given to a role or a group. When one sentence gives several tasks, or different people different tasks, write one "
-    "action for each. These are not actions: ideas, wishes and suggestions about the subject that nobody was asked to "
-    "carry out; what somebody presents or explains during the meeting; things already done; the timetable of the day, "
-    "such as breaks or working time. Start each action with who is responsible, followed by 'to' and the task. Give a "
-    "deadline only if one was said. A speaker letter is not a job role. Write each action once: a task given to everyone or to several "
-    "people is one action that names them together, never one line for each person. Something that will be sent or "
-    "given to people is not their task. Never invent a task, "
-    "an owner or a date. An empty list if nobody was given anything to do. line_ids: the IDs of the lines where the "
-    "task is said."
+OPENING_SYSTEM = (
+    "You are Meeting Notes Helper. You write the opening of the minutes of a meeting, as a careful minute-taker would. "
+    "You get the meeting lines; each line starts with its ID and the speaker. "
+    "speakers: some speakers are shown as a letter instead of a name. For each of them give first the clue you used, with "
+    "its line numbers, and then the name. Use what is said in any line: a speaker who introduces themselves; a speaker who "
+    "is called by name, who is usually the one who answers right after, or the one who spoke just before when somebody "
+    "thanks them; a task or a report that somebody gives to a named person and the speaker who then accepts it or reports "
+    "on it. A speaker who says a name to somebody else is not that person. Each name belongs to one speaker only. If "
+    "nothing shows who a speaker is, answer 'unknown': never guess. "
+    "chair: the speaker who runs the meeting, usually the one who opens it. "
+    "opening: how the meeting started (called to order, welcome, purpose or agenda), from the first lines only, 1 or 2 "
+    "bullets. Formal, third person, past tense, one sentence of 12 to 30 words each. Call the person who runs the meeting "
+    "'the Chair'. Write only what the lines show. line_ids: the IDs of 1 to 4 lines each bullet comes from."
 )
-STYLE = (" Write the bullets of the opening, the topics and the closing in the past tense, also for deadlines and plans. "
-         "Something scheduled for later may say 'will'. Write a date as the day number and then the month name, without ordinal endings.")
+
+ACTIONS_SYSTEM = (
+    "You are Meeting Notes Helper. You write the action items and then the closing of the minutes of a meeting, as a "
+    "careful minute-taker would. You get the meeting lines; each line starts with its ID and the speaker. An action is "
+    "something a person or group is asked, told or agrees to do after the meeting. Go through every line from the first "
+    "to the last, and check the closing part especially, where tasks are usually handed out. Write every such task, "
+    "including those for everyone and those given to a role or a group. These are not actions: ideas, wishes and "
+    "suggestions about the subject that nobody was asked to carry out; what somebody presents or explains during the "
+    "meeting; things already done; the timetable of the day, such as breaks or working time. Something that will be sent "
+    "or given to people is not their task. "
+    "task: what has to be done, starting with a verb, without any name in it. Give a deadline only if one was said. "
+    "owners: everyone who has to do this same task, as a list of names as written on the lines, or the role or group "
+    "that was named, or 'All' when it is for everyone. Write each task ONCE with all its owners: never one entry per "
+    "person, and never the same task twice in other words. A speaker letter is not a job role. Never invent a task, an "
+    "owner or a date. An empty list if nobody was given anything to do."
+)
+
+CLOSING_NOTE = (
+    " closing: after the actions, how the meeting ended (thanks, next meeting, adjourned), from the last lines, at most 2 "
+    "bullets, formal and in the past tense, calling the person who runs the meeting 'the Chair'. An empty list if the "
+    "lines show nothing of it. line_ids: the IDs of the lines each entry comes from."
+)
+
+STYLE = (" Write the bullets in the past tense, also for deadlines and plans. Something scheduled for later may say 'will'. "
+         "Write a date as the day number and then the month name, without ordinal endings.")
 STYLE_REMINDER = ("Reminder: past tense for every bullet, dates with the day number before the month, each point once, and "
                   "only what the lines show.")
 
@@ -74,41 +93,56 @@ def window_note(number, total, titles=()):
     return note
 
 
-def _bullet_schema(plain, owner=False):
+def _bullet_schema(plain):
     ids = {"type": "array", "items": {"type": "string"}} if plain else {
         "type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}
     props = {"text": {"type": "string"} if plain else {"type": "string", "maxLength": 480}, "line_ids": ids}
-    if owner:
-        props["owner"] = {"type": "string"}
-    return {"type": "object", "properties": props, "required": ["text", "line_ids"] + (["owner"] if owner else [])}
+    return {"type": "object", "properties": props, "required": ["text", "line_ids"]}
 
 
 def _list(item, cap, plain):
     return {"type": "array", "items": item} if plain else {"type": "array", "items": item, "maxItems": cap}
 
 
-def actions_schema(plain=False):
-    return {"type": "object", "properties": {"actions": _list(_bullet_schema(plain, owner=True), MAX_ACTIONS, plain)},
-            "required": ["actions"]}
+def _object(props):
+    return {"type": "object", "properties": props, "required": list(props)}
 
 
-def schema(plain=False, number=1, total=1):
-    topic = {"type": "object", "properties": {
-        "title": {"type": "string"} if plain else {"type": "string", "maxLength": 80},
-        "lead": {"type": "string"},
-        "bullets": _list(_bullet_schema(plain), MAX_BULLETS, plain)},
-        "required": ["title", "lead", "bullets"]}
+def opening_schema(letters, labels, invitees, ask_chair, plain=False):
+    props = {}
+    if letters:
+        name = {"type": "string"} if plain else (
+            {"type": "string", "enum": [*invitees, "unknown"]} if invitees else {"type": "string", "maxLength": 60})
+        row = _object({"speaker": {"type": "string", "enum": [f"Speaker {x}" for x in letters]},
+                       "clue": {"type": "string"} if plain else {"type": "string", "maxLength": 200},
+                       "name": name})
+        props["speakers"] = _list(row, len(letters), plain)
+    if ask_chair:
+        props["chair"] = {"type": "string"} if plain else {"type": "string", "enum": list(labels)}
     opening = _list(_bullet_schema(plain), MAX_EDGE, plain)
     if not plain:
         opening["minItems"] = 1
-    props = {"opening": opening,
-             "topics": _list(topic, MAX_TOPICS, plain),
-             "closing": _list(_bullet_schema(plain), MAX_EDGE, plain)}
-    if number > 1:
-        del props["opening"]
-    if number < total:
-        del props["closing"]
-    return {"type": "object", "properties": props, "required": list(props)}
+    props["opening"] = opening
+    return _object(props)
+
+
+def schema(labels, plain=False):
+    topic = _object({
+        "title": {"type": "string"} if plain else {"type": "string", "maxLength": 80},
+        "lead": {"type": "string"} if plain else {"type": "string", "enum": [*labels, ""]},
+        "bullets": _list(_bullet_schema(plain), MAX_BULLETS, plain)})
+    return _object({"topics": _list(topic, MAX_TOPICS, plain)})
+
+
+def actions_schema(closing, plain=False):
+    action = _object({
+        "task": {"type": "string"} if plain else {"type": "string", "maxLength": 300},
+        "owners": {"type": "array", "items": {"type": "string"}},
+        "line_ids": _bullet_schema(plain)["properties"]["line_ids"]})
+    props = {"actions": _list(action, MAX_ACTIONS, plain)}
+    if closing:
+        props["closing"] = _list(_bullet_schema(plain), MAX_EDGE, plain)
+    return _object(props)
 
 
 AGENT_SYSTEM = (

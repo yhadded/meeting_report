@@ -1,11 +1,20 @@
 import json
+import re
 import time
 
 from meeting.numbers import in_digits
-from minutes.template import ACTIONS_TITLE, clean_text, CLOSING_TITLE, OPENING_TITLE
+from minutes.template import ACTIONS_LEAD, ACTIONS_TITLE, clean_text, CLOSING_TITLE, OPENING_TITLE
 
 
 MAX_CUTS = 14
+
+FOLLOW_UP = re.compile(r"\baction (items?|points?)\b|\bfollow[- ]?up\b|\bnext steps\b", re.IGNORECASE)
+
+EVERYONE = {"all", "everyone", "everybody", "all attendees", "all members", "all participants", "the group", "the team"}
+
+SAME_TASK = 0.8
+
+SMALL_WORDS = {"a", "an", "the", "to", "and", "of", "their", "his", "her", "its", "own", "each"}
 
 
 
@@ -75,29 +84,85 @@ def _once(bullets):
 
 
 
-def live_rows(parts):
+def _words(text):
+    return {w for w in re.findall(r"\w+", text.casefold()) if w not in SMALL_WORDS}
+
+
+def _same(a, b):
+    x, y = _words(a), _words(b)
+    if not x or not y:
+        return False
+    if {w for w in x if w.isdigit()} != {w for w in y if w.isdigit()}:
+        return False
+    return len(x & y) / len(x | y) >= SAME_TASK
+
+
+def _joined(names):
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _actions(items):
+    tasks = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        task = clean_text(item.get("task"))
+        owners = item.get("owners") if isinstance(item.get("owners"), list) else []
+        owners = [clean_text(o) for o in owners if clean_text(o)]
+        owners = ["All" if o.casefold() in EVERYONE else o for o in owners]
+        for owner in owners:
+            task = re.sub(rf"^{re.escape(owner)}\s+to\s+", "", task, flags=re.IGNORECASE)
+        task = re.sub(r"^to\s+", "", task, flags=re.IGNORECASE)
+        if not task:
+            continue
+        entry = next((t for t in tasks if _same(t["task"], task)), None)
+        if entry is None:
+            entry = {"task": task, "owners": []}
+            tasks.append(entry)
+        entry["owners"] += [o for o in owners if o not in entry["owners"]]
+    out = []
+    for entry in tasks:
+        owners = ["All"] if "All" in entry["owners"] else entry["owners"]
+        task = entry["task"]
+        if owners:
+            start = task if task[1:2].isupper() else task[0].lower() + task[1:]
+            task = f"{_joined(owners)} to {start}"
+        out.append(in_digits(task))
+    return out
+
+
+def live_rows(parts, chair=""):
     parts = [p if isinstance(p, dict) else {} for p in parts] or [{}]
-    rows = [{"title": OPENING_TITLE, "lead": "", "bullets": _bullets(parts[0].get("opening"))}]
-    named = {}
+    rows = [{"title": OPENING_TITLE, "lead": chair, "bullets": _bullets(parts[0].get("opening"))}]
+    named, written = {}, []
     for part in parts:
         topics = part.get("topics")
         for topic in topics if isinstance(topics, list) else []:
             if not isinstance(topic, dict):
                 continue
             title, bullets = clean_text(topic.get("title")), _bullets(topic.get("bullets"))
-            if not (title or bullets):
+            if not (title or bullets) or FOLLOW_UP.search(title):
                 continue
             row, lead = named.get(title.casefold()), clean_text(topic.get("lead"))
+            fresh = []
+            for bullet in bullets:
+                if not any(_same(bullet, other) for other in written):
+                    fresh.append(bullet)
+                    written.append(bullet)
             if row:
-                row["bullets"] += bullets
+                row["bullets"] += fresh
                 row["lead"] = row["lead"] or lead
                 continue
-            rows.append({"title": title or "…", "lead": lead, "bullets": bullets})
+            if bullets and not fresh:
+                continue
+            rows.append({"title": title or "…", "lead": lead, "bullets": fresh})
             if title:
                 named[title.casefold()] = rows[-1]
-    rows.append({"title": ACTIONS_TITLE, "lead": "", "bullets": [b for part in parts for b in _bullets(part.get("actions"))]})
+    actions = _actions([a for part in parts for a in part.get("actions") or []])
+    rows.append({"title": ACTIONS_TITLE, "lead": ACTIONS_LEAD if actions else "", "bullets": actions})
     closing = next((part["closing"] for part in reversed(parts) if part.get("closing")), [])
-    rows.append({"title": CLOSING_TITLE, "lead": "", "bullets": _bullets(closing)})
+    closing = _bullets(closing)
+    rows.append({"title": CLOSING_TITLE, "lead": chair if closing else "", "bullets": closing})
     for row in rows:
         row["bullets"] = _once(row["bullets"])
     return rows
@@ -106,8 +171,9 @@ def live_rows(parts):
 
 class Live:
 
-    def __init__(self, callback, frame, interval=0.25, clock=time.monotonic):
+    def __init__(self, callback, frame, chair, interval=0.25, clock=time.monotonic):
         self.callback, self.frame, self.interval, self.clock = callback, frame, interval, clock
+        self.chair = chair
         self.done, self.current, self.total, self.sent = [], None, 1, None
 
     def part(self, number, total):
@@ -130,6 +196,7 @@ class Live:
         if self.current is not None:
             parts.append(partial_json(self.current) or {})
         self.sent = self.clock()
-        self.callback(dict(self.frame, rows=live_rows(parts)))
+        chair = self.chair(parts[0] if parts else {})
+        self.callback(dict(self.frame, rows=live_rows(parts, chair)))
 
 LIVE_INTERVAL = 0.25
