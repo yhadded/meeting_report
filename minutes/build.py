@@ -68,6 +68,11 @@ SAME_TASK = 0.8
 
 SMALL_WORDS = {"a", "an", "the", "to", "and", "of", "their", "his", "her", "its", "own", "each"}
 
+REPORTING_WORDS = {"it", "was", "were", "that", "group", "team", "decided", "agreed", "noted", "suggested", "proposed",
+                   "discussed", "mentioned", "stated"}
+
+NEGATIONS = {"not", "no", "never", "without"}
+
 
 
 def partial_json(text):
@@ -145,6 +150,11 @@ def _same(a, b):
     if not x or not y:
         return False
     if {w for w in x if w.isdigit()} != {w for w in y if w.isdigit()}:
+        return False
+    if x & NEGATIONS != y & NEGATIONS:
+        return False
+    x, y = x - REPORTING_WORDS, y - REPORTING_WORDS
+    if not x or not y:
         return False
     return len(x & y) / len(x | y) >= SAME_TASK
 
