@@ -107,9 +107,9 @@ A meeting of 439 lines takes 1 opening call, 4 discussion calls and 1 actions ca
 
 **Discussion blocks.** A last block under 40 lines is joined to the one before. Each block is given everything already written and told never to write it again, so it adds only what is new, under the same title when the subject is already there.
 
-**No redundancy.** Opening and Welcome, Actions and Follow-up and Closing are rows of the template: a topic with one of those names is left out, and the closing does not list the tasks again. Topics with the same title are merged and a point that uses almost the same words as an earlier one is written only once. A "Speaker A" written after that speaker was named is replaced by the name.
+**No redundancy.** Opening and Welcome, Actions and Follow-up and Closing are rows of the template: a topic with one of those names is left out, and the closing does not list the tasks again. Topics with the same title, or the same words before "and" (two or more, such as "Target Group"), are merged. A point that uses mostly the same words as an earlier one, in any topic, is written only once. A "Speaker A" written after that speaker was named is replaced by the name.
 
-**Checks on what the model wrote.** "The group agreed" becomes "It was suggested" when the cited lines all come from one speaker who is not the chair. A topic's lead is changed to the speaker of most of the cited lines when that is clear. "To receive something" is not kept as a task.
+**Checks on what the model wrote.** "The group agreed" becomes "It was suggested" when the cited lines all come from one speaker who is not the chair. A topic's lead is changed to the speaker of most of the cited lines when that is clear. Receiving something, such as instructions by e-mail, is not kept as a task.
 
 **Actions.** For each task the model writes what is to be done and then everyone who has to do it. The program writes it as one sentence, such as "Ian and Rose to ...", or "All to ..." when it is for everyone or for every speaker, and joins entries that are the same task.
 

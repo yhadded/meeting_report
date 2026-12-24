@@ -73,7 +73,7 @@ REPORTING_WORDS = {"it", "was", "were", "that", "group", "team", "decided", "agr
 
 NEGATIONS = {"not", "no", "never", "without"}
 
-CONTAINED = 0.8
+CONTAINED = 0.75
 
 CONTAINED_WORDS = 6
 
@@ -84,7 +84,9 @@ LEAD_LINES = 3
 CLAIMED = re.compile(r"^(?:(?:the )?(?:group|team) (?:agreed|decided)|it was (?:agreed|decided)|agreed|decided)"
                      r" (that|to)\b", re.IGNORECASE)
 
-NOT_A_TASK = re.compile(r"^(?:receive|be sent|be given|await)\b", re.IGNORECASE)
+NOT_A_TASK = re.compile(r"^(?:receive|be sent|be given|await)\b|^get\b.*\b(?:instructions|e-?mails?)\b", re.IGNORECASE)
+
+MEETING_END = re.compile(r"^the (?:group|meeting) (?:was )?(?:concluded|adjourned)\b", re.IGNORECASE)
 
 
 
@@ -205,6 +207,11 @@ def _led_by(items, spoke, lead):
     return name if total >= LEAD_LINES and lines / total >= LEAD_SHARE else lead
 
 
+def _subject(title):
+    head = re.split(r"\s+(?:and|&)\s+", title.casefold())[0]
+    return head if len(head.split()) > 1 else title.casefold()
+
+
 def _joined(names):
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
@@ -264,12 +271,12 @@ def live_rows(parts, chair="", names=None, everyone=(), spoke=None):
             bullets = [_renamed(b, names) for b in _points(items, spoke, chair)]
             if not (title or bullets) or TEMPLATE_TITLE.search(title):
                 continue
-            row = named.get(title.casefold())
+            row = named.get(_subject(title))
             lead = _led_by(items, spoke, _renamed(clean_text(topic.get("lead")), names))
             fresh = []
             for bullet in bullets:
-                here = (row["bullets"] if row else []) + fresh
-                if not any(_same(bullet, other) for other in written) and not any(_covered(bullet, b) for b in here):
+                if not MEETING_END.match(bullet) and not any(
+                        _same(bullet, other) or _covered(bullet, other) for other in written):
                     fresh.append(bullet)
                     written.append(bullet)
             if row:
@@ -280,7 +287,7 @@ def live_rows(parts, chair="", names=None, everyone=(), spoke=None):
                 continue
             rows.append({"title": title or "…", "lead": lead, "bullets": fresh})
             if title:
-                named[title.casefold()] = rows[-1]
+                named[_subject(title)] = rows[-1]
     actions = _actions([a for part in parts for a in part.get("actions") or []], names, everyone)
     rows.append({"title": ACTIONS_TITLE, "lead": ACTIONS_LEAD if actions else "", "bullets": actions})
     closing = next((part["closing"] for part in reversed(parts) if part.get("closing")), [])

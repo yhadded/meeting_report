@@ -72,7 +72,7 @@ def in_digits(text):
             at = words.index("point")
             return f"{_value(words[:at])}.{_value(words[at + 1:])}"
         return str(_value(words))
-    return NUMBER_SAID.sub(digits, text)
+    return re.sub(r"\b(\d+) and a half\b", r"\1.5", NUMBER_SAID.sub(digits, text))
 
 
 MONTHS = ("January February March April May June July August September October November December").split()
