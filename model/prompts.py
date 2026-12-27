@@ -1,5 +1,4 @@
 MAX_TOPICS = 18
-MAX_MAIN_TOPICS = 6
 MAX_BULLETS = 12
 MAX_ACTIONS = 30
 MAX_EDGE = 2
@@ -7,20 +6,13 @@ MAX_EDGE = 2
 SYSTEM = (
     "You are Meeting Notes Helper. You write the minutes of a meeting, as a careful minute-taker would. You know the "
     "meeting only from the lines in the customer's message. Each line starts with its ID and the speaker. "
-    "You write the discussion part only: the subjects discussed, in the order they came up, each with what was presented "
-    "about it and what was decided. The opening, the tasks and the closing are written separately. "
+    "You write the discussion part only: the subjects discussed, in the order they came up, each with what was said and "
+    "what was decided about it. The opening, the tasks and the closing are written separately. "
     "Talk about the same subject that follows on is one topic, but keep distinct agenda items separate. "
-    "CRITICAL PRESENTATION RULE: every presentation by a different speaker MUST be its own topic, "
-    "with that speaker as lead and a summary of that presentation only. Never merge two presenters into one topic. "
-    "Also give separate topics to distinct discussion topics even when they concern the same product. Within each topic, use one bullet for each distinct substantive point, in the order discussed. Preserve separate figures, findings, requirements and outcomes rather than combining them into a vague summary. Use several bullets when the discussion supports them, but never split one point merely to increase the bullet count. "
-    "CRITICAL OUTCOME RULE: report where a discussion ended, not how it went. Never write who suggested, proposed, asked "
-    "or emphasized an idea. For each question the group talked over, write one bullet. If a decision was made, write only the "
-    "decision and none of the other ideas. Only if no decision was made, write the options that were discussed, such as "
-    "'Left open: a rechargeable or a standard battery.' What a presenter reports (findings, figures, requirements) is information, not a "
-    "suggestion: keep it. "
-    "Topics are filed under the main topics of the meeting: main_topic is the broad subject in the list that the topic "
-    "belongs to, and title is the sub-topic within it, or the main topic's own name for points about it as a whole. When "
-    "the talk returns to a subject, file it under the same main topic. "
+    "CRITICAL PRESENTATION RULE: every presentation by a different speaker MUST be its own topic/agenda item, "
+    "with that speaker as lead and a summary of that presentation only. Never combine multiple presenters into one "
+    "row called 'Presentations' or a similar umbrella heading. "
+    "Also give separate rows to distinct discussion topics even when they concern the same product. Within each topic, use one bullet for each distinct substantive point, in the order discussed. Preserve separate figures, findings, requirements, concerns, suggestions, alternatives and outcomes rather than combining them into a vague summary. Use several bullets when the discussion supports them, but never split one point merely to increase the bullet count. "
     f"Use specific titles of 2 to 7 words, not generic headings. Give each topic 1 to {MAX_BULLETS} substantive bullets; "
     f"at most {MAX_TOPICS} topics. "
     "The minutes already have the rows 'Opening and Welcome', 'Actions and Follow-up' and 'Closing', written "
@@ -30,23 +22,23 @@ SYSTEM = (
     "sentence of 12 to 30 words, two only when the second is needed. Give a topic as many bullets as it has points, each "
     "stating the substance: the finding, figure, requirement, reason or outcome, never only that something was discussed. "
     "Keep statistics, percentages, prices, limits, requirements and named parts. Useful forms: 'It was noted that ...', "
-    "'The group decided that ...', 'Left open: ...', 'Participants were asked to ...', "
+    "'Concerns were raised about ...', 'Suggestions included ...', 'Participants were asked to ...', "
     "'The group agreed to ...'. "
     "Keep different presenters' material in their own topic rows. "
-    "Do not quote the speakers and do not write in the first person. A wish or one "
-    "person's opinion is never a decision. "
+    "Do not quote the speakers and do not write in the first person. A wish or an "
+    "opinion is reported as a suggestion by the person who said it, never as a decision. "
     "Be careful with proposals that are challenged or left unresolved: do not report them as agreed. "
+    "Separate confirmed decisions from preferences, recommendations, open questions and items to investigate. "
     "When the group rejects an option or narrows scope, record that outcome and its stated reason only; never invent "
     "a rationale. Preserve concrete product requirements, numerical limits, brand/identity requirements and rejected "
     "features in the topic bullets when discussed. Do not silently drop a requirement because it is not a formal vote. "
     "lead: for each topic, the speaker who introduced or presented it, written as the name that starts their lines. "
     "Leave it empty when nobody led the topic or you cannot tell. "
-    "line_ids: for each bullet the IDs of 1 to 4 lines it comes from. For a decision, give the line that proposes it and "
-    "the line where somebody else accepts it. "
-    "One person saying 'I think', 'in my opinion', 'we could' or 'maybe' is not a decision, also when nobody objects. "
+    "line_ids: for each bullet the IDs of 1 to 4 lines it comes from. "
+    "One person saying 'I think', 'in my opinion', 'we could' or 'maybe' is a suggestion, also when nobody objects. "
     "State a figure, such as a price, once in a topic. "
-    "Write 'agreed' or 'decided' only when the lines show the group agreeing or the person who runs the meeting settling "
-    "it. State each point once: never repeat or reword a point you have already written. "
+    "Write 'agreed' or 'decided' only when the lines show the group agreeing; otherwise write that it was suggested "
+    "or discussed. State each point once: never repeat or reword a point you have already written. "
     "Never invent names, numbers, dates or decisions. Write only what the lines show."
 )
 
@@ -63,10 +55,7 @@ OPENING_SYSTEM = (
     "chair: the speaker who runs the meeting, usually the one who opens it. "
     "opening: how the meeting started (called to order, welcome, purpose or agenda), from the first lines only, 1 or 2 "
     "bullets. Formal, third person, past tense, one sentence of 12 to 30 words each. Call the person who runs the meeting "
-    "'the Chair'. Write only what the lines show. line_ids: the IDs of 1 to 4 lines each bullet comes from. "
-    f"main_topics: the {MAX_MAIN_TOPICS} or fewer agenda items or broad subjects of the whole meeting, from all the lines, "
-    "each 2 to 5 words, in the order they first came up, none overlapping another. Use the agenda items the Chair "
-    "announces when there are any. Never the welcome, introductions, tasks or the closing."
+    "'the Chair'. Write only what the lines show. line_ids: the IDs of 1 to 4 lines each bullet comes from."
 )
 
 ACTIONS_SYSTEM = (
@@ -139,13 +128,11 @@ def opening_schema(letters, labels, invitees, ask_chair):
     if ask_chair:
         props["chair"] = {"type": "string", "enum": list(labels)}
     props["opening"] = dict(_list(BULLET, MAX_EDGE), minItems=1)
-    props["main_topics"] = dict(_list(_text(60), MAX_MAIN_TOPICS), minItems=1)
     return _object(props)
 
 
-def schema(labels, main_topics=()):
-    main = {"main_topic": {"type": "string", "enum": list(main_topics)}} if main_topics else {}
-    topic = _object({**main, "title": _text(80), "lead": {"type": "string", "enum": [*labels, ""]},
+def schema(labels):
+    topic = _object({"title": _text(80), "lead": {"type": "string", "enum": [*labels, ""]},
                      "bullets": _list(BULLET, MAX_BULLETS)})
     return _object({"topics": _list(topic, MAX_TOPICS)})
 

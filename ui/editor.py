@@ -10,7 +10,7 @@ import streamlit.components.v1 as components
 from meeting.dates import long_date, short_date
 from meeting.transcript import faculty_people
 from minutes.template import (apply_page, clean_text, edited_minutes, footer_title, is_edited, new_state, page_value,
-    second_title, SUBHEAD, TITLE)
+    second_title, TITLE)
 from minutes.word import APOLOGY_ROWS, ATTENDEE_ROWS, COLUMNS, minutes_docx_bytes
 from ui.theme import logo_uri
 
@@ -74,8 +74,7 @@ def live_html(minutes):
     for i, (row, bullets) in enumerate(zip(rows, shown)):
         if i == cursor_row:
             bullets = bullets[:-1] + [bullets[-1] + "<span class='wp-cursor'>▌</span>"] if bullets else ["<span class='wp-cursor'>▌</span>"]
-        lines = "".join(f"<div class='wp-sh'>{b[len(SUBHEAD):]}</div>" if b.startswith(SUBHEAD) else
-                        f"<div class='wp-b'><span class='wp-dot'>●</span><span class='wp-bt'>{b}</span></div>" for b in bullets)
+        lines = "".join(f"<div class='wp-b'><span class='wp-dot'>●</span><span class='wp-bt'>{b}</span></div>" for b in bullets)
         body.append(f"<tr class='wp-row'><td><div class='wp-h'>{_esc(row.get('title'))}</div>"
                     f"<div>{lines}</div><div class='wp-after'></div></td>{_field(row.get('lead'))}</tr>")
     out.append("<table class='wp-tbl wp-disc'>" + _cols([74.64, 25.36])

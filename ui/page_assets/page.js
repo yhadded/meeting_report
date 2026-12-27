@@ -278,11 +278,6 @@
   }
 
   function makeBullet(text) {
-    if (text && text.indexOf("## ") === 0) {
-      var sub = editable(make("div", "wp-sh"), "Sub-topic");
-      sub.textContent = text.slice(3);
-      return sub;
-    }
     var line = make("div", "wp-b"), dot = make("span", "wp-dot");
     dot.textContent = "●";
     var t = editable(make("span", "wp-bt"), "Click to add a bullet");
@@ -397,10 +392,7 @@
     var header = {};
     Array.prototype.forEach.call(sheet.querySelectorAll("[data-f]"), function (n) { header[n.getAttribute("data-f")] = textOf(n); });
     var rows = Array.prototype.map.call(body.querySelectorAll(".wp-row"), function (tr) {
-      var bullets = Array.prototype.map.call(tr.querySelectorAll(".wp-bt, .wp-sh"), function (n) {
-        var text = textOf(n);
-        return text && n.classList.contains("wp-sh") ? "## " + text : text;
-      }).filter(Boolean);
+      var bullets = Array.prototype.map.call(tr.querySelectorAll(".wp-bt"), textOf).filter(Boolean);
       return {uid: tr.getAttribute("data-uid"), title: textOf(tr.querySelector(".wp-ttl")),
               lead: textOf(tr.querySelector(".wp-leadtext")), bullets: bullets};
     });
@@ -503,10 +495,10 @@
         if (next) focusAt(next, 0);
       }
     } else if (e.key === "Backspace" && bullet && collapsed() && caret(t) === 0) {
-      var prev = t.parentNode.previousElementSibling, into = prev && prev.querySelector(".wp-bt");
-      if (into) {
+      var prev = t.parentNode.previousElementSibling;
+      if (prev) {
         e.preventDefault();
-        mergeBullet(into, t);
+        mergeBullet(prev.querySelector(".wp-bt"), t);
       }
     } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && collapsed() && !e.shiftKey) {
       var down = e.key === "ArrowDown";

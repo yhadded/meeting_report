@@ -16,8 +16,6 @@ ACTIONS_TITLE = "Actions and Follow-up"
 
 CLOSING_TITLE = "Closing"
 
-SUBHEAD = "## "
-
 NO_OPENING = "The meeting was called to order."
 
 NO_ACTIONS = "No action items were identified in the transcript."

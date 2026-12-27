@@ -95,13 +95,11 @@ The reading loop only collected the lines. The writing is done by new model call
 
 | Order | Call | The model gets | It writes |
 |---|---|---|---|
-| 1 | Opening | all the lines together | who is speaking, then the chair, the opening and the main topics |
-| 2 | Discussion | about 120 lines per call | each sub-topic: main topic, title, lead, then its points and decisions |
+| 1 | Opening | all the lines together | who is speaking, then the chair, then the opening |
+| 2 | Discussion | about 120 lines per call | each topic: title, lead, then its points and decisions |
 | 3 | Actions and closing | all the lines together | each task with its owners, then the closing |
 
 A meeting of 439 lines takes 1 opening call, 4 discussion calls and 1 actions call. Writing rules are in `model/prompts.py`: formal, third person, past tense, one point per bullet, one topic per presenter, nothing invented.
-
-**Main topics and sub-topics.** The opening call reads the whole meeting and lists up to 6 main topics (the agenda items, when the chair announces them). Every topic a discussion block writes must be filed under one of that list (the answer format allows nothing else, apart from "Other Matters"), so a subject that comes back later joins its main topic. The minutes have one row per main topic: its title, then each sub-topic as a bold heading with its points, in the same cell. The Lead cell names everyone who led a part of it. Sub-topic headings can be edited on the page; clearing one removes it.
 
 **Who is speaking.** If the transcript only says `Speaker A`, `Speaker B`, ..., the opening call names them first, from what is said: introductions, being called by name, being thanked, accepting a task. With an invite it can only answer with an invited person or `unknown`; without one, the name must be said in the meeting. A name given to two speakers is dropped, and so is a name the speaker says about somebody else. A speaker who cannot be placed keeps the letter. All later calls see the names in the lines, so they write them directly.
 
@@ -110,8 +108,6 @@ A meeting of 439 lines takes 1 opening call, 4 discussion calls and 1 actions ca
 **Discussion blocks.** A last block under 40 lines is joined to the one before. Each block is given everything already written and told never to write it again, so it adds only what is new, under the same title when the subject is already there.
 
 **No redundancy.** Opening and Welcome, Actions and Follow-up and Closing are rows of the template: a topic with one of those names is left out, and the closing does not list the tasks again. Topics with the same title, or the same words before "and" (two or more, such as "Target Group"), are merged. A point that uses mostly the same words as an earlier one, in any topic, is written only once. A "Speaker A" written after that speaker was named is replaced by the name.
-
-**Outcomes, not the back-and-forth.** The model is told to write only the decision where one was made, without who suggested what, and to write the options discussed ("Left open: ...") only where nothing was decided. Findings and requirements that a presenter reports are kept.
 
 **Checks on what the model wrote.** "The group agreed" becomes "It was suggested" when the cited lines all come from one speaker who is not the chair. A topic's lead is changed to the speaker of most of the cited lines when that is clear. Receiving something, such as instructions by e-mail, is not kept as a task.
 

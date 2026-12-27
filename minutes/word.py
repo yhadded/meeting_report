@@ -10,7 +10,7 @@ from docx.shared import Inches, Pt, RGBColor
 
 from config import LOGO
 from meeting.dates import long_date, short_date
-from minutes.template import clean_text, footer_title, second_title, SUBHEAD, TITLE
+from minutes.template import clean_text, footer_title, second_title, TITLE
 
 
 COLUMNS = 3
@@ -202,20 +202,14 @@ def _discussion_table(doc, rows):
     _row_setting(table.rows[0], "tblHeader")
     for row in rows:
         new_row = table.add_row()
-        bullets = [b for b in row.get("bullets", []) if b]
-        if not any(b.startswith(SUBHEAD) for b in bullets):
-            _row_setting(new_row, "cantSplit")
+        _row_setting(new_row, "cantSplit")
         cells = new_row.cells
         heading = cells[0].paragraphs[0]
         _spacing(heading, before=2, after=1)
         _write(heading, row["title"], bold=True)
+        bullets = [b for b in row.get("bullets", []) if b]
         for bullet in bullets:
             paragraph = cells[0].add_paragraph()
-            if bullet.startswith(SUBHEAD):
-                _spacing(paragraph, before=8, after=1)
-                paragraph.paragraph_format.keep_with_next = True
-                _write(paragraph, bullet[len(SUBHEAD):], bold=True)
-                continue
             _spacing(paragraph, after=1)
             _bulleted(paragraph)
             _write(paragraph, bullet)

@@ -7,7 +7,7 @@ from pydantic_core import from_json
 from meeting.dates import in_digits, spoken_time
 from meeting.transcript import LINE_ID, same_person, speaker_entries, speaker_labels, speaker_legend, speaker_name
 from minutes.template import (ACTIONS_LEAD, ACTIONS_TITLE, blank_header, clean_text, CLOSING_TITLE, NO_ACTIONS,
-    NO_OPENING, OPENING_TITLE, SUBHEAD)
+    NO_OPENING, OPENING_TITLE)
 from model.agent import evidence_text, investigate, line_budget
 from model.llm import write_actions, write_opening, write_part
 
@@ -82,8 +82,6 @@ LEAD_LINES = 3
 
 CLAIMED = re.compile(r"^(?:(?:the )?(?:group|team) (?:agreed|decided)|it was (?:agreed|decided)|agreed|decided)"
                      r" (that|to)\b", re.IGNORECASE)
-
-OTHER_TOPICS = "Other Matters"
 
 NOT_A_TASK = re.compile(r"^(?:receive|be sent|be given|await)\b|^get\b.*\b(?:instructions|e-?mails?)\b", re.IGNORECASE)
 
@@ -216,40 +214,12 @@ def _actions(items, names, everyone):
     return out
 
 
-def _main_topics(opening):
-    listed = opening.get("main_topics")
-    found = {}
-    for title in map(clean_text, listed if isinstance(listed, list) else []):
-        if title and not TEMPLATE_TITLE.search(title):
-            found.setdefault(_subject(title), title)
-    return [*found.values(), OTHER_TOPICS] if found else []
-
-
-def _combined(topics):
-    found = {}
-    for number, (main, row) in enumerate(topics):
-        found.setdefault(main or number, []).append(row)
-    out = []
-    for main, rows in sorted(found.items(), key=lambda entry: entry[0] == OTHER_TOPICS):
-        if not isinstance(main, str):
-            out += rows
-            continue
-        own = lambda row: _subject(row["title"]) == _subject(main)
-        bullets = []
-        for row in sorted(rows, key=lambda row: not own(row)):
-            bullets += ([] if own(row) else [SUBHEAD + row["title"]]) + row["bullets"]
-        leads = dict.fromkeys(row["lead"] for row in rows if row["lead"])
-        out.append({"title": main, "lead": ", ".join(leads), "bullets": bullets})
-    return out
-
-
 def live_rows(parts, chair="", names=None, everyone=(), spoke=None):
     names, spoke = names or {}, spoke or {}
     parts = [p if isinstance(p, dict) else {} for p in parts] or [{}]
     opening = [_renamed(b, names) for b in _bullets(parts[0].get("opening"))]
     rows = [{"title": OPENING_TITLE, "lead": chair, "bullets": opening}]
-    named, written, found = {}, list(opening), []
-    main_topics = _main_topics(parts[0])
+    named, written = {}, list(opening)
     for part in parts:
         topics = part.get("topics")
         for topic in topics if isinstance(topics, list) else []:
@@ -260,8 +230,6 @@ def live_rows(parts, chair="", names=None, everyone=(), spoke=None):
             bullets = [_renamed(b, names) for b in _points(items, spoke, chair)]
             if not (title or bullets) or TEMPLATE_TITLE.search(title):
                 continue
-            group = clean_text(topic.get("main_topic"))
-            group = _renamed(group, names) if group in main_topics else ""
             row = named.get(_subject(title))
             lead = _led_by(items, spoke, _renamed(clean_text(topic.get("lead")), names))
             fresh = []
@@ -276,10 +244,9 @@ def live_rows(parts, chair="", names=None, everyone=(), spoke=None):
                 continue
             if bullets and not fresh:
                 continue
-            found.append((group, {"title": title or "…", "lead": lead, "bullets": fresh}))
+            rows.append({"title": title or "…", "lead": lead, "bullets": fresh})
             if title:
-                named[_subject(title)] = found[-1][1]
-    rows += _combined(found)
+                named[_subject(title)] = rows[-1]
     actions = _actions([a for part in parts for a in part.get("actions") or []], names, everyone)
     rows.append({"title": ACTIONS_TITLE, "lead": ACTIONS_LEAD if actions else "", "bullets": actions})
     closing = next((part["closing"] for part in reversed(parts) if part.get("closing")), [])
@@ -473,14 +440,9 @@ def write_minutes(passage, seen, who, num_ctx, progress, live, trace, timed):
         of_block = "" if len(blocks) == 1 else f", block {number} of {len(blocks)}"
         data = write(f"Writing the discussion{of_block}", block, lambda first, last, body: write_part(
             passage, first, last, body, number, len(blocks), labels, legend, num_ctx, live,
-            {title: list(points) for title, points in written.items()}, _main_topics(parts[0])))
+            {title: list(points) for title, points in written.items()}))
         for row in live_rows([parts[0], data], **who.context(parts[0]))[1:-2]:
-            title = row["title"]
-            for bullet in row["bullets"]:
-                if bullet.startswith(SUBHEAD):
-                    title = bullet[len(SUBHEAD):]
-                else:
-                    written.setdefault(title, []).append(bullet)
+            written.setdefault(row["title"], []).extend(row["bullets"])
     for number, chunk in enumerate(chunks, 1):
         of_chunk = "" if len(chunks) == 1 else f", part {number} of {len(chunks)}"
         closing = number == len(chunks)
